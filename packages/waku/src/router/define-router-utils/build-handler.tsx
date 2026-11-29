@@ -3,7 +3,10 @@ import type {
   Unstable_HandleBuild as HandleBuild,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
-import { pathnameToRoutePath } from '../isomorphic-utils/route-path.js';
+import {
+  isDotSegment,
+  pathnameToRoutePath,
+} from '../isomorphic-utils/route-path.js';
 import {
   INTENT_ID,
   encodeRoutePath,
@@ -91,9 +94,9 @@ export function createBuildHandler({
         const pathname = typeof target === 'string' ? target : target.pathname;
         if (
           !pathname.startsWith('/') ||
-          pathname.startsWith('//') ||
-          pathname.includes('?') ||
-          pathname.includes('#')
+          pathname.includes('//') ||
+          /[?#\\]|\p{Cc}/u.test(pathname) ||
+          pathname.split('/').some(isDotSegment)
         ) {
           throw new Error('Build path must be a pathname: ' + pathname);
         }
@@ -103,6 +106,13 @@ export function createBuildHandler({
         return { url, target: typeof target === 'string' ? undefined : target };
       },
     );
+    const routePathsWithFiles = new Set<string>();
+    const claimFiles = (routePath: string) => {
+      if (routePathsWithFiles.has(routePath)) {
+        throw new Error('Duplicated build path: ' + routePath);
+      }
+      routePathsWithFiles.add(routePath);
+    };
     for (const { url, target } of buildTargets) {
       const routePath = url.pathname;
       const req = new Request(url);
@@ -114,6 +124,7 @@ export function createBuildHandler({
             throw new Error('Build path did not resolve: ' + routePath);
           }
           if (typeof resolved === 'function') {
+            claimFiles(routePath);
             const response = await resolved(req);
             try {
               await utils.generateFile(routePath, response.body || '');
@@ -141,6 +152,7 @@ export function createBuildHandler({
           // only a prerendered route takes over the runtime `resolve`, as its
           // emitted files would on a static host
           if (prerender) {
+            claimFiles(routePath);
             staticRouterDefinitionByRoutePath[routePath] = {
               elements: Object.fromEntries(
                 Object.entries(resolved.elements).map(([id, { cacheKey }]) => [

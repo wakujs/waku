@@ -391,6 +391,102 @@ describe('define-router handleBuild', () => {
     expect(renderRsc.mock.calls[0]![0][ROUTE_ID]).toEqual(['/foo', '']);
   });
 
+  it.each([
+    '/blog/../dashboard',
+    '/blog/./post',
+    '/blog/%2e%2e/dashboard',
+    '/blog/.%2E/dashboard',
+    '/blog\\dashboard',
+    '/blog/.\t./dashboard',
+    '/blog/..\n/dashboard',
+    '/blog/..\r/dashboard',
+    '/blog//post',
+  ])('fails for the build path %j', async (buildPath) => {
+    const resolve = vi.fn().mockResolvedValue(null);
+    const router = defineRouter({
+      resolve,
+      getBuildPaths: async () => [buildPath],
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: vi.fn(),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Build path must be a pathname: ' + buildPath);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['prerendered routes', ['/blog/café', '/blog/caf%C3%A9']],
+    [
+      'static handlers',
+      [
+        {
+          pathname: '/blog/café',
+          routerDefinition: async () => new Response(),
+        },
+        {
+          pathname: '/blog/caf%C3%A9',
+          routerDefinition: async () => new Response(),
+        },
+      ],
+    ],
+  ])('fails for two %s that write the same files', async (_, buildPaths) => {
+    const router = defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { immutable: true, render: () => 'route' },
+        },
+      }),
+      getBuildPaths: async () => buildPaths,
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Duplicated build path: /blog/caf%C3%A9');
+  });
+
+  it('builds two targets for one path when neither is prerendered', async () => {
+    const target = {
+      pathname: '/en/post/[slug]',
+      routerDefinition: {
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { render: () => 'dynamic' },
+        },
+      },
+      prerender: false,
+    };
+    const router = defineRouter({
+      resolve: async () => null,
+      getBuildPaths: async () => [target, target],
+    });
+    const generateFile = vi.fn();
+    await router.handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: vi.fn(),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile,
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    expect(generateFile).not.toHaveBeenCalled();
+  });
+
   it('leaves a path with prerender: false to the runtime resolve', async () => {
     const buildMetadata = new Map<string, string>();
     const resolve = vi.fn(async () => ({
