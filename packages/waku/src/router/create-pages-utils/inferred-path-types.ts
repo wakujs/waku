@@ -27,9 +27,9 @@ type IsExactPathPage<Page> =
     : false;
 
 type IsPageWithSlug<Page extends AnyPage> = Page extends {
-  path: infer P;
+  path: infer P extends string;
 }
-  ? P extends PathWithoutSlug<P>
+  ? StripRouteGroups<P> extends PathWithoutSlug<StripRouteGroups<P>>
     ? false
     : true
   : never;
@@ -209,11 +209,9 @@ type _GetSlugs<
 > = SplitRoute extends []
   ? Result
   : SplitRoute extends [`${infer MaybeSlug}`, ...infer Rest extends string[]]
-    ? MaybeSlug extends `(${string})`
-      ? _GetSlugs<Route, Rest, Result>
-      : MaybeSlug extends `${string}[${infer Slug}]${string}`
-        ? _GetSlugs<Route, Rest, [...Result, Slug]>
-        : _GetSlugs<Route, Rest, Result>
+    ? MaybeSlug extends `${string}[${infer Slug}]${string}`
+      ? _GetSlugs<Route, Rest, [...Result, Slug]>
+      : _GetSlugs<Route, Rest, Result>
     : Result;
 
 export type GetSlugs<Route extends string> = _GetSlugs<Route>;
@@ -282,7 +280,7 @@ type SlugTypes<Path extends string> =
 export type RouteParams<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,
-> = ExactPath extends true ? {} : Prettify<SlugTypes<Path>>;
+> = ExactPath extends true ? {} : Prettify<SlugTypes<StripRouteGroups<Path>>>;
 
 /** Route params of a static layout that dynamic pages may share. */
 export type SharedLayoutParams<Path extends string> = {
@@ -345,7 +343,7 @@ export type LayoutParams<Config, Path extends string> = Config extends {
 
 /** Context object passed to API route handlers with typed route parameters. */
 export interface ApiContext<Path extends string> {
-  readonly params: RouteParams<Path>;
+  readonly params: Prettify<SlugTypes<Path>>;
 }
 
 /** The typed `search` for a route path, or `never` if none. */
@@ -390,7 +388,7 @@ export type PropsForPages<
     >,
     'hash'
   > &
-    (ExactPath extends true ? {} : SlugTypes<Path>) &
+    (ExactPath extends true ? {} : SlugTypes<StripRouteGroups<Path>>) &
     SearchProps<Path>
 >;
 

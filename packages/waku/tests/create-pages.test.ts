@@ -6,10 +6,12 @@ import type { MockedFunction } from 'vitest';
 import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
 import type { PathsForPages } from '../src/router/base-types.js';
 import type {
+  ApiContext,
   GetSlugs,
   PageExactPath,
   PagePath,
   PropsForPages,
+  RouteParams,
   StripRouteGroups,
 } from '../src/router/create-pages-utils/inferred-path-types.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
@@ -4609,9 +4611,8 @@ describe('createPages - grouped paths', () => {
       { type: 'literal', name: 'products' },
       { type: 'group', name: 'id' },
     ]);
-    expectType<TypeEqual<GetSlugs<'/([draft])/products/[id]'>, ['id']>>(true);
     expectType<
-      TypeEqual<HasSlugInPathForTest<'/([draft])/about', string>, false>
+      TypeEqual<RouteParams<'/([draft])/products/[id]'>, { id: string }>
     >(true);
     expectType<
       TypeEqual<
@@ -4621,7 +4622,7 @@ describe('createPages - grouped paths', () => {
     >(true);
   });
 
-  it('preserves parenthesized param affixes in createApi paths', async () => {
+  it('preserves parenthesized param affixes in createApi paths and shared slug types', async () => {
     createPages(async ({ createApi }) => [
       createApi({
         render: 'dynamic',
@@ -4636,6 +4637,10 @@ describe('createPages - grouped paths', () => {
     expect(configs[0].pathSpec).toEqual([
       { type: 'group', name: 'id', prefix: '(', suffix: ')' },
     ]);
+    expectType<TypeEqual<GetSlugs<'/([id])'>, ['id']>>(true);
+    expectType<TypeEqual<ApiContext<'/([id])'>['params'], { id: string }>>(
+      true,
+    );
   });
 
   it('strips route groups in inferred path and prop types', () => {
