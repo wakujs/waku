@@ -111,15 +111,23 @@ describe('parseRouterRequest', () => {
       path: '/invoices',
       query: 'page=2',
     });
-    expect(call('/invoices/')).toStrictEqual({
-      type: 'call',
-      path: '/invoices',
-      query: '',
-    });
+    for (const [location, path] of [
+      ['/', '/'],
+      ['/invoices/', '/invoices'],
+      ['/invoices/index.html', '/invoices'],
+      ['/_invoices', '/_invoices'],
+    ] as const) {
+      expect(call(location), location).toStrictEqual({
+        type: 'call',
+        path,
+        query: '',
+      });
+    }
     for (const location of [
       undefined,
       'invoices',
       '//other.example/invoices',
+      '//[',
       '/invoices#top',
       '/invoices///',
     ]) {
