@@ -14,7 +14,7 @@ import {
   DEBUG_CMD_EVENT,
   DEBUG_DATA_EVENT,
   DEBUG_ID_HEADER,
-  assertIsDebugEventPayload,
+  isDebugEventPayload,
 } from '../utils-isomorphic/react-debug-channel.js';
 import type { DebugEventPayload } from '../utils-isomorphic/react-debug-channel.js';
 
@@ -42,8 +42,7 @@ const createWsDebugChannel = (debugId: string) => {
   const readable = new ReadableStream<Uint8Array>({
     start(controller) {
       onDataEvent = (payload: unknown) => {
-        assertIsDebugEventPayload(payload);
-        if (closed || payload.i !== debugId) {
+        if (!isDebugEventPayload(payload) || closed || payload.i !== debugId) {
           return;
         }
         if ('b' in payload) {
