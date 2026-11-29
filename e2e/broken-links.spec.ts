@@ -49,6 +49,20 @@ test.describe('broken-links: normal server', () => {
       await expect(page.getByRole('heading')).toHaveText('Index');
     });
 
+    test('a path that is not a route path', async ({ page }) => {
+      const response = await page.goto(`http://localhost:${port}/exists///`);
+      expect(response?.status()).toBe(404);
+      await waitForHydration(page);
+      await expect(page.getByRole('heading')).toHaveText('Custom not found');
+      await expect(page).toHaveTitle('Custom Not Found Title');
+      expect(page.url()).toBe(`http://localhost:${port}/exists///`);
+      await page.getByRole('link', { name: 'Back' }).click();
+      await expect(page.getByRole('heading')).toHaveText('Index');
+      await page.goBack();
+      await expect(page.getByRole('heading')).toHaveText('Custom not found');
+      expect(page.url()).toBe(`http://localhost:${port}/exists///`);
+    });
+
     test('redirect', async ({ page }) => {
       // Navigate to a page that redirects to an existing page
       await page.goto(`http://localhost:${port}/redirect`);
@@ -149,6 +163,19 @@ test.describe('broken-links: normal server', () => {
       await expect(page.getByRole('heading')).toHaveText('Index');
     });
 
+    test('a push to a path that is not a route path resolves', async ({
+      page,
+    }) => {
+      await page.goto(`http://localhost:${port}/`);
+      await waitForHydration(page);
+      await page.getByTestId('push-unroutable').click();
+      await expect(page.getByRole('heading')).toHaveText('Custom not found');
+      expect(page.url()).toBe(`http://localhost:${port}/exists///`);
+      await expect
+        .poll(() => page.evaluate(() => window.__pushOutcome))
+        .toBe('resolved');
+    });
+
     test('a 404 on client navigation resolves the push', async ({ page }) => {
       await page.goto(`http://localhost:${port}/`);
       await waitForHydration(page);
@@ -199,6 +226,17 @@ test.describe('broken-links: static server', { tag: '@prd' }, () => {
       // The browsers URL remains the one that was navigated to
       expect(page.url()).toBe(`http://localhost:${port}/broken`);
       // Go back to the index page
+      await page.getByRole('link', { name: 'Back' }).click();
+      await expect(page.getByRole('heading')).toHaveText('Index');
+    });
+
+    test('a push to a path that is not a route path', async ({ page }) => {
+      await page.goto(`http://localhost:${port}`);
+      await waitForHydration(page);
+      await page.getByTestId('push-unroutable').click();
+      await expect(page.getByRole('heading')).toHaveText('Custom not found');
+      await expect(page).toHaveTitle('Custom Not Found Title');
+      expect(page.url()).toBe(`http://localhost:${port}/exists///`);
       await page.getByRole('link', { name: 'Back' }).click();
       await expect(page.getByRole('heading')).toHaveText('Index');
     });

@@ -49,7 +49,7 @@ import { shouldScrollByDefault } from './client-utils/scroll.js';
 import type { NavigationHref } from './isomorphic-utils/build-route-href.js';
 import type { RouteProps } from './isomorphic-utils/route-path.js';
 import {
-  encodeRoutePath,
+  encodeRequestedRoutePath,
   getRouteSlotId,
 } from './isomorphic-utils/router-protocol.js';
 
@@ -363,7 +363,7 @@ export function Router({
       );
     };
   }, [serverFunctionRouting]);
-  const initialRscPath = encodeRoutePath(initialRoute.path);
+  const initialRscPath = encodeRequestedRoutePath(initialRoute.path);
   const initialRscParams = useInitialRscParams(
     initialRscPath,
     initialRoute.query,

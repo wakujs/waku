@@ -2,7 +2,10 @@ import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
 import { createPages } from '../src/router/create-pages.js';
-import { ROUTE_ID } from '../src/router/isomorphic-utils/router-protocol.js';
+import {
+  ROUTE_ID,
+  encodeRequestedRoutePath,
+} from '../src/router/isomorphic-utils/router-protocol.js';
 import { serializeRsc } from '../src/server.js';
 
 vi.mock('../src/server.js', () => ({
@@ -224,6 +227,48 @@ describe('createPages router integration', () => {
       expect.anything(),
     );
     expect(userRenderer).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not match what the client requests for a path that is not a route path to a catch-all', async () => {
+    const catchAllRenderer = vi.fn(() => null);
+    const router = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'route',
+          pathSpec: [{ type: 'wildcard', name: 'all' }],
+          isStatic: false,
+          rootElement: { isStatic: false, renderer: () => null },
+          routeElement: { isStatic: false, renderer: catchAllRenderer },
+          elements: {},
+        },
+      ],
+    });
+    const utils = {
+      renderRsc: vi.fn(
+        async () =>
+          new ReadableStream({ start: (controller) => controller.close() }),
+      ),
+      renderHtml: vi.fn(),
+      renderHtmlFallback: vi.fn(),
+      loadBuildMetadata: vi.fn(),
+    };
+    const requestRoute = (routePath: string) =>
+      router.handleRequest(
+        {
+          type: 'rsc',
+          rscPath: encodeRequestedRoutePath(routePath),
+          rscParams: undefined,
+          pathname: '/RSC/payload.txt',
+          req: new Request('http://localhost/RSC/payload.txt'),
+        },
+        utils,
+      );
+
+    expect(await requestRoute('/exists/')).toBeNull();
+    expect(await requestRoute('/exists/index.html')).toBeNull();
+    expect(catchAllRenderer).not.toHaveBeenCalled();
+    expect(await requestRoute('/exists')).not.toBeNull();
+    expect(catchAllRenderer).toHaveBeenCalledOnce();
   });
 
   it('keeps the request query out of a static element of a dynamic route', async () => {

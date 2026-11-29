@@ -44,6 +44,9 @@ export function PushProbe() {
       <button data-testid="push-missing" onClick={() => push('/missing-page')}>
         Push missing
       </button>
+      <button data-testid="push-unroutable" onClick={() => push('/exists///')}>
+        Push unroutable
+      </button>
     </p>
   );
 }
