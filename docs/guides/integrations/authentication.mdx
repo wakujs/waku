@@ -245,7 +245,7 @@ GET /RSC/R/dashboard.txt   -> 303  Location: /RSC/R/login.txt?query=callbackUrl%
 
 A server function called from the client is addressed by its id, so it reports `{ type: 'call' }`. Its `path` and `query` are the route the call renders again if the function calls `requestRefresh()`, which is the page it was called from, and the middleware above answers 401 when that route is protected, so a call cannot be used to render it.
 
-A route match is still an optimistic redirect, not a boundary. The caller chooses the route a call reports and can leave it out, and the function runs whatever it is, which is why the data layer checks for itself.
+A route match is still an optimistic redirect, not a boundary. The caller chooses the route a call reports and can leave it out, and the function runs regardless of it, which is why the data layer checks for itself.
 
 ## Signing in: setting a cookie from a server action
 

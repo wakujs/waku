@@ -281,10 +281,19 @@ describe('formatRouterRequest', () => {
     ).toBe('/app/new');
   });
 
-  it('returns null for a server function call, which has no route to rewrite', () => {
+  it('returns null for a server function call, whether or not it reports a route', () => {
     const url =
       'http://localhost/RSC/' +
       encodeRscPath(encodeServerFunctionId('src/a.ts#go'));
     expect(formatRouterRequest(req(url), '/new')).toBeNull();
+    expect(
+      formatRouterRequest(
+        new Request(url, {
+          method: 'POST',
+          headers: { [ACTION_LOCATION_HEADER]: '/dashboard' },
+        }),
+        '/new',
+      ),
+    ).toBeNull();
   });
 });

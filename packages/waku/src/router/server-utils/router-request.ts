@@ -36,8 +36,8 @@ type RouterRequest =
  * to.
  *
  * A path rule is an optimistic redirect, not an authorization boundary: the
- * caller chooses the route a call reports, and the function runs whatever it
- * is.
+ * caller chooses the route a call reports, and the function runs regardless
+ * of it.
  */
 export function parseRouterRequest(req: Request): RouterRequest | null {
   const input = parseRequest(req);
