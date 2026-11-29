@@ -1335,6 +1335,19 @@ export function createPages<
   };
 }
 
+const assertStaticPathSegment = (slug: string, segment: string) => {
+  if (
+    typeof slug !== 'string' ||
+    slug === '' ||
+    /[/\\?#]/.test(slug) ||
+    segment === '.' ||
+    segment === '..' ||
+    segment.startsWith('(')
+  ) {
+    throw new Error(`Invalid staticPaths value: ${JSON.stringify(slug)}`);
+  }
+};
+
 const expandStaticRoutePath = (
   pathSpec: PathSpec,
   staticSegments: readonly string[],
@@ -1350,6 +1363,7 @@ const expandStaticRoutePath = (
       case 'wildcard':
         mapping[spec.name!] = staticSegments.slice(slugIndex);
         staticSegments.slice(slugIndex++).forEach((slug) => {
+          assertStaticPathSegment(slug, slug);
           pathItems.push(slug);
         });
         break;
@@ -1357,12 +1371,20 @@ const expandStaticRoutePath = (
         const slug = staticSegments[slugIndex++]!;
         const prefix = spec.prefix ?? '';
         const suffix = spec.suffix ?? '';
-        pathItems.push(`${prefix}${slug}${suffix}`);
+        const segment = `${prefix}${slug}${suffix}`;
+        assertStaticPathSegment(slug, segment);
+        pathItems.push(segment);
         mapping[spec.name!] = slug;
         break;
       }
     }
   });
+  if (
+    pathSpec.at(-1)?.type !== 'literal' &&
+    pathItems.at(-1) === 'index.html'
+  ) {
+    throw new Error('Invalid staticPaths value: "index.html"');
+  }
   const concretePath = '/' + pathItems.join('/');
   return {
     concretePath,

@@ -58,6 +58,8 @@ const createTaskRunner = (limit: number) => {
   };
 };
 
+const isDotSegment = (segment: string) => /^(?:\.|%2e){1,2}$/i.test(segment);
+
 export function createBuildHandler({
   resolve,
   getBuildPaths,
@@ -93,7 +95,9 @@ export function createBuildHandler({
           !pathname.startsWith('/') ||
           pathname.startsWith('//') ||
           pathname.includes('?') ||
-          pathname.includes('#')
+          pathname.includes('#') ||
+          pathname.includes('\\') ||
+          pathname.split('/').some(isDotSegment)
         ) {
           throw new Error('Build path must be a pathname: ' + pathname);
         }

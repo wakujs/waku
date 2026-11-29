@@ -391,6 +391,32 @@ describe('define-router handleBuild', () => {
     expect(renderRsc.mock.calls[0]![0][ROUTE_ID]).toEqual(['/foo', '']);
   });
 
+  it.each([
+    '/blog/../dashboard',
+    '/blog/./post',
+    '/blog/%2e%2e/dashboard',
+    '/blog/.%2E/dashboard',
+    '/blog\\dashboard',
+  ])('fails for the build path %j', async (buildPath) => {
+    const resolve = vi.fn().mockResolvedValue(null);
+    const router = defineRouter({
+      resolve,
+      getBuildPaths: async () => [buildPath],
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: vi.fn(),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Build path must be a pathname: ' + buildPath);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
   it('leaves a path with prerender: false to the runtime resolve', async () => {
     const buildMetadata = new Map<string, string>();
     const resolve = vi.fn(async () => ({
