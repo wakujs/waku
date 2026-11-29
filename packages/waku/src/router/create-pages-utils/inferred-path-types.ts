@@ -296,11 +296,23 @@ type IsSharedLayout<Layout> = Layout extends { staticPaths: object }
     : true;
 
 type DynamicPageUnder<Page, Path extends string> = Page extends {
-  path: Path | `${Path}/${string}`;
+  path: infer PagePath extends string;
   render: infer Render;
 }
-  ? 'dynamic' extends Render
-    ? Page
+  ? StripRouteGroups<PagePath> extends
+      | StripRouteGroups<Path>
+      | `${StripRouteGroups<Path> extends '/' ? '' : StripRouteGroups<Path>}/${string}`
+    ? 'dynamic' extends Render
+      ? Page
+      : never
+    : never
+  : never;
+
+type LayoutsAtPath<Layout, Path extends string> = Layout extends {
+  path: infer LayoutPath extends string;
+}
+  ? StripRouteGroups<LayoutPath> extends StripRouteGroups<Path>
+    ? Layout
     : never
   : never;
 
@@ -310,13 +322,14 @@ type DynamicPageUnder<Page, Path extends string> = Page extends {
  */
 export type LayoutParams<Config, Path extends string> = Config extends {
   layouts: infer Layout;
-  pages: infer Page;
 }
-  ? true extends IsSharedLayout<Extract<Layout, { path: Path }>>
-    ? [DynamicPageUnder<Page, Path>] extends [never]
-      ? RouteParams<Path>
-      : SharedLayoutParams<Path>
-    : RouteParams<Path>
+  ? [UnwrapPages<Config>] extends [never]
+    ? RouteParams<Path>
+    : true extends IsSharedLayout<LayoutsAtPath<Layout, Path>>
+      ? [DynamicPageUnder<UnwrapPages<Config>, Path>] extends [never]
+        ? RouteParams<Path>
+        : SharedLayoutParams<Path>
+      : RouteParams<Path>
   : RouteParams<Path>;
 
 /** Context object passed to API route handlers with typed route parameters. */

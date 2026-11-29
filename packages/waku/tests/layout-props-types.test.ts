@@ -116,4 +116,26 @@ describe('LayoutParams', () => {
       TypeEqual<LayoutParams<Config, '/[locale]'>, { locale: string }>
     >(true);
   });
+
+  it('normalizes route groups when matching layouts and descendant pages', () => {
+    type GroupedConfig = {
+      layouts:
+        | { path: '/(group)/[lang]'; render: 'static' }
+        | { path: '/(group)/static/[slug]'; render: 'static' };
+      pages: {
+        DO_NOT_USE_pages:
+          | { path: '/(group)/[lang]/post/[slug]'; render: 'dynamic' }
+          | { path: '/(group)/static/[slug]'; render: 'static' };
+      };
+    };
+    expectType<
+      TypeEqual<
+        LayoutParams<GroupedConfig, '/[lang]'>,
+        { lang: string | undefined }
+      >
+    >(true);
+    expectType<
+      TypeEqual<LayoutParams<GroupedConfig, '/static/[slug]'>, { slug: string }>
+    >(true);
+  });
 });
