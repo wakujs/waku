@@ -3,7 +3,10 @@ import type {
   Unstable_HandleBuild as HandleBuild,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
-import { pathnameToRoutePath } from '../isomorphic-utils/route-path.js';
+import {
+  isDotSegment,
+  pathnameToRoutePath,
+} from '../isomorphic-utils/route-path.js';
 import {
   INTENT_ID,
   encodeRoutePath,
@@ -58,8 +61,6 @@ const createTaskRunner = (limit: number) => {
   };
 };
 
-const isDotSegment = (segment: string) => /^(?:\.|%2e){1,2}$/i.test(segment);
-
 export function createBuildHandler({
   resolve,
   getBuildPaths,
@@ -94,9 +95,7 @@ export function createBuildHandler({
         if (
           !pathname.startsWith('/') ||
           pathname.startsWith('//') ||
-          pathname.includes('?') ||
-          pathname.includes('#') ||
-          pathname.includes('\\') ||
+          /[?#\\]|\p{Cc}/u.test(pathname) ||
           pathname.split('/').some(isDotSegment)
         ) {
           throw new Error('Build path must be a pathname: ' + pathname);

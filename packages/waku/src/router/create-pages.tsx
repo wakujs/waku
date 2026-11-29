@@ -28,6 +28,8 @@ import {
 import type { PathSpec } from './isomorphic-utils/path-spec.js';
 import {
   getGrouplessPath,
+  isDotSegment,
+  isRoutePath,
   pathnameToRoutePath,
 } from './isomorphic-utils/route-path.js';
 import type { SearchCodec } from './isomorphic-utils/search-codec.js';
@@ -727,7 +729,7 @@ export function createPages<
         page.staticPaths,
         ({ concretePath, pathItems, mapping }) => {
           addRoute(
-            pathnameToRoutePath(getGrouplessPath(concretePath)),
+            assertStaticRoutePath(getGrouplessPath(concretePath)),
             {
               ...pageEntry,
               pathSpec: pathItems.map((name) => ({ type: 'literal', name })),
@@ -813,7 +815,7 @@ export function createPages<
           options.staticPaths,
           ({ concretePath, pathItems, mapping }) => {
             addRoute(
-              pathnameToRoutePath(concretePath),
+              assertStaticRoutePath(concretePath),
               {
                 type: 'api',
                 render: 'static',
@@ -1339,13 +1341,19 @@ const assertStaticPathSegment = (slug: string, segment: string) => {
   if (
     typeof slug !== 'string' ||
     slug === '' ||
-    /[/\\?#]/.test(slug) ||
-    segment === '.' ||
-    segment === '..' ||
+    /[/\\?#]|\p{Cc}/u.test(slug) ||
+    isDotSegment(segment) ||
     segment.startsWith('(')
   ) {
     throw new Error(`Invalid staticPaths value: ${JSON.stringify(slug)}`);
   }
+};
+
+const assertStaticRoutePath = (pathname: string) => {
+  if (!isRoutePath(pathname)) {
+    throw new Error(`Invalid static path: ${pathname}`);
+  }
+  return pathname;
 };
 
 const expandStaticRoutePath = (
@@ -1379,12 +1387,6 @@ const expandStaticRoutePath = (
       }
     }
   });
-  if (
-    pathSpec.at(-1)?.type !== 'literal' &&
-    pathItems.at(-1) === 'index.html'
-  ) {
-    throw new Error('Invalid staticPaths value: "index.html"');
-  }
   const concretePath = '/' + pathItems.join('/');
   return {
     concretePath,

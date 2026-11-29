@@ -52,6 +52,10 @@ export function pathnameToRoutePath(pathname: string): string {
   return pathname || '/';
 }
 
+export function isDotSegment(segment: string): boolean {
+  return /^(?:\.|%2e){1,2}$/i.test(segment);
+}
+
 export function isRoutePath(pathname: string): boolean {
   return pathname.startsWith('/') && pathnameToRoutePath(pathname) === pathname;
 }

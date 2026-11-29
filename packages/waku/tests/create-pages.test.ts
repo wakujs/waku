@@ -2091,7 +2091,10 @@ describe('createPages pages and layouts', () => {
     'a?b',
     'a#b',
     '(draft)',
-    'index.html',
+    '%2e%2e',
+    '.%2E',
+    '.\t.',
+    'a\nb',
   ])('fails for the staticPaths value %j', async (value) => {
     createPages(async ({ createPage }) => [
       createPage({
@@ -2138,13 +2141,36 @@ describe('createPages pages and layouts', () => {
     );
   });
 
-  it('fails for a staticPaths value that is not a path segment in a slice', async () => {
-    createPages(async ({ createPage, createSlice }) => [
-      createPage({ render: 'dynamic', path: '/', component: () => null }),
-      createSlice({
+  it.each(['..', '%2e%2e'])(
+    'fails for the staticPaths value %j in a slice',
+    async (value) => {
+      createPages(async ({ createPage, createSlice }) => [
+        createPage({ render: 'dynamic', path: '/', component: () => null }),
+        createSlice({
+          render: 'static',
+          id: 'note/[id]',
+          staticPaths: [value],
+          component: () => null,
+        }),
+      ]);
+      const { getConfigs } = injectedFunctions();
+      await expect(getConfigs).rejects.toThrowError(
+        `Invalid staticPaths value: ${JSON.stringify(value)}`,
+      );
+    },
+  );
+
+  it('fails for a staticPaths value that is not a path segment in a layout', async () => {
+    createPages(async ({ createLayout, createPage }) => [
+      createLayout({
         render: 'static',
-        id: 'note/[id]',
+        path: '/[lang]',
         staticPaths: ['..'],
+        component: ({ children }) => children,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/[lang]/about',
         component: () => null,
       }),
     ]);
@@ -2152,6 +2178,90 @@ describe('createPages pages and layouts', () => {
     await expect(getConfigs).rejects.toThrowError(
       'Invalid staticPaths value: ".."',
     );
+  });
+
+  it('fails for a static page path that would end in index.html', async () => {
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/blog/[slug]',
+        staticPaths: ['index.html'],
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      'Invalid static path: /blog/index.html',
+    );
+  });
+
+  it('fails for a static page path that would end in index.html once its route group is removed', async () => {
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/blog/[slug]/(group)',
+        staticPaths: ['index.html'],
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      'Invalid static path: /blog/index.html',
+    );
+  });
+
+  it('fails for a static api path that would end in index.html', async () => {
+    createPages(async ({ createApi }) => [
+      createApi({
+        render: 'static',
+        path: '/feed/[name]',
+        method: 'GET',
+        staticPaths: ['index.html'],
+        handler: async () => new Response(''),
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      'Invalid static path: /feed/index.html',
+    );
+  });
+
+  it('accepts index.html as a slice value and as a layout value above a page', async () => {
+    createPages(async ({ createLayout, createPage, createSlice }) => [
+      createLayout({
+        render: 'static',
+        path: '/[lang]',
+        staticPaths: ['index.html'],
+        component: ({ children }) => children,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/[lang]/about',
+        component: () => null,
+      }),
+      createSlice({
+        render: 'static',
+        id: 'document/[name]',
+        staticPaths: ['index.html'],
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    expect(
+      configs.some(
+        (config) =>
+          config.type === 'slice' && config.id === 'document/index.html',
+      ),
+    ).toBe(true);
+    expect(
+      configs.some(
+        (config) =>
+          config.type === 'route' &&
+          config.pathSpec[0]?.name === 'index.html' &&
+          config.pathSpec[1]?.name === 'about',
+      ),
+    ).toBe(true);
   });
 
   it('accepts staticPaths values with dots, parentheses and percent signs inside a segment', async () => {

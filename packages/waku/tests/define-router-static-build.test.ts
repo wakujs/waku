@@ -397,6 +397,9 @@ describe('define-router handleBuild', () => {
     '/blog/%2e%2e/dashboard',
     '/blog/.%2E/dashboard',
     '/blog\\dashboard',
+    '/blog/.\t./dashboard',
+    '/blog/..\n/dashboard',
+    '/blog/..\r/dashboard',
   ])('fails for the build path %j', async (buildPath) => {
     const resolve = vi.fn().mockResolvedValue(null);
     const router = defineRouter({
