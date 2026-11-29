@@ -88,7 +88,6 @@ export function createBuildHandler({
     const htmlTasks: (() => Promise<void>)[] = [];
     const { runTask, waitForTasks } = createTaskRunner(500);
 
-    const targetRoutePaths = new Set<string>();
     const buildTargets = Array.from(
       (await getBuildPaths?.()) || [],
       (target) => {
@@ -104,13 +103,16 @@ export function createBuildHandler({
         const url = new URL('http://localhost:3000');
         url.pathname = pathname;
         url.pathname = pathnameToRoutePath(url.pathname);
-        if (targetRoutePaths.has(url.pathname)) {
-          throw new Error('Duplicated build path: ' + url.pathname);
-        }
-        targetRoutePaths.add(url.pathname);
         return { url, target: typeof target === 'string' ? undefined : target };
       },
     );
+    const routePathsWithFiles = new Set<string>();
+    const claimFiles = (routePath: string) => {
+      if (routePathsWithFiles.has(routePath)) {
+        throw new Error('Duplicated build path: ' + routePath);
+      }
+      routePathsWithFiles.add(routePath);
+    };
     for (const { url, target } of buildTargets) {
       const routePath = url.pathname;
       const req = new Request(url);
@@ -122,6 +124,7 @@ export function createBuildHandler({
             throw new Error('Build path did not resolve: ' + routePath);
           }
           if (typeof resolved === 'function') {
+            claimFiles(routePath);
             const response = await resolved(req);
             try {
               await utils.generateFile(routePath, response.body || '');
@@ -149,6 +152,7 @@ export function createBuildHandler({
           // only a prerendered route takes over the runtime `resolve`, as its
           // emitted files would on a static host
           if (prerender) {
+            claimFiles(routePath);
             staticRouterDefinitionByRoutePath[routePath] = {
               elements: Object.fromEntries(
                 Object.entries(resolved.elements).map(([id, { cacheKey }]) => [
