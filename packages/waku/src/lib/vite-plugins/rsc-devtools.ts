@@ -189,7 +189,11 @@ export function rscDevtoolsPlugin(): Plugin {
       };
 
       hot.on(DEBUG_CMD_EVENT, (payload) => {
-        assertIsDebugEventPayload(payload);
+        try {
+          assertIsDebugEventPayload(payload);
+        } catch {
+          return;
+        }
         const session = sessions.get(payload.i);
         if ('d' in payload) {
           if (session) {

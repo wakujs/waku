@@ -128,6 +128,17 @@ describe('react debug channel', () => {
     expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__).toBeUndefined();
   });
 
+  test.each([{ i: 1 }, { i: 'debug-id', b: 1 }, null])(
+    'plugin ignores the malformed command %j',
+    async (payload) => {
+      const { hotListeners, sent } = await setupPlugin();
+
+      hotListeners.get(DEBUG_CMD_EVENT)?.(payload);
+
+      expect(sent).toEqual([]);
+    },
+  );
+
   test('plugin handles early ready before request middleware', async () => {
     const { hotListeners, sent, middleware } = await setupPlugin();
 
