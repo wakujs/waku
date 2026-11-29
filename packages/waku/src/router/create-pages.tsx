@@ -1205,6 +1205,13 @@ export function createPages<
       ) => {
         const configs = expandByLayoutStaticPaths(entry.pathSpec).map(
           ({ pathSpec: expandedPathSpec, params }) => {
+            const routeSpec = withoutGroups(expandedPathSpec);
+            const endsInLayoutStaticPath =
+              withoutGroups(entry.pathSpec).at(-1)?.type !== 'literal' &&
+              routeSpec.at(-1)?.type === 'literal';
+            if (endsInLayoutStaticPath) {
+              assertStaticRoutePath(pathSpecAsString(routeSpec));
+            }
             const layouts = collectLayoutMatches(entry.pathSpec, params);
             const elements: Record<string, ElementSpec> =
               buildLayoutElements(layouts);

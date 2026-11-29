@@ -2226,6 +2226,26 @@ describe('createPages pages and layouts', () => {
     );
   });
 
+  it('fails for a dynamic page path that would end in a layout value of index.html', async () => {
+    createPages(async ({ createLayout, createPage }) => [
+      createLayout({
+        render: 'static',
+        path: '/[lang]',
+        staticPaths: ['index.html'],
+        component: ({ children }) => children,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/[lang]',
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      'Invalid static path: /index.html',
+    );
+  });
+
   it('accepts index.html as a slice value and as a layout value above a page', async () => {
     createPages(async ({ createLayout, createPage, createSlice }) => [
       createLayout({

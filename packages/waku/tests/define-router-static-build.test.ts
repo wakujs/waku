@@ -420,6 +420,26 @@ describe('define-router handleBuild', () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it('fails for two build paths that write the same files', async () => {
+    const resolve = vi.fn().mockResolvedValue(null);
+    const router = defineRouter({
+      resolve,
+      getBuildPaths: async () => ['/blog/café', '/blog/caf%C3%A9'],
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: vi.fn(),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Duplicated build path: /blog/caf%C3%A9');
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
   it('leaves a path with prerender: false to the runtime resolve', async () => {
     const buildMetadata = new Map<string, string>();
     const resolve = vi.fn(async () => ({
