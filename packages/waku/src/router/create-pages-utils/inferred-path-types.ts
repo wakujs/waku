@@ -95,21 +95,25 @@ type ReplaceTupleStaticPaths<
 
 export type NormalizePath<
   Path extends string,
-  Prefix extends string = '',
+  Prefix extends string | undefined = undefined,
 > = string extends Path
-  ? Prefix extends ''
-    ? string
-    : `${Prefix}/${string}`
+  ? Prefix extends string
+    ? `${Prefix}/${string}`
+    : string
   : Path extends `${infer Segment}/${infer Rest}`
     ? NormalizePath<
         Rest,
-        Segment extends '' | `(${string}` ? Prefix : `${Prefix}/${Segment}`
+        Segment extends '' | `(${string}`
+          ? Prefix extends string
+            ? Prefix
+            : ''
+          : `${Prefix extends string ? Prefix : ''}/${Segment}`
       >
     : Path extends '' | `(${string}`
-      ? Prefix extends ''
+      ? Prefix extends '' | undefined
         ? '/'
         : Prefix
-      : `${Prefix}/${Path}`;
+      : `${Prefix extends string ? Prefix : ''}/${Path}`;
 
 /** staticPaths could be a string or a string[][]. This type acts as an if else to handle each type of staticPaths. */
 type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {

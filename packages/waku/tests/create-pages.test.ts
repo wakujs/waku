@@ -4491,6 +4491,12 @@ describe('createPages - grouped paths', () => {
         staticPaths: ['x'],
         component: TestPage,
       }),
+      createPage({
+        render: 'static',
+        path: '/[(id)]',
+        staticPaths: ['y'],
+        component: TestPage,
+      }),
     ]);
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
@@ -4499,9 +4505,17 @@ describe('createPages - grouped paths', () => {
     );
     expect(pattern.test('/x')).toBe(true);
     expect(pattern.test('/(group)/x')).toBe(false);
+    expect(configs[1].pathPatternSpec).toEqual([
+      { type: 'group', name: '(id)' },
+    ]);
   });
 
   it('strips route groups in PathsForPages and PropsForPages', () => {
+    expectType<TypeEqual<NormalizePath<string>, string>>(true);
+    expectType<TypeEqual<NormalizePath<`/${string}`>, `/${string}`>>(true);
+    expectType<TypeEqual<NormalizePath<`/(group)/${string}`>, `/${string}`>>(
+      true,
+    );
     expectType<TypeEqual<NormalizePath<`/docs/${string}`>, `/docs/${string}`>>(
       true,
     );

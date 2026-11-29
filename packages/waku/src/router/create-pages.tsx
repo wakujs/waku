@@ -1148,7 +1148,9 @@ export function createPages<
         ...(rootGetEtag ? { getEtagFromOptions: () => rootGetEtag() } : {}),
       });
       const withoutGroups = (pathSpec: PathSpec) =>
-        pathSpec.filter((part) => !part.name?.startsWith('('));
+        pathSpec.filter(
+          (part) => !(part.type === 'literal' && part.name.startsWith('(')),
+        );
       const buildRouteConfigBase = (
         pathKey: string,
         { noSsr, slices }: PageEntry,
