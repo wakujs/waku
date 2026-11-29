@@ -30,19 +30,35 @@ const debugGlobal = globalThis as typeof globalThis & {
   __WAKU_DEBUG_CHANNEL_REGISTRY__?: DebugChannelRegistry;
 };
 
+type Sent = { event: string; data: unknown }[];
+
+type Client = { send: (event: string, data: unknown) => void };
+
+const createClient = (sent: Sent): Client => ({
+  send(event, data) {
+    sent.push({ event, data });
+  },
+});
+
 const setupPlugin = async () => {
-  const hotListeners = new Map<string, (data: unknown) => void>();
-  const sent: { event: string; data: unknown }[] = [];
+  const hotListeners = new Map<
+    string,
+    (data: unknown, client?: Client) => void
+  >();
+  const sent: Sent = [];
+  const broadcast: Sent = [];
   let middleware: Middleware | undefined;
   const server = {
     environments: {
       client: {
         hot: {
-          on(event: string, cb: (data: unknown) => void) {
-            hotListeners.set(event, cb);
+          on(event: string, cb: (data: unknown, client: Client) => void) {
+            hotListeners.set(event, (data, client = createClient(sent)) =>
+              cb(data, client),
+            );
           },
           send(event: string, data: unknown) {
-            sent.push({ event, data });
+            broadcast.push({ event, data });
           },
         },
       },
@@ -68,7 +84,7 @@ const setupPlugin = async () => {
     postConfigure();
   }
 
-  return { hotListeners, sent, middleware: middleware! };
+  return { hotListeners, sent, broadcast, middleware: middleware! };
 };
 
 const readAll = async (stream: ReadableStream<Uint8Array>) => {
@@ -147,6 +163,34 @@ describe('react debug channel', () => {
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
 
     expect(await readAll(channel.readable)).toBe('Q:1\n');
+  });
+
+  test('plugin sends debug data only to the client that asked for it', async () => {
+    const { hotListeners, sent, broadcast, middleware } = await setupPlugin();
+    const otherSent: Sent = [];
+    hotListeners.get(DEBUG_CMD_EVENT)?.(
+      { i: 'other-debug-id' },
+      createClient(otherSent),
+    );
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const writer = openDebugChannel('debug-id').writable.getWriter();
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    await writer.write(enc.encode('reply'));
+    finishDebugChannel('debug-id');
+    await writer.close();
+    await wait();
+
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', d: true } },
+    ]);
+    expect(otherSent).toEqual([]);
+    expect(broadcast).toEqual([]);
   });
 
   test('plugin handles early ready before request middleware', async () => {
