@@ -108,10 +108,12 @@ export function encodeRoutePath(routePath: string): string {
   return ROUTE_PREFIX + routePath;
 }
 
-export function encodeRequestedRoutePath(routePath: string): string {
-  return isRoutePath(routePath)
-    ? encodeRoutePath(routePath)
-    : ROUTE_PREFIX + routePath;
+const encodeUnroutablePath = (pathname: string) => ROUTE_PREFIX + pathname;
+
+export function encodeRequestedRoutePath(pathname: string): string {
+  return isRoutePath(pathname)
+    ? encodeRoutePath(pathname)
+    : encodeUnroutablePath(pathname);
 }
 
 export function parseRoutePath(rscPath: string): string | null {
