@@ -263,6 +263,29 @@ export type PathWithWildcardForTest<
  */
 type GetEtag<Props> = (props: Props) => Promise<string | undefined>;
 
+type PagePathWithoutSlug<Path extends string> = Path extends '/'
+  ? Path
+  : IsValidPathInSlugPath<Path> extends true
+    ? PathWithoutSlug<StripRouteGroups<Path>> extends never
+      ? never
+      : Path
+    : never;
+
+type PagePathWithWildcard<
+  Path extends string,
+  SlugKey extends string,
+  WildSlugKey extends string,
+> =
+  IsValidPathInSlugPath<Path> extends true
+    ? PathWithWildcard<
+        StripRouteGroups<Path>,
+        SlugKey,
+        WildSlugKey
+      > extends never
+      ? never
+      : Path
+    : never;
+
 export type CreatePage = <
   Path extends string,
   SlugKey extends string,
@@ -275,9 +298,7 @@ export type CreatePage = <
   page: (
     | {
         render: Extract<Render, 'static'>;
-        path: PathWithoutSlug<StripRouteGroups<Path>> extends never
-          ? never
-          : Path;
+        path: PagePathWithoutSlug<Path>;
         component: FunctionComponent<PropsForPages<Path, ExactPath>>;
       }
     | ({
@@ -287,20 +308,12 @@ export type CreatePage = <
       } & (ExactPath extends true ? {} : { staticPaths: StaticPaths }))
     | {
         render: Extract<Render, 'dynamic'>;
-        path: PathWithoutSlug<StripRouteGroups<Path>> extends never
-          ? never
-          : Path;
+        path: PagePathWithoutSlug<Path>;
         component: FunctionComponent<PropsForPages<Path, ExactPath>>;
       }
     | {
         render: Extract<Render, 'dynamic'>;
-        path: PathWithWildcard<
-          StripRouteGroups<Path>,
-          SlugKey,
-          WildSlugKey
-        > extends never
-          ? never
-          : Path;
+        path: PagePathWithWildcard<Path, SlugKey, WildSlugKey>;
         component: FunctionComponent<PropsForPages<Path, ExactPath>>;
       }
     | {

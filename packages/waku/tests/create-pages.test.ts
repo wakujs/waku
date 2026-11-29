@@ -4641,6 +4641,15 @@ describe('createPages - grouped paths', () => {
     expectType<TypeEqual<ApiContext<'/([id])'>['params'], { id: string }>>(
       true,
     );
+
+    const _invalidPathCheck = (createPage: CreatePage) =>
+      createPage({
+        render: 'static',
+        // @ts-expect-error non-absolute paths without leading slash are invalid
+        path: 'bar',
+        component: Fake,
+      });
+    void _invalidPathCheck;
   });
 
   it('strips route groups in inferred path and prop types', () => {
