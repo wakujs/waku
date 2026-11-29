@@ -4,6 +4,7 @@ import {
   encodeServerFunctionId,
 } from '../src/lib/utils-isomorphic/rsc-path.js';
 import {
+  ACTION_LOCATION_HEADER,
   encodeRoutePath,
   encodeSliceId,
 } from '../src/router/isomorphic-utils/router-protocol.js';
@@ -94,11 +95,48 @@ describe('parseRouterRequest', () => {
     expect(parseRouterRequest(req(url))).toMatchObject({ query: '' });
   });
 
-  it('reports a server function call with no route', () => {
+  it('reports the route a server function call renders again, when it names one', () => {
     const url =
       'http://localhost/RSC/' +
       encodeRscPath(encodeServerFunctionId('src/actions.ts#deleteInvoice'));
-    expect(parseRouterRequest(req(url))).toEqual({ type: 'call' });
+    const call = (location?: string) =>
+      parseRouterRequest(
+        new Request(url, {
+          method: 'POST',
+          headers: location ? { [ACTION_LOCATION_HEADER]: location } : {},
+        }),
+      );
+    expect(call('/invoices?page=2')).toStrictEqual({
+      type: 'call',
+      path: '/invoices',
+      query: 'page=2',
+    });
+    for (const [location, path] of [
+      ['/', '/'],
+      ['/invoices/', '/invoices'],
+      ['/invoices/index.html', '/invoices'],
+      ['/_invoices', '/_invoices'],
+    ] as const) {
+      expect(call(location), location).toStrictEqual({
+        type: 'call',
+        path,
+        query: '',
+      });
+    }
+    for (const location of [
+      undefined,
+      'invoices',
+      '//other.example/invoices',
+      '//[',
+      '/invoices#top',
+      '/invoices///',
+    ]) {
+      expect(call(location), String(location)).toStrictEqual({
+        type: 'call',
+        path: undefined,
+        query: undefined,
+      });
+    }
   });
 
   it('reports a slice request', () => {
@@ -121,6 +159,19 @@ describe('parseRouterRequest', () => {
       type: 'route',
       path: '/dashboard',
       query: '',
+    });
+    const call = new Request(
+      'http://localhost/app/_rsc/' +
+        encodeRscPath(encodeServerFunctionId('src/actions.ts#save')),
+      {
+        method: 'POST',
+        headers: { [ACTION_LOCATION_HEADER]: '/dashboard?tab=a' },
+      },
+    );
+    expect(parseRouterRequest(call)).toStrictEqual({
+      type: 'call',
+      path: '/dashboard',
+      query: 'tab=a',
     });
   });
 
@@ -251,10 +302,19 @@ describe('formatRouterRequest', () => {
     ).toBe('/app/new');
   });
 
-  it('returns null for a server function call, which has no route to rewrite', () => {
+  it('returns null for a server function call, whether or not it reports a route', () => {
     const url =
       'http://localhost/RSC/' +
       encodeRscPath(encodeServerFunctionId('src/a.ts#go'));
     expect(formatRouterRequest(req(url), '/new')).toBeNull();
+    expect(
+      formatRouterRequest(
+        new Request(url, {
+          method: 'POST',
+          headers: { [ACTION_LOCATION_HEADER]: '/dashboard' },
+        }),
+        '/new',
+      ),
+    ).toBeNull();
   });
 });

@@ -26,6 +26,7 @@ import {
   encodeRoutePath,
   encodeSliceId,
 } from '../src/router/isomorphic-utils/router-protocol.js';
+import { parseRouterRequest } from '../src/router/server-utils/router-request.js';
 import { deserializeRsc, serializeRsc } from '../src/server.js';
 
 const intentPromise = expect.objectContaining({
@@ -722,14 +723,20 @@ describe('defineRouter route resolver', () => {
         path === '/origin' ? createRouterDefinition(query) : null,
     });
     const utils = makeUtils();
+    const req = new Request('http://localhost/RSC/F/action.txt', {
+      method: 'POST',
+      headers: { [ACTION_LOCATION_HEADER]: '/origin?q=one' },
+    });
+    expect(parseRouterRequest(req)).toStrictEqual({
+      type: 'call',
+      path: '/origin',
+      query: 'q=one',
+    });
     await router.handleRequest(
       {
         type: 'call',
         pathname: '/RSC/F/action.txt',
-        req: new Request('http://localhost/RSC/F/action.txt', {
-          method: 'POST',
-          headers: { [ACTION_LOCATION_HEADER]: '/origin?q=one' },
-        }),
+        req,
         args: [],
         fn: async () => {
           requestRefresh();

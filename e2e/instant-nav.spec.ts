@@ -318,6 +318,31 @@ test.describe('instant-nav', () => {
     await waitForSelectorText(page, '[data-testid="post-body"]', 'Post 2');
   });
 
+  test('middleware refuses a server function call by the route it would render', async ({
+    page,
+  }) => {
+    await page.goto(`http://localhost:${port}/login`);
+    await waitForHydration(page);
+    const [call] = await Promise.all([
+      page.waitForRequest((request) => request.url().includes('/RSC/F/')),
+      page.locator('button[type="submit"]').click({ noWaitAfter: true }),
+    ]);
+    await waitForSelectorText(page, '[data-testid="rerender-result"]', 'done');
+    const callFrom = (location: string) =>
+      page.request.post(call.url(), {
+        data: call.postDataBuffer()!,
+        headers: {
+          'content-type': call.headers()['content-type']!,
+          'x-waku-action-location': location,
+        },
+      });
+
+    expect((await callFrom('/post/1?redirect=1')).status()).toBe(401);
+    const allowed = await callFrom('/post/1');
+    expect(allowed.status()).toBe(200);
+    expect(await allowed.text()).toContain('"/post/1"');
+  });
+
   // ...and surfaces a fetch error instead of getting stuck on the skeleton.
   test('a failed instant navigation surfaces the error instead of sticking', async ({
     page,
