@@ -152,6 +152,19 @@ describe('parseRouterRequest', () => {
       path: '/dashboard',
       query: '',
     });
+    const call = new Request(
+      'http://localhost/app/_rsc/' +
+        encodeRscPath(encodeServerFunctionId('src/actions.ts#save')),
+      {
+        method: 'POST',
+        headers: { [ACTION_LOCATION_HEADER]: '/dashboard?tab=a' },
+      },
+    );
+    expect(parseRouterRequest(call)).toStrictEqual({
+      type: 'call',
+      path: '/dashboard',
+      query: 'tab=a',
+    });
   });
 
   it('returns null outside basePath', () => {

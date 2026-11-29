@@ -7,10 +7,14 @@ import {
 const redirectsMiddleware = (): MiddlewareHandler => async (c, next) => {
   const route = parseRouterRequest(c.req.raw);
   if (
-    route?.type === 'route' &&
+    route &&
+    route.type !== 'slice' &&
     route.path === '/post/1' &&
     route.query === 'redirect=1'
   ) {
+    if (route.type === 'call') {
+      return c.body(null, 401);
+    }
     const location = formatRouterRequest(
       c.req.raw,
       '/login',
