@@ -51,10 +51,11 @@ const allowedMethods = (handlers: Partial<Record<Method | 'all', unknown>>) =>
     (method) => method !== 'all' && handlers[method as Method],
   );
 
+const isRouteGroupSegment = (segment: string) =>
+  segment.startsWith('(') && segment.endsWith(')');
+
 const isRouteGroupSpec = (spec: PathSpec[number]) =>
-  spec.type === 'literal' &&
-  spec.name.startsWith('(') &&
-  spec.name.endsWith(')');
+  spec.type === 'literal' && isRouteGroupSegment(spec.name);
 
 const stripGroupSpecs = (pathSpec: PathSpec): PathSpec =>
   pathSpec.filter((spec) => !isRouteGroupSpec(spec));
@@ -1359,7 +1360,7 @@ const assertStaticPathSegment = (
     slug === '' ||
     /[/\\?#]|\p{Cc}/u.test(slug) ||
     isDotSegment(segment) ||
-    (hasRouteGroups && segment.startsWith('('))
+    (hasRouteGroups && isRouteGroupSegment(segment))
   ) {
     throw new Error(`Invalid staticPaths value: ${JSON.stringify(slug)}`);
   }

@@ -4579,6 +4579,21 @@ describe('createPages - grouped paths', () => {
     ]);
   });
 
+  it('allows an unclosed parenthesis segment in staticPaths', async () => {
+    const TestPage = () => null;
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/[slug]',
+        staticPaths: ['(draft'],
+        component: TestPage,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    expect(configs[0].pathSpec).toEqual([{ type: 'literal', name: '(draft' }]);
+  });
+
   it('strips route groups in inferred path and prop types', () => {
     expectType<TypeEqual<StripRouteGroups<'/'>, '/'>>(true);
     expectType<TypeEqual<StripRouteGroups<'/(group)'>, '/'>>(true);
