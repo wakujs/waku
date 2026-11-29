@@ -1,8 +1,5 @@
-import { expectType } from 'ts-expect';
-import type { TypeEqual } from 'ts-expect';
 import { describe, expect, test } from 'vitest';
 import { unstable_createRouteHref } from '../src/router/base-types.js';
-import type { NormalizePath } from '../src/router/isomorphic-utils/build-route-href.js';
 
 type Search = { tab: string; page: number };
 
@@ -154,16 +151,5 @@ describe('route href factory types', () => {
       about({ search: { a: '1' } });
     };
     expect(typeof assertTypes).toBe('function');
-  });
-
-  test('NormalizePath only strips closed route group segments', () => {
-    expectType<TypeEqual<NormalizePath<'/(marketing)/about'>, '/about'>>(true);
-    expectType<
-      TypeEqual<NormalizePath<'/(draft/products/[id]'>, '/(draft/products/[id]'>
-    >(true);
-    const unclosed = unstable_createRouteHref({
-      path: '/(draft/products/[id]',
-    });
-    expect(unclosed({ params: { id: '42' } })).toBe('/(draft/products/42');
   });
 });

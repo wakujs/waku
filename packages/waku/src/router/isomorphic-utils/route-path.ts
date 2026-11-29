@@ -24,7 +24,7 @@ export function getGrouplessPath(path: string) {
   if (path.includes('(')) {
     const withoutGroups = path
       .split('/')
-      .filter((part) => !(part.startsWith('(') && part.endsWith(')')));
+      .filter((part) => !part.startsWith('('));
     return withoutGroups.length > 1 ? withoutGroups.join('/') : '/';
   }
   return path;

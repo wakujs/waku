@@ -16,7 +16,6 @@ import type {
   PropsForPages,
   RouteParams,
   SharedLayoutParams,
-  StripRouteGroups,
 } from './create-pages-utils/inferred-path-types.js';
 import { countSlugsAndWildcards } from './create-pages-utils/path-spec.js';
 import { createConfiguredRouter } from './create-pages-utils/router.js';
@@ -52,30 +51,14 @@ const allowedMethods = (handlers: Partial<Record<Method | 'all', unknown>>) =>
     (method) => method !== 'all' && handlers[method as Method],
   );
 
-const isRouteGroupSegment = (segment: string) =>
-  segment.startsWith('(') && segment.endsWith(')');
-
-const isRouteGroupSpec = (spec: PathSpec[number]) =>
-  spec.type === 'literal' && isRouteGroupSegment(spec.name);
-
-const stripGroupSpecs = (pathSpec: PathSpec): PathSpec =>
-  pathSpec.filter((spec) => !isRouteGroupSpec(spec));
-
-const parseRoutePathWithSlug = (path: string): PathSpec =>
-  path
-    .split('/')
-    .filter(Boolean)
-    .map((segment) =>
-      isRouteGroupSegment(segment)
-        ? ({ type: 'literal', name: segment } as const)
-        : parsePathWithSlug('/' + segment)[0]!,
-    );
-
 const getPathMappingWithoutGroups: typeof getPathMapping = (
   pathSpec,
   pathname,
 ) => {
-  return getPathMapping(stripGroupSpecs(pathSpec), pathname);
+  const cleanPathSpec = pathSpec.filter(
+    (spec) => !(spec.type === 'literal' && spec.name.startsWith('(')),
+  );
+  return getPathMapping(cleanPathSpec, pathname);
 };
 export const getPathMappingWithoutGroupsForTest = getPathMappingWithoutGroups;
 
@@ -119,7 +102,7 @@ type RouteParamValues = Record<string, string | string[]>;
 
 const getLayoutSlotId = (layoutPath: string, params: RouteParamValues) =>
   'layout:/' +
-  parseRoutePathWithSlug(layoutPath)
+  parsePathWithSlug(layoutPath)
     .map((item) => {
       if (item.type === 'literal') {
         return item.name.replace(/[%[\]]/g, (char) => encodeURIComponent(char));
@@ -263,42 +246,19 @@ export type PathWithWildcardForTest<
  */
 type GetEtag<Props> = (props: Props) => Promise<string | undefined>;
 
-type PagePathWithoutSlug<Path extends string> = Path extends '/'
-  ? Path
-  : IsValidPathInSlugPath<Path> extends true
-    ? PathWithoutSlug<StripRouteGroups<Path>> extends never
-      ? never
-      : Path
-    : never;
-
-type PagePathWithWildcard<
-  Path extends string,
-  SlugKey extends string,
-  WildSlugKey extends string,
-> =
-  IsValidPathInSlugPath<Path> extends true
-    ? PathWithWildcard<
-        StripRouteGroups<Path>,
-        SlugKey,
-        WildSlugKey
-      > extends never
-      ? never
-      : Path
-    : never;
-
 export type CreatePage = <
   Path extends string,
   SlugKey extends string,
   WildSlugKey extends string,
   Render extends 'static' | 'dynamic',
-  StaticPaths extends StaticSlugRoutePaths<StripRouteGroups<Path>>,
+  StaticPaths extends StaticSlugRoutePaths<Path>,
   ExactPath extends boolean | undefined = undefined,
   Slices extends string[] = [],
 >(
   page: (
     | {
         render: Extract<Render, 'static'>;
-        path: PagePathWithoutSlug<Path>;
+        path: PathWithoutSlug<Path>;
         component: FunctionComponent<PropsForPages<Path, ExactPath>>;
       }
     | ({
@@ -308,12 +268,12 @@ export type CreatePage = <
       } & (ExactPath extends true ? {} : { staticPaths: StaticPaths }))
     | {
         render: Extract<Render, 'dynamic'>;
-        path: PagePathWithoutSlug<Path>;
+        path: PathWithoutSlug<Path>;
         component: FunctionComponent<PropsForPages<Path, ExactPath>>;
       }
     | {
         render: Extract<Render, 'dynamic'>;
-        path: PagePathWithWildcard<Path, SlugKey, WildSlugKey>;
+        path: PathWithWildcard<Path, SlugKey, WildSlugKey>;
         component: FunctionComponent<PropsForPages<Path, ExactPath>>;
       }
     | {
@@ -361,8 +321,7 @@ export type CreatePage = <
 
 export type CreateLayout = <
   Path extends string,
-  StaticPaths extends StaticSlugRoutePaths<StripRouteGroups<Path>> | undefined =
-    undefined,
+  StaticPaths extends StaticSlugRoutePaths<Path> | undefined = undefined,
 >(
   layout: (
     | {
@@ -668,8 +627,11 @@ export function createPages<
     getPathMappingWithoutGroups(pathSpec, pathname);
 
   const createLayoutPropsMapper = (layoutPath: string) => {
-    const pathSpec = parseRoutePathWithSlug(layoutPath);
-    const numSegments = stripGroupSpecs(pathSpec).length;
+    const pathSpec = parsePathWithSlug(layoutPath);
+    const numSegments = pathSpec.filter(
+      (segment) =>
+        !(segment.type === 'literal' && segment.name.startsWith('(')),
+    ).length;
     return (routePath: string) => {
       const layoutRoutePath =
         '/' +
@@ -731,7 +693,7 @@ export function createPages<
     }
     const pathSpec = page.exactPath
       ? parseExactPath(pagePathPattern)
-      : parseRoutePathWithSlug(pagePathPattern);
+      : parsePathWithSlug(pagePathPattern);
     if (!page.exactPath) {
       assertUniqueParamNames(pathSpec, page.path);
     }
@@ -801,7 +763,7 @@ export function createPages<
       return;
     }
     const pathPattern = pathnameToRoutePath(layout.path);
-    assertUniqueParamNames(parseRoutePathWithSlug(pathPattern), layout.path);
+    assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
     if (layoutByPath.has(pathPattern)) {
       throw new Error(`Duplicated layout path: ${layout.path}`);
     }
@@ -1024,7 +986,7 @@ export function createPages<
       ): LayoutMatch[] =>
         getLayouts(spec).map((layoutPath) => {
           const params = Object.fromEntries(
-            parseRoutePathWithSlug(layoutPath).flatMap((item) =>
+            parsePathWithSlug(layoutPath).flatMap((item) =>
               item.type !== 'literal' && Object.hasOwn(routeParams, item.name!)
                 ? [[item.name!, routeParams[item.name!]!]]
                 : [],
@@ -1047,7 +1009,7 @@ export function createPages<
           const layout = layoutByPath.get(layoutPath);
           const staticPaths =
             layout?.render === 'static' ? layout.staticPaths : undefined;
-          const layoutSpec = parseRoutePathWithSlug(layoutPath);
+          const layoutSpec = parsePathWithSlug(layoutPath);
           if (
             !staticPaths ||
             pathSpec
@@ -1185,6 +1147,8 @@ export function createPages<
         ...(rootSourceFile ? { sourceFile: rootSourceFile } : {}),
         ...(rootGetEtag ? { getEtagFromOptions: () => rootGetEtag() } : {}),
       });
+      const withoutGroups = (pathSpec: PathSpec) =>
+        pathSpec.filter((part) => !part.name?.startsWith('('));
       const buildRouteConfigBase = (
         pathKey: string,
         { noSsr, slices }: PageEntry,
@@ -1193,7 +1157,7 @@ export function createPages<
         elements: Record<string, ElementSpec>,
       ) => ({
         type: 'route' as const,
-        pathSpec: stripGroupSpecs(pathSpec),
+        pathSpec: withoutGroups(pathSpec),
         isStatic:
           rootIsStatic &&
           isAllElementsStatic(elements) &&
@@ -1236,7 +1200,7 @@ export function createPages<
                 elements,
               ),
               ...(entry.pathPatternSpec && {
-                pathPatternSpec: stripGroupSpecs(entry.pathPatternSpec),
+                pathPatternSpec: withoutGroups(entry.pathPatternSpec),
               }),
             };
           });
@@ -1246,9 +1210,9 @@ export function createPages<
       ) => {
         const configs = expandByLayoutStaticPaths(entry.pathSpec).map(
           ({ pathSpec: expandedPathSpec, params }) => {
-            const routeSpec = stripGroupSpecs(expandedPathSpec);
+            const routeSpec = withoutGroups(expandedPathSpec);
             const endsInLayoutStaticPath =
-              stripGroupSpecs(entry.pathSpec).at(-1)?.type !== 'literal' &&
+              withoutGroups(entry.pathSpec).at(-1)?.type !== 'literal' &&
               routeSpec.at(-1)?.type === 'literal';
             if (endsInLayoutStaticPath) {
               assertStaticRoutePath(pathSpecAsString(routeSpec));
@@ -1278,7 +1242,7 @@ export function createPages<
         );
         const priority = {
           type: 'route' as const,
-          pathSpec: stripGroupSpecs(entry.pathSpec),
+          pathSpec: withoutGroups(entry.pathSpec),
         };
         return [priority, configs] as const;
       };
@@ -1395,7 +1359,7 @@ const assertStaticPathSegment = (
     slug === '' ||
     /[/\\?#]|\p{Cc}/u.test(slug) ||
     isDotSegment(segment) ||
-    (hasRouteGroups && isRouteGroupSegment(segment))
+    (hasRouteGroups && segment.startsWith('('))
   ) {
     throw new Error(`Invalid staticPaths value: ${JSON.stringify(slug)}`);
   }

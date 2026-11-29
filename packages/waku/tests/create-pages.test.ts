@@ -6,13 +6,9 @@ import type { MockedFunction } from 'vitest';
 import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
 import type { PathsForPages } from '../src/router/base-types.js';
 import type {
-  ApiContext,
   GetSlugs,
-  PageExactPath,
-  PagePath,
+  NormalizePath,
   PropsForPages,
-  RouteParams,
-  StripRouteGroups,
 } from '../src/router/create-pages-utils/inferred-path-types.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
 import {
@@ -4486,64 +4482,6 @@ describe('createPages - grouped paths', () => {
     ]);
   });
 
-  it('fails when literal path collides with subsequent group path', async () => {
-    const TestPage = () => null;
-    createPages(async ({ createPage }) => [
-      createPage({
-        render: 'dynamic',
-        path: '/test',
-        component: TestPage,
-      }),
-      createPage({
-        render: 'dynamic',
-        path: '/(group)/test',
-        component: TestPage,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Duplicated path: /(group)/test',
-    );
-  });
-
-  it('fails when two different groups collide on the same public path', async () => {
-    const TestPage = () => null;
-    createPages(async ({ createPage }) => [
-      createPage({
-        render: 'dynamic',
-        path: '/(a)/test',
-        component: TestPage,
-      }),
-      createPage({
-        render: 'dynamic',
-        path: '/(b)/test',
-        component: TestPage,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError('Duplicated path: /(b)/test');
-  });
-
-  it('fails when expanded static slug paths collide across groups', async () => {
-    const TestPage = () => null;
-    createPages(async ({ createPage }) => [
-      createPage({
-        render: 'static',
-        path: '/(a)/[slug]',
-        staticPaths: ['x'],
-        component: TestPage,
-      }),
-      createPage({
-        render: 'static',
-        path: '/(b)/[slug]',
-        staticPaths: ['x'],
-        component: TestPage,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError('Duplicated path: /(b)/x');
-  });
-
   it('emits groupless pathPatternSpec that matches public URLs for prefetching', async () => {
     const TestPage = () => null;
     createPages(async ({ createPage }) => [
@@ -4563,114 +4501,13 @@ describe('createPages - grouped paths', () => {
     expect(pattern.test('/(group)/x')).toBe(false);
   });
 
-  it('strips route groups while preserving literal slug segments when exactPath is true', async () => {
-    const TestPage = () => null;
-    createPages(async ({ createPage }) => [
-      createPage({
-        render: 'static',
-        path: '/(group)/exact/[slug]',
-        exactPath: true,
-        component: TestPage,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    expect(configs[0].pathSpec).toEqual([
-      { type: 'literal', name: 'exact' },
-      { type: 'literal', name: '[slug]' },
-    ]);
-  });
-
-  it('allows an unclosed parenthesis segment in staticPaths', async () => {
-    const TestPage = () => null;
-    createPages(async ({ createPage }) => [
-      createPage({
-        render: 'static',
-        path: '/[slug]',
-        staticPaths: ['(draft'],
-        component: TestPage,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    expect(configs[0].pathSpec).toEqual([{ type: 'literal', name: '(draft' }]);
-  });
-
-  it('treats bracketed route group labels as pathless groups rather than slugs', async () => {
-    const TestPage = () => null;
-    createPages(async ({ createPage }) => [
-      createPage({
-        render: 'dynamic',
-        path: '/([draft])/products/[id]',
-        component: TestPage,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    expect(configs[0].pathSpec).toEqual([
-      { type: 'literal', name: 'products' },
-      { type: 'group', name: 'id' },
-    ]);
-    expectType<
-      TypeEqual<RouteParams<'/([draft])/products/[id]'>, { id: string }>
-    >(true);
-    expectType<
-      TypeEqual<
-        PropsForPages<'/([draft])/products/[id]'>,
-        { path: `/products/${string}`; query: string; id: string }
-      >
-    >(true);
-  });
-
-  it('preserves parenthesized param affixes in createApi paths and shared slug types', async () => {
-    createPages(async ({ createApi }) => [
-      createApi({
-        render: 'dynamic',
-        path: '/([id])',
-        handlers: {
-          GET: async () => new Response('ok'),
-        },
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    expect(configs[0].pathSpec).toEqual([
-      { type: 'group', name: 'id', prefix: '(', suffix: ')' },
-    ]);
-    expectType<TypeEqual<GetSlugs<'/([id])'>, ['id']>>(true);
-    expectType<TypeEqual<ApiContext<'/([id])'>['params'], { id: string }>>(
+  it('strips route groups in PathsForPages and PropsForPages', () => {
+    expectType<TypeEqual<NormalizePath<`/docs/${string}`>, `/docs/${string}`>>(
       true,
     );
-
-    const _invalidPathCheck = (createPage: CreatePage) =>
-      createPage({
-        render: 'static',
-        // @ts-expect-error non-absolute paths without leading slash are invalid
-        path: 'bar',
-        component: Fake,
-      });
-    void _invalidPathCheck;
-  });
-
-  it('strips route groups in inferred path and prop types', () => {
-    expectType<TypeEqual<StripRouteGroups<'/'>, '/'>>(true);
-    expectType<TypeEqual<StripRouteGroups<'/(group)'>, '/'>>(true);
-    expectType<TypeEqual<StripRouteGroups<'/(a)/(b)'>, '/'>>(true);
-    expectType<TypeEqual<StripRouteGroups<'/(group)/about'>, '/about'>>(true);
-    expectType<TypeEqual<StripRouteGroups<'/(a)/foo/(b)/bar'>, '/foo/bar'>>(
-      true,
-    );
-    expectType<TypeEqual<StripRouteGroups<'/(group)/[slug]'>, '/[slug]'>>(true);
     expectType<
-      TypeEqual<StripRouteGroups<`/docs/${string}`>, `/docs/${string}`>
+      TypeEqual<NormalizePath<`/(group)/docs/${string}`>, `/docs/${string}`>
     >(true);
-    expectType<
-      TypeEqual<StripRouteGroups<`/(group)/docs/${string}`>, `/docs/${string}`>
-    >(true);
-    expectType<TypeEqual<StripRouteGroups<`/(group)/${string}`>, `/${string}`>>(
-      true,
-    );
-    expectType<TypeEqual<StripRouteGroups<string>, string>>(true);
 
     const _groupedRouter = createPages(async ({ createPage }) => [
       createPage({
@@ -4699,12 +4536,6 @@ describe('createPages - grouped paths', () => {
         path: '/(app)/dashboard/[id]',
         component: Fake,
       }),
-      createPage({
-        render: 'static',
-        path: '/(legacy)/exact/[slug]',
-        exactPath: true,
-        component: Fake,
-      }),
     ]);
 
     expectType<
@@ -4716,32 +4547,6 @@ describe('createPages - grouped paths', () => {
         | '/blog/hello'
         | '/blog/world'
         | `/dashboard/${string}`
-        | '/exact/[slug]'
-      >
-    >(true);
-
-    expectType<
-      TypeEqual<
-        PagePath<{ pages: typeof _groupedRouter }>,
-        | '/'
-        | '/about'
-        | '/foo/bar'
-        | '/blog/[slug]'
-        | '/dashboard/[id]'
-        | '/exact/[slug]'
-      >
-    >(true);
-
-    expectType<
-      TypeEqual<
-        PageExactPath<{ pages: typeof _groupedRouter }, '/exact/[slug]'>,
-        true
-      >
-    >(true);
-    expectType<
-      TypeEqual<
-        PageExactPath<{ pages: typeof _groupedRouter }, '/about'>,
-        false
       >
     >(true);
 
@@ -4753,15 +4558,6 @@ describe('createPages - grouped paths', () => {
       TypeEqual<
         PropsForPages<'/(marketing)/blog/[slug]'>['path'],
         `/blog/${string}`
-      >
-    >(true);
-    expectType<
-      TypeEqual<PropsForPages<'/(marketing)/blog/[slug]'>['slug'], string>
-    >(true);
-    expectType<
-      TypeEqual<
-        PropsForPages<'/(legacy)/exact/[slug]', true>['path'],
-        '/exact/[slug]'
       >
     >(true);
   });

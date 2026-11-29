@@ -38,15 +38,6 @@ declare module '../src/router/base-types.js' {
 describe('search params type foundation', () => {
   it('a shared codec types server props and local href construction', () => {
     expectType<TypeEqual<RouteSearch<'/typed-search/[id]'>, Search>>(true);
-    expectType<TypeEqual<RouteSearch<'/(group)/typed-search/[id]'>, Search>>(
-      true,
-    );
-    expectType<
-      TypeEqual<RouteSearch<'/typed-search/[id]' | '/no-codec'>, Search>
-    >(true);
-    expectType<
-      TypeEqual<RouteSearch<'/(group)/typed-search/[id]' | '/no-codec'>, Search>
-    >(true);
     expectType<TypeEqual<RouteSearch<'/no-codec'>, never>>(true);
 
     type Props = PropsForPages<'/typed-search/[id]'>;
