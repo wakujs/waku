@@ -94,7 +94,7 @@ export function createBuildHandler({
         const pathname = typeof target === 'string' ? target : target.pathname;
         if (
           !pathname.startsWith('/') ||
-          pathname.startsWith('//') ||
+          pathname.includes('//') ||
           /[?#\\]|\p{Cc}/u.test(pathname) ||
           pathname.split('/').some(isDotSegment)
         ) {

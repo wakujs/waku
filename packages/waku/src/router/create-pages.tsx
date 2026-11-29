@@ -137,12 +137,13 @@ const parseSearchOrThrow = (
 const forEachConcreteStaticPath = (
   pathSpec: PathSpec,
   staticPathsInput: readonly (string | readonly string[])[],
+  hasRouteGroups: boolean,
   fn: (concrete: ReturnType<typeof expandStaticRoutePath>) => void,
 ) => {
   const { numSlugs, numWildcards } = countSlugsAndWildcards(pathSpec);
   for (const staticSegments of normalizeStaticPaths(staticPathsInput)) {
     assertStaticPathArity(staticSegments, numSlugs, numWildcards);
-    fn(expandStaticRoutePath(pathSpec, staticSegments));
+    fn(expandStaticRoutePath(pathSpec, staticSegments, hasRouteGroups));
   }
 };
 
@@ -727,6 +728,7 @@ export function createPages<
       forEachConcreteStaticPath(
         pathSpec,
         page.staticPaths,
+        true,
         ({ concretePath, pathItems, mapping }) => {
           addRoute(
             assertStaticRoutePath(getGrouplessPath(concretePath)),
@@ -813,6 +815,7 @@ export function createPages<
         forEachConcreteStaticPath(
           pathSpec,
           options.staticPaths,
+          false,
           ({ concretePath, pathItems, mapping }) => {
             addRoute(
               assertStaticRoutePath(concretePath),
@@ -894,6 +897,7 @@ export function createPages<
       forEachConcreteStaticPath(
         slicePathSpec,
         slice.staticPaths,
+        false,
         ({ concretePath, mapping }) => {
           const concreteId = concretePath.replace(/^\//, '');
           if (sliceEntryById.has(concreteId)) {
@@ -1018,6 +1022,7 @@ export function createPages<
           forEachConcreteStaticPath(
             layoutSpec,
             staticPaths,
+            true,
             ({ pathItems, mapping }) => {
               if (
                 prefixes.some((prefix) =>
@@ -1344,13 +1349,17 @@ export function createPages<
   };
 }
 
-const assertStaticPathSegment = (slug: string, segment: string) => {
+const assertStaticPathSegment = (
+  slug: string,
+  segment: string,
+  hasRouteGroups: boolean,
+) => {
   if (
     typeof slug !== 'string' ||
     slug === '' ||
     /[/\\?#]|\p{Cc}/u.test(slug) ||
     isDotSegment(segment) ||
-    segment.startsWith('(')
+    (hasRouteGroups && segment.startsWith('('))
   ) {
     throw new Error(`Invalid staticPaths value: ${JSON.stringify(slug)}`);
   }
@@ -1366,6 +1375,7 @@ const assertStaticRoutePath = (pathname: string) => {
 const expandStaticRoutePath = (
   pathSpec: PathSpec,
   staticSegments: readonly string[],
+  hasRouteGroups: boolean,
 ) => {
   const mapping: Record<string, string | string[]> = {};
   let slugIndex = 0;
@@ -1378,7 +1388,7 @@ const expandStaticRoutePath = (
       case 'wildcard':
         mapping[spec.name!] = staticSegments.slice(slugIndex);
         staticSegments.slice(slugIndex++).forEach((slug) => {
-          assertStaticPathSegment(slug, slug);
+          assertStaticPathSegment(slug, slug, hasRouteGroups);
           pathItems.push(slug);
         });
         break;
@@ -1387,7 +1397,7 @@ const expandStaticRoutePath = (
         const prefix = spec.prefix ?? '';
         const suffix = spec.suffix ?? '';
         const segment = `${prefix}${slug}${suffix}`;
-        assertStaticPathSegment(slug, segment);
+        assertStaticPathSegment(slug, segment, hasRouteGroups);
         pathItems.push(segment);
         mapping[spec.name!] = slug;
         break;

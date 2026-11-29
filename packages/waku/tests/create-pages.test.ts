@@ -2180,6 +2180,58 @@ describe('createPages pages and layouts', () => {
     );
   });
 
+  it('fails for a layout staticPaths value that reads as a route group', async () => {
+    createPages(async ({ createLayout, createPage }) => [
+      createLayout({
+        render: 'static',
+        path: '/[lang]',
+        staticPaths: ['(draft)'],
+        component: ({ children }) => children,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/[lang]/about',
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      'Invalid staticPaths value: "(draft)"',
+    );
+  });
+
+  it('accepts a staticPaths value in parentheses for an api and a slice', async () => {
+    createPages(async ({ createApi, createPage, createSlice }) => [
+      createPage({ render: 'dynamic', path: '/', component: () => null }),
+      createApi({
+        render: 'static',
+        path: '/feed/[name]',
+        method: 'GET',
+        staticPaths: ['(draft)'],
+        handler: async () => new Response(''),
+      }),
+      createSlice({
+        render: 'static',
+        id: 'note/[id]',
+        staticPaths: ['(draft)'],
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    expect(
+      configs.some(
+        (config) =>
+          config.type === 'api' && config.pathSpec[1]?.name === '(draft)',
+      ),
+    ).toBe(true);
+    expect(
+      configs.some(
+        (config) => config.type === 'slice' && config.id === 'note/(draft)',
+      ),
+    ).toBe(true);
+  });
+
   it('fails for a static page path that would end in index.html', async () => {
     createPages(async ({ createPage }) => [
       createPage({
