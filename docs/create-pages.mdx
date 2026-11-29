@@ -241,6 +241,55 @@ const pages = createPages(async ({ createPage }) => [
 export default adapter(pages);
 ```
 
+#### Route groups
+
+Route groups let you share layouts across a subset of pages without affecting the public URL. Wrap a path segment in parentheses (e.g., `/(marketing)`):
+
+```tsx
+// ./src/waku.server.tsx
+import { createPages } from 'waku';
+import adapter from 'waku/adapters/default';
+
+import { HomePage } from './templates/home-page';
+import { MarketingLayout } from './templates/marketing-layout';
+import { AboutPage } from './templates/about-page';
+import { PricingPage } from './templates/pricing-page';
+
+const pages = createPages(async ({ createPage, createLayout }) => [
+  // Home page at `/` without MarketingLayout
+  createPage({
+    render: 'static',
+    path: '/',
+    component: HomePage,
+  }),
+
+  // Shared layout for routes inside `(marketing)`
+  createLayout({
+    render: 'static',
+    path: '/(marketing)',
+    component: MarketingLayout,
+  }),
+
+  // Served at `/about` with MarketingLayout
+  createPage({
+    render: 'static',
+    path: '/(marketing)/about',
+    component: AboutPage,
+  }),
+
+  // Served at `/pricing` with MarketingLayout
+  createPage({
+    render: 'static',
+    path: '/(marketing)/pricing',
+    component: PricingPage,
+  }),
+]);
+
+export default adapter(pages);
+```
+
+Group segments are stripped from the public URL, `PathsForPages`, and `PageProps` (so `/(marketing)/about` resolves to `/about`, and a page at `/(marketing)` resolves to `/`). Because group segments do not appear in the URL, two routes that resolve to the same public path (such as `/(a)/about` and `/(b)/about`, or `/about` and `/(marketing)/about`) are treated as duplicates and throw an error.
+
 ### Advanced page options
 
 #### Disabling SSR

@@ -5,7 +5,12 @@ import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
 import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
 import type { PathsForPages } from '../src/router/base-types.js';
-import type { GetSlugs } from '../src/router/create-pages-utils/inferred-path-types.js';
+import type {
+  GetSlugs,
+  PagePath,
+  PropsForPages,
+  StripRouteGroups,
+} from '../src/router/create-pages-utils/inferred-path-types.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
 import {
   createPages,
@@ -24,7 +29,10 @@ import type {
   PathWithoutSlug,
   StaticSlugRoutePathsTupleForTest,
 } from '../src/router/create-pages.js';
-import { parsePathWithSlug } from '../src/router/isomorphic-utils/path-spec.js';
+import {
+  parsePathWithSlug,
+  pathSpecToRegExpSource,
+} from '../src/router/isomorphic-utils/path-spec.js';
 
 type CreatePagesFns = Parameters<Parameters<typeof createPages>[0]>[0];
 
@@ -4320,10 +4328,7 @@ describe('createPages - grouped paths', () => {
         routeElement: { isStatic: true, renderer: expect.any(Function) },
         noSsr: false,
         pathSpec: [{ type: 'literal', name: 'x' }],
-        pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
-          { type: 'group', name: 'slug' },
-        ],
+        pathPatternSpec: [{ type: 'group', name: 'slug' }],
         isStatic: true,
         slices: [],
       },
@@ -4336,10 +4341,7 @@ describe('createPages - grouped paths', () => {
         routeElement: { isStatic: true, renderer: expect.any(Function) },
         pathSpec: [{ type: 'literal', name: 'y' }],
         noSsr: false,
-        pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
-          { type: 'group', name: 'slug' },
-        ],
+        pathPatternSpec: [{ type: 'group', name: 'slug' }],
         isStatic: true,
         slices: [],
       },
@@ -4449,7 +4451,6 @@ describe('createPages - grouped paths', () => {
           { type: 'literal', name: 'about' },
         ],
         pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
           { type: 'group', name: 'lang' },
           { type: 'literal', name: 'about' },
         ],
@@ -4473,7 +4474,6 @@ describe('createPages - grouped paths', () => {
           { type: 'literal', name: 'about' },
         ],
         pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
           { type: 'group', name: 'lang' },
           { type: 'literal', name: 'about' },
         ],
@@ -4481,6 +4481,175 @@ describe('createPages - grouped paths', () => {
         slices: [],
       },
     ]);
+  });
+
+  it('fails when literal path collides with subsequent group path', async () => {
+    const TestPage = () => null;
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'dynamic',
+        path: '/test',
+        component: TestPage,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/(group)/test',
+        component: TestPage,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      'Duplicated path: /(group)/test',
+    );
+  });
+
+  it('fails when two different groups collide on the same public path', async () => {
+    const TestPage = () => null;
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'dynamic',
+        path: '/(a)/test',
+        component: TestPage,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/(b)/test',
+        component: TestPage,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError('Duplicated path: /(b)/test');
+  });
+
+  it('fails when expanded static slug paths collide across groups', async () => {
+    const TestPage = () => null;
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/(a)/[slug]',
+        staticPaths: ['x'],
+        component: TestPage,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(b)/[slug]',
+        staticPaths: ['x'],
+        component: TestPage,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError('Duplicated path: /(b)/x');
+  });
+
+  it('emits groupless pathPatternSpec that matches public URLs for prefetching', async () => {
+    const TestPage = () => null;
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/(group)/[slug]',
+        staticPaths: ['x'],
+        component: TestPage,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    const pattern = new RegExp(
+      pathSpecToRegExpSource(configs[0].pathPatternSpec),
+    );
+    expect(pattern.test('/x')).toBe(true);
+    expect(pattern.test('/(group)/x')).toBe(false);
+  });
+
+  it('preserves literal group-like segment when exactPath is true', async () => {
+    const TestPage = () => null;
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/(literal)/test',
+        exactPath: true,
+        component: TestPage,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    expect(configs[0].pathSpec).toEqual([
+      { type: 'literal', name: '(literal)' },
+      { type: 'literal', name: 'test' },
+    ]);
+  });
+
+  it('strips route groups in inferred path and prop types', () => {
+    expectType<TypeEqual<StripRouteGroups<'/'>, '/'>>(true);
+    expectType<TypeEqual<StripRouteGroups<'/(group)'>, '/'>>(true);
+    expectType<TypeEqual<StripRouteGroups<'/(a)/(b)'>, '/'>>(true);
+    expectType<TypeEqual<StripRouteGroups<'/(group)/about'>, '/about'>>(true);
+    expectType<TypeEqual<StripRouteGroups<'/(a)/foo/(b)/bar'>, '/foo/bar'>>(
+      true,
+    );
+    expectType<TypeEqual<StripRouteGroups<'/(group)/[slug]'>, '/[slug]'>>(true);
+    expectType<TypeEqual<StripRouteGroups<string>, string>>(true);
+
+    const _groupedRouter = createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/(marketing)',
+        component: Fake,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(marketing)/about',
+        component: Fake,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(a)/foo/(b)/bar',
+        component: Fake,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(marketing)/blog/[slug]',
+        staticPaths: ['hello', 'world'] as const,
+        component: Fake,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/(app)/dashboard/[id]',
+        component: Fake,
+      }),
+    ]);
+
+    expectType<
+      TypeEqual<
+        PathsForPages<typeof _groupedRouter>,
+        | '/'
+        | '/about'
+        | '/foo/bar'
+        | '/blog/hello'
+        | '/blog/world'
+        | `/dashboard/${string}`
+      >
+    >(true);
+
+    expectType<
+      TypeEqual<
+        PagePath<{ pages: typeof _groupedRouter }>,
+        '/' | '/about' | '/foo/bar' | '/blog/[slug]' | '/dashboard/[id]'
+      >
+    >(true);
+
+    expectType<
+      TypeEqual<PropsForPages<'/(marketing)/about'>['path'], '/about'>
+    >(true);
+    expectType<TypeEqual<PropsForPages<'/(marketing)'>['path'], '/'>>(true);
+    expectType<
+      TypeEqual<
+        PropsForPages<'/(marketing)/blog/[slug]'>['path'],
+        `/blog/${string}`
+      >
+    >(true);
+    expectType<
+      TypeEqual<PropsForPages<'/(marketing)/blog/[slug]'>['slug'], string>
+    >(true);
   });
 
   it('layout renderer passes parent slug props without child slug for dynamic routes', async () => {
