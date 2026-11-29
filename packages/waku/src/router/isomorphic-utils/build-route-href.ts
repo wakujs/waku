@@ -45,9 +45,9 @@ export type NormalizePath<
   : Path extends `${infer Segment}/${infer Rest}`
     ? NormalizePath<
         Rest,
-        Segment extends '' | `(${string}` ? Prefix : `${Prefix}/${Segment}`
+        Segment extends '' | `(${string})` ? Prefix : `${Prefix}/${Segment}`
       >
-    : Path extends '' | `(${string}`
+    : Path extends '' | `(${string})`
       ? Prefix extends ''
         ? '/'
         : Prefix
