@@ -577,7 +577,6 @@ export function createPages<
     params?: RouteParamValues;
     component: FunctionComponent<any>;
     noSsr: boolean;
-    exactPath?: boolean;
     slices: string[];
     sourceFile?: string | undefined;
     getEtag?: GetEtag<any> | undefined;
@@ -683,9 +682,7 @@ export function createPages<
       >;
     }
     const pagePathPattern = pathnameToRoutePath(page.path);
-    const pathKey = page.exactPath
-      ? pagePathPattern
-      : pathnameToRoutePath(getGrouplessPath(page.path));
+    const pathKey = pathnameToRoutePath(getGrouplessPath(page.path));
     const unnamedPattern = eraseParamNames(
       page.exactPath ? parseExactPath(pathKey) : parsePathWithSlug(pathKey),
     );
@@ -715,7 +712,6 @@ export function createPages<
       pathSpec,
       component: page.component,
       noSsr: page.unstable_noSsr ?? false,
-      ...(page.exactPath ? { exactPath: true } : {}),
       slices: page.slices || [],
       sourceFile: page.unstable_sourceFile,
       getEtag: page.unstable_getEtag,
@@ -1155,13 +1151,13 @@ export function createPages<
       });
       const buildRouteConfigBase = (
         pathKey: string,
-        { noSsr, slices, exactPath }: PageEntry,
+        { noSsr, slices }: PageEntry,
         pathSpec: PathSpec,
         layouts: LayoutMatch[],
         elements: Record<string, ElementSpec>,
       ) => ({
         type: 'route' as const,
-        pathSpec: exactPath ? pathSpec : stripGroupSpecs(pathSpec),
+        pathSpec: stripGroupSpecs(pathSpec),
         isStatic:
           rootIsStatic &&
           isAllElementsStatic(elements) &&
@@ -1246,9 +1242,7 @@ export function createPages<
         );
         const priority = {
           type: 'route' as const,
-          pathSpec: entry.exactPath
-            ? entry.pathSpec
-            : stripGroupSpecs(entry.pathSpec),
+          pathSpec: stripGroupSpecs(entry.pathSpec),
         };
         return [priority, configs] as const;
       };

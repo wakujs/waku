@@ -93,14 +93,21 @@ type ReplaceTupleStaticPaths<
   ? Join<ReplaceHelper<Split<Path, '/'>, StaticPathSet>, '/'>
   : never;
 
-type StripRouteGroupSegments<
-  Parts extends readonly string[],
-  Result extends string[] = [],
-> = Parts extends [infer Head extends string, ...infer Tail extends string[]]
-  ? Head extends '' | `(${string})`
-    ? StripRouteGroupSegments<Tail, Result>
-    : StripRouteGroupSegments<Tail, [...Result, Head]>
-  : Result;
+type StripRouteGroupsInner<
+  Path extends string,
+  Prefix extends string = '',
+> = string extends Path
+  ? `${Prefix}/${string}`
+  : Path extends `${infer Segment}/${infer Rest}`
+    ? StripRouteGroupsInner<
+        Rest,
+        Segment extends '' | `(${string})` ? Prefix : `${Prefix}/${Segment}`
+      >
+    : Path extends '' | `(${string})`
+      ? Prefix extends ''
+        ? '/'
+        : Prefix
+      : `${Prefix}/${Path}`;
 
 /**
  * Removes pathless route group segments `(group)` from a route path type.
@@ -109,9 +116,7 @@ type StripRouteGroupSegments<
 export type StripRouteGroups<Path extends string> = string extends Path
   ? string
   : Path extends unknown
-    ? StripRouteGroupSegments<Split<Path, '/'>> extends []
-      ? '/'
-      : `/${Join<StripRouteGroupSegments<Split<Path, '/'>>, '/'>}`
+    ? StripRouteGroupsInner<Path>
     : never;
 
 /** staticPaths could be a string or a string[][]. This type acts as an if else to handle each type of staticPaths. */
@@ -148,7 +153,7 @@ type CollectPathsForDynamicSlugPage<Page extends DynamicPage> = Page extends {
  */
 type CollectPaths<EachPage extends AnyPage> = EachPage extends unknown
   ? IsExactPathPage<EachPage> extends true
-    ? EachPage['path']
+    ? StripRouteGroups<EachPage['path']>
     : IsPageWithSlug<EachPage> extends true
       ? EachPage extends StaticSlugPage
         ? CollectPathsForStaticSlugPage<EachPage>
@@ -211,16 +216,20 @@ type _GetSlugs<
 
 export type GetSlugs<Route extends string> = _GetSlugs<Route>;
 
-/** Paths with slugs as string literals */
-export type PagePath<Config> = Config extends {
-  pages: { DO_NOT_USE_pages: { path: infer Path extends string } };
+type UnwrapPages<Config> = Config extends {
+  pages: { DO_NOT_USE_pages: infer Page };
 }
-  ? StripRouteGroups<Path>
-  : Config extends {
-        pages: { path: infer Path extends string };
-      }
-    ? StripRouteGroups<Path>
+  ? Page
+  : Config extends { pages: infer Page }
+    ? Page
     : never;
+
+type PagePublicPath<Page> = Page extends { path: infer Path extends string }
+  ? StripRouteGroups<Path>
+  : never;
+
+/** Paths with slugs as string literals */
+export type PagePath<Config> = PagePublicPath<UnwrapPages<Config>>;
 
 type ExactPathMode<Page> = [Page] extends [never]
   ? false
@@ -233,11 +242,15 @@ type ExactPathMode<Page> = [Page] extends [never]
     : never;
 
 /** Whether the page at a path is exact: true, false or boolean */
-export type PageExactPath<Config, Path extends string> = Config extends {
-  pages: infer Page;
-}
-  ? ExactPathMode<Extract<Page, { path: Path }>>
-  : false;
+export type PageExactPath<Config, Path extends string> = ExactPathMode<
+  UnwrapPages<Config> extends infer Page
+    ? Page extends unknown
+      ? Path extends PagePublicPath<Page>
+        ? Page
+        : never
+      : never
+    : never
+>;
 
 /** Layout paths with slugs as string literals */
 export type LayoutPath<Config> = Config extends {
@@ -348,7 +361,7 @@ export type PropsForPages<
   Omit<
     RouteProps<
       ExactPath extends true
-        ? Path
+        ? StripRouteGroups<Path>
         : ReplaceAll<StripRouteGroups<Path>, `[${string}]`, string>
     >,
     'hash'

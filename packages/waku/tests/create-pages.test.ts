@@ -7,6 +7,7 @@ import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
 import type { PathsForPages } from '../src/router/base-types.js';
 import type {
   GetSlugs,
+  PageExactPath,
   PagePath,
   PropsForPages,
   StripRouteGroups,
@@ -4560,12 +4561,12 @@ describe('createPages - grouped paths', () => {
     expect(pattern.test('/(group)/x')).toBe(false);
   });
 
-  it('preserves literal group-like segment when exactPath is true', async () => {
+  it('strips route groups while preserving literal slug segments when exactPath is true', async () => {
     const TestPage = () => null;
     createPages(async ({ createPage }) => [
       createPage({
         render: 'static',
-        path: '/(literal)/test',
+        path: '/(group)/exact/[slug]',
         exactPath: true,
         component: TestPage,
       }),
@@ -4573,8 +4574,8 @@ describe('createPages - grouped paths', () => {
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
     expect(configs[0].pathSpec).toEqual([
-      { type: 'literal', name: '(literal)' },
-      { type: 'literal', name: 'test' },
+      { type: 'literal', name: 'exact' },
+      { type: 'literal', name: '[slug]' },
     ]);
   });
 
@@ -4587,6 +4588,15 @@ describe('createPages - grouped paths', () => {
       true,
     );
     expectType<TypeEqual<StripRouteGroups<'/(group)/[slug]'>, '/[slug]'>>(true);
+    expectType<
+      TypeEqual<StripRouteGroups<`/docs/${string}`>, `/docs/${string}`>
+    >(true);
+    expectType<
+      TypeEqual<StripRouteGroups<`/(group)/docs/${string}`>, `/docs/${string}`>
+    >(true);
+    expectType<TypeEqual<StripRouteGroups<`/(group)/${string}`>, `/${string}`>>(
+      true,
+    );
     expectType<TypeEqual<StripRouteGroups<string>, string>>(true);
 
     const _groupedRouter = createPages(async ({ createPage }) => [
@@ -4616,6 +4626,12 @@ describe('createPages - grouped paths', () => {
         path: '/(app)/dashboard/[id]',
         component: Fake,
       }),
+      createPage({
+        render: 'static',
+        path: '/(legacy)/exact/[slug]',
+        exactPath: true,
+        component: Fake,
+      }),
     ]);
 
     expectType<
@@ -4627,13 +4643,32 @@ describe('createPages - grouped paths', () => {
         | '/blog/hello'
         | '/blog/world'
         | `/dashboard/${string}`
+        | '/exact/[slug]'
       >
     >(true);
 
     expectType<
       TypeEqual<
         PagePath<{ pages: typeof _groupedRouter }>,
-        '/' | '/about' | '/foo/bar' | '/blog/[slug]' | '/dashboard/[id]'
+        | '/'
+        | '/about'
+        | '/foo/bar'
+        | '/blog/[slug]'
+        | '/dashboard/[id]'
+        | '/exact/[slug]'
+      >
+    >(true);
+
+    expectType<
+      TypeEqual<
+        PageExactPath<{ pages: typeof _groupedRouter }, '/exact/[slug]'>,
+        true
+      >
+    >(true);
+    expectType<
+      TypeEqual<
+        PageExactPath<{ pages: typeof _groupedRouter }, '/about'>,
+        false
       >
     >(true);
 
@@ -4649,6 +4684,12 @@ describe('createPages - grouped paths', () => {
     >(true);
     expectType<
       TypeEqual<PropsForPages<'/(marketing)/blog/[slug]'>['slug'], string>
+    >(true);
+    expectType<
+      TypeEqual<
+        PropsForPages<'/(legacy)/exact/[slug]', true>['path'],
+        '/exact/[slug]'
+      >
     >(true);
   });
 
