@@ -350,11 +350,11 @@ export interface ApiContext<Path extends string> {
 
 /** The typed `search` for a route path, or `never` if none. */
 export type RouteSearch<Path extends string> =
-  StripRouteGroups<Path> extends keyof SearchCodecsConfig
-    ? SearchCodecsConfig[StripRouteGroups<Path>] extends SearchCodec<
-        infer Search
-      >
-      ? Search
+  StripRouteGroups<Path> extends infer Key
+    ? Key extends keyof SearchCodecsConfig
+      ? SearchCodecsConfig[Key] extends SearchCodec<infer Search>
+        ? Search
+        : never
       : never
     : never;
 

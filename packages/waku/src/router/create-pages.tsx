@@ -60,6 +60,16 @@ const isRouteGroupSpec = (spec: PathSpec[number]) =>
 const stripGroupSpecs = (pathSpec: PathSpec): PathSpec =>
   pathSpec.filter((spec) => !isRouteGroupSpec(spec));
 
+const parseRoutePathWithSlug = (path: string): PathSpec =>
+  path
+    .split('/')
+    .filter(Boolean)
+    .map((segment) =>
+      isRouteGroupSegment(segment)
+        ? ({ type: 'literal', name: segment } as const)
+        : parsePathWithSlug('/' + segment)[0]!,
+    );
+
 const getPathMappingWithoutGroups: typeof getPathMapping = (
   pathSpec,
   pathname,
@@ -108,7 +118,7 @@ type RouteParamValues = Record<string, string | string[]>;
 
 const getLayoutSlotId = (layoutPath: string, params: RouteParamValues) =>
   'layout:/' +
-  parsePathWithSlug(layoutPath)
+  parseRoutePathWithSlug(layoutPath)
     .map((item) => {
       if (item.type === 'literal') {
         return item.name.replace(/[%[\]]/g, (char) => encodeURIComponent(char));
@@ -639,7 +649,7 @@ export function createPages<
     getPathMappingWithoutGroups(pathSpec, pathname);
 
   const createLayoutPropsMapper = (layoutPath: string) => {
-    const pathSpec = parsePathWithSlug(layoutPath);
+    const pathSpec = parseRoutePathWithSlug(layoutPath);
     const numSegments = stripGroupSpecs(pathSpec).length;
     return (routePath: string) => {
       const layoutRoutePath =
@@ -702,7 +712,7 @@ export function createPages<
     }
     const pathSpec = page.exactPath
       ? parseExactPath(pagePathPattern)
-      : parsePathWithSlug(pagePathPattern);
+      : parseRoutePathWithSlug(pagePathPattern);
     if (!page.exactPath) {
       assertUniqueParamNames(pathSpec, page.path);
     }
@@ -772,7 +782,7 @@ export function createPages<
       return;
     }
     const pathPattern = pathnameToRoutePath(layout.path);
-    assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
+    assertUniqueParamNames(parseRoutePathWithSlug(pathPattern), layout.path);
     if (layoutByPath.has(pathPattern)) {
       throw new Error(`Duplicated layout path: ${layout.path}`);
     }
@@ -995,7 +1005,7 @@ export function createPages<
       ): LayoutMatch[] =>
         getLayouts(spec).map((layoutPath) => {
           const params = Object.fromEntries(
-            parsePathWithSlug(layoutPath).flatMap((item) =>
+            parseRoutePathWithSlug(layoutPath).flatMap((item) =>
               item.type !== 'literal' && Object.hasOwn(routeParams, item.name!)
                 ? [[item.name!, routeParams[item.name!]!]]
                 : [],
@@ -1018,7 +1028,7 @@ export function createPages<
           const layout = layoutByPath.get(layoutPath);
           const staticPaths =
             layout?.render === 'static' ? layout.staticPaths : undefined;
-          const layoutSpec = parsePathWithSlug(layoutPath);
+          const layoutSpec = parseRoutePathWithSlug(layoutPath);
           if (
             !staticPaths ||
             pathSpec

@@ -4621,6 +4621,23 @@ describe('createPages - grouped paths', () => {
     >(true);
   });
 
+  it('preserves parenthesized param affixes in createApi paths', async () => {
+    createPages(async ({ createApi }) => [
+      createApi({
+        render: 'dynamic',
+        path: '/([id])',
+        handlers: {
+          GET: async () => new Response('ok'),
+        },
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    expect(configs[0].pathSpec).toEqual([
+      { type: 'group', name: 'id', prefix: '(', suffix: ')' },
+    ]);
+  });
+
   it('strips route groups in inferred path and prop types', () => {
     expectType<TypeEqual<StripRouteGroups<'/'>, '/'>>(true);
     expectType<TypeEqual<StripRouteGroups<'/(group)'>, '/'>>(true);

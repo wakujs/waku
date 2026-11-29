@@ -11,9 +11,6 @@ export function parsePathWithSlug(path: string): PathSpec {
     .split('/')
     .filter(Boolean)
     .map((name) => {
-      if (name.startsWith('(') && name.endsWith(')')) {
-        return { type: 'literal' as const, name };
-      }
       const match = SLUG_PATTERN.exec(name);
       if (!match) {
         return { type: 'literal' as const, name };
