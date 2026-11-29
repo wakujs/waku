@@ -108,6 +108,12 @@ export function encodeRoutePath(routePath: string): string {
   return ROUTE_PREFIX + routePath;
 }
 
+export function encodeRequestedRoutePath(routePath: string): string {
+  return isRoutePath(routePath)
+    ? encodeRoutePath(routePath)
+    : ROUTE_PREFIX + routePath;
+}
+
 export function parseRoutePath(rscPath: string): string | null {
   if (!rscPath.startsWith(ROUTE_PREFIX)) {
     return null;

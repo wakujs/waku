@@ -1016,6 +1016,75 @@ test('an app-relative redirect stays on this origin after an action refreshes a 
   expect(window.location.href).toBe(window.location.origin + '/login');
 });
 
+const requestedPathnames = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.map(
+      ([input]) => new URL(String(input), window.location.href).pathname,
+    );
+
+test('a document at a path that is not a route path hydrates the not-found page', async () => {
+  window.history.replaceState({}, '', '/exists///');
+  mocks.queue.push({ ...payload('/404'), [HAS404_ID]: true });
+  const view = await mount('/exists/');
+  expect(view.textContent).toContain('Page /404');
+  expect(window.location.pathname).toBe('/exists///');
+});
+
+test('a navigation to a path that is not a route path requests it as written and shows the not-found page', async () => {
+  mocks.queue.push({ ...payload('/one'), [HAS404_ID]: true });
+  const view = await mount();
+  mocks.queue.push({ ...payload('/404'), [HAS404_ID]: true });
+  await act(async () => {
+    await controls.router.push('/exists///');
+    await flush();
+  });
+  expect(requestedPathnames().at(-1)).toBe('/RSC/R/exists/_.txt');
+  expect(view.textContent).toContain('Page /404');
+  expect(window.location.pathname).toBe('/exists///');
+});
+
+test('without a not-found page, a path that is not a route path is requested as written and fails as a missing route', async () => {
+  mocks.queue.push(payload('/one'));
+  const view = await mount();
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response('Not Found', { status: 404 }),
+  );
+  mocks.queue.push({});
+  let outcome: unknown;
+  await act(async () => {
+    outcome = await controls.router.push('/exists///').catch((error) => error);
+    await flush();
+  });
+  expect(requestedPathnames().at(-1)).toBe('/RSC/R/exists/_.txt');
+  expect(outcome).toBeInstanceOf(Error);
+  expect(view.textContent).not.toContain('Page /404');
+});
+
+test('prefetching a path that is not a route path requests it as written', async () => {
+  mocks.queue.push({ ...payload('/one'), [HAS404_ID]: true });
+  await mount();
+  mocks.queue.push({ ...payload('/404'), [HAS404_ID]: true });
+  await act(async () => {
+    controls.router.prefetch('/exists/index.html/index.html');
+    await flush();
+  });
+  expect(requestedPathnames().at(-1)).toBe('/RSC/R/exists/index.html.txt');
+});
+
+test('a redirect to a path that is not a route path shows the not-found page', async () => {
+  const intent = deferIntent();
+  mocks.queue.push({ ...payload('/one', intent.promise), [HAS404_ID]: true });
+  const view = await mount();
+  mocks.queue.push({ ...payload('/404'), [HAS404_ID]: true });
+  await act(async () => {
+    intent.resolve({ status: 307, location: '/exists///' });
+    await flush();
+  });
+  expect(requestedPathnames().at(-1)).toBe('/RSC/R/exists/_.txt');
+  expect(view.textContent).toContain('Page /404');
+});
+
 test.each(['push', 'replace'] as const)(
   'a ready absolute redirect preserves the %s history intent',
   async (mode) => {

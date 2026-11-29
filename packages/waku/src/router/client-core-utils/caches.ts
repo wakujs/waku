@@ -4,7 +4,7 @@ import {
 } from 'waku/minimal/client';
 import type { RouteProps } from '../isomorphic-utils/route-path.js';
 import {
-  encodeRoutePath,
+  encodeRequestedRoutePath,
   getRouteFromElements,
   getRouteSlotId,
   isStaticFromElements,
@@ -57,7 +57,7 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
   const staticRoutePaths = new Set<string>();
 
   const getPrefetchedElements = (route: RouteProps): Elements | undefined =>
-    manager.getElements(encodeRoutePath(route.path));
+    manager.getElements(encodeRequestedRoutePath(route.path));
 
   const canReuseStaticRoute = (route: RouteProps, elements: Elements) =>
     staticRoutePaths.has(route.path) && getRouteSlotId(route.path) in elements;
@@ -82,7 +82,7 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
       };
     },
     prefetchRoute: (route: RouteProps, options?: PrefetchOptions): void => {
-      const rscPath = encodeRoutePath(route.path);
+      const rscPath = encodeRequestedRoutePath(route.path);
       manager.prefetch(
         rscPath,
         route.query,
@@ -108,7 +108,7 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
     },
     getPrefetchedElements,
     getPrefetch: (route: RouteProps): PrefetchHandle | undefined =>
-      manager.get(encodeRoutePath(route.path), route.query),
+      manager.get(encodeRequestedRoutePath(route.path), route.query),
     canReuseStaticRoute,
     /**
      * Loads an optional initial response before static reuse, prefetch, or the
@@ -136,12 +136,12 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
             first && opts.adopt !== undefined
               ? opts.adopt
               : manager.get(
-                  encodeRoutePath(attempt.route.path),
+                  encodeRequestedRoutePath(attempt.route.path),
                   attempt.route.query,
                 )?.promise;
           return await (pending ??
             fetchRouteElements(
-              encodeRoutePath(attempt.route.path),
+              encodeRequestedRoutePath(attempt.route.path),
               createRscParams(attempt.route.query),
               { signal, unstable_base: opts.base },
             ));

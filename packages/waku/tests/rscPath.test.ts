@@ -8,11 +8,13 @@ import {
 import { pathnameToRoutePath } from '../src/router/isomorphic-utils/route-path.js';
 import {
   decodeRoutePath,
+  encodeRequestedRoutePath,
   encodeRoutePath,
   getRouteSlotId,
   getSliceSlotId,
   isRouteSlotId,
   isSliceSlotId,
+  parseRoutePath,
 } from '../src/router/isomorphic-utils/router-protocol.js';
 
 describe('encodeRscPath', () => {
@@ -138,6 +140,31 @@ describe('decodeRoutePath', () => {
       'R/_foo',
     ]) {
       expect(() => decodeRoutePath(rscPath), rscPath).toThrow();
+    }
+  });
+});
+
+describe('encodeRequestedRoutePath', () => {
+  test('encodes a route path as encodeRoutePath does', () => {
+    for (const routePath of ['/', '/foo', '/foo/bar', '/_root']) {
+      expect(encodeRequestedRoutePath(routePath), routePath).toBe(
+        encodeRoutePath(routePath),
+      );
+    }
+  });
+
+  test('encodes any other path into an input that parseRoutePath rejects', () => {
+    for (const pathname of [
+      '/foo/',
+      '/foo/index.html',
+      '/_root/',
+      '/__foo/',
+      '/index.html',
+    ]) {
+      expect(
+        parseRoutePath(encodeRequestedRoutePath(pathname)),
+        pathname,
+      ).toBeNull();
     }
   });
 });

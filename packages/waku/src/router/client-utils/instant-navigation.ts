@@ -11,7 +11,7 @@ import {
   INTENT_ID,
   IS_STATIC_ID,
   ROUTE_ID,
-  encodeRoutePath,
+  encodeRequestedRoutePath,
   isMetaKey,
   isStaticFromElements,
 } from '../isomorphic-utils/router-protocol.js';
@@ -70,7 +70,7 @@ export function useStartInstantPaint(getElements: () => Elements) {
       const response = cached
         ? cached.promise
         : cache.fetchRsc(
-            encodeRoutePath(attempt.route.path),
+            encodeRequestedRoutePath(attempt.route.path),
             createRscParams(attempt.route.query),
             {
               signal,
