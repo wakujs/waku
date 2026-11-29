@@ -148,15 +148,24 @@ import {
 } from 'waku/router/server';
 import { verifySessionToken } from '../lib/session';
 
+const isProtected = (path: string) =>
+  path === '/dashboard' || path.startsWith('/dashboard/');
+
 const auth = (): MiddlewareHandler => async (c, next) => {
   const route = parseRouterRequest(c.req.raw);
   if (
-    route?.type === 'route' &&
-    (route.path === '/dashboard' || route.path.startsWith('/dashboard/'))
+    route &&
+    route.type !== 'slice' &&
+    route.path !== undefined &&
+    isProtected(route.path)
   ) {
     // Middleware runs before the router, so it reads the cookie from Hono.
     const cookies = cookie.parseCookie(c.req.header('cookie') ?? '');
     const session = await verifySessionToken(cookies.session);
+    if (!session && route.type === 'call') {
+      // A server function called from this route can render it again.
+      return c.body(null, 401);
+    }
     // Pass the requested route along so that signing in can return to it.
     const callbackUrl = route.query
       ? `${route.path}?${route.query}`
@@ -234,7 +243,9 @@ GET /dashboard             -> 303  Location: /login?callbackUrl=%2Fdashboard
 GET /RSC/R/dashboard.txt   -> 303  Location: /RSC/R/login.txt?query=callbackUrl%3D%252Fdashboard
 ```
 
-A route match is still an optimistic redirect, not a boundary. A server function called from the client carries no route — it reports `{ type: 'call' }` — so no path rule covers it, which is why the data layer checks for itself.
+A server function called from the client is addressed by its id, so it reports `{ type: 'call' }`. Its `path` and `query` are the route the call renders again if the function calls `requestRefresh()`, which is the page it was called from, and the middleware above answers 401 when that route is protected, so a call cannot be used to render it.
+
+A route match is still an optimistic redirect, not a boundary. The caller chooses the route a call reports and can leave it out, and the function runs whatever it is, which is why the data layer checks for itself.
 
 ## Signing in: setting a cookie from a server action
 

@@ -1,4 +1,4 @@
-import { isRoutePath } from './route-path.js';
+import { isRoutePath, pathnameToRoutePath } from './route-path.js';
 import type { RouteProps } from './route-path.js';
 
 /** Element-map key for `[pathname, query]` of the represented route. */
@@ -142,6 +142,28 @@ export function decodeRoutePath(rscPath: string): string {
     throw new Error('rscPath is not an encoded route path: ' + rscPath);
   }
   return routePath;
+}
+
+export function parseActionLocation(
+  req: Request,
+): { path: string; query: string } | null {
+  const location = req.headers.get(ACTION_LOCATION_HEADER);
+  if (!location?.startsWith('/') || location.includes('#')) {
+    return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(location, req.url);
+  } catch {
+    return null;
+  }
+  if (url.origin !== new URL(req.url).origin) {
+    return null;
+  }
+  const path = pathnameToRoutePath(url.pathname);
+  return isRoutePath(path)
+    ? { path, query: url.searchParams.toString() }
+    : null;
 }
 
 /** Encodes one independently requested slice; throws if the ID starts with `/`. */

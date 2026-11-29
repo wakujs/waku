@@ -9,6 +9,7 @@ import {
 import {
   decodeSliceId,
   encodeRoutePath,
+  parseActionLocation,
   parseRoutePath,
 } from '../isomorphic-utils/router-protocol.js';
 
@@ -18,7 +19,7 @@ const RSC_QUERY_PARAM = 'query';
 type RouterRequest =
   | { type: 'route'; path: string; query: string | undefined }
   | { type: 'slice'; id: string }
-  | { type: 'call' };
+  | { type: 'call'; path: string | undefined; query: string | undefined };
 
 /**
  * Reads a request the way `waku/router` will, so middleware can match on a
@@ -29,9 +30,14 @@ type RouterRequest =
  * `query` is `undefined` when the router's params travel in the request body,
  * out of reach without consuming it.
  *
- * A path rule is an optimistic redirect, not an authorization boundary: it
- * cannot see a client-dispatched server function call, though a form posted
- * without JavaScript reports as the route it posts to.
+ * A server function call reports the route it renders again when the function
+ * calls `requestRefresh()`; `path` and `query` are `undefined` when the call
+ * names none. A form posted without JavaScript reports as the route it posts
+ * to.
+ *
+ * A path rule is an optimistic redirect, not an authorization boundary: the
+ * caller chooses the route a call reports, and the function runs whatever it
+ * is.
  */
 export function parseRouterRequest(req: Request): RouterRequest | null {
   const input = parseRequest(req);
@@ -46,7 +52,8 @@ export function parseRouterRequest(req: Request): RouterRequest | null {
     };
   }
   if (input.type === 'call') {
-    return { type: 'call' };
+    const origin = parseActionLocation(req);
+    return { type: 'call', path: origin?.path, query: origin?.query };
   }
   const { rscPath, rscParams } = input;
   const query = rscParams ? (rscParams.get(RSC_QUERY_PARAM) ?? '') : undefined;

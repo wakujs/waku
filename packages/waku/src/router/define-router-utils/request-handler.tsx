@@ -13,7 +13,6 @@ import {
   pathnameToRoutePath,
 } from '../isomorphic-utils/route-path.js';
 import {
-  ACTION_LOCATION_HEADER,
   INTENT_ID,
   IS_ORIGIN_ID,
   IS_STATIC_ID,
@@ -22,6 +21,7 @@ import {
   encodeRoutePath,
   getRouteSlotId,
   getSliceSlotId,
+  parseActionLocation,
   parseRoutePath,
 } from '../isomorphic-utils/router-protocol.js';
 import { ROUTER_METADATA } from './build-metadata.js';
@@ -54,36 +54,14 @@ const createNotFoundResponse = () =>
     },
   );
 
-const parseInternalRoute = (location: string, base: string) => {
-  if (!location.startsWith('/') || location.includes('#')) {
-    return undefined;
-  }
-  const url = new URL(location, base);
-  if (url.origin !== new URL(base).origin) {
-    return undefined;
-  }
-  return {
-    path: pathnameToRoutePath(url.pathname),
-    query: url.searchParams.toString(),
-  };
-};
-
 const parseServerFunctionOrigin = (req: Request) => {
-  const location = req.headers.get(ACTION_LOCATION_HEADER);
-  if (!location) {
-    return undefined;
-  }
-  try {
-    const route = parseInternalRoute(location, req.url);
-    return route
-      ? ([
-          encodeRoutePath(route.path),
-          new URLSearchParams({ query: route.query }),
-        ] as const)
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  const route = parseActionLocation(req);
+  return route
+    ? ([
+        encodeRoutePath(route.path),
+        new URLSearchParams({ query: route.query }),
+      ] as const)
+    : undefined;
 };
 
 export function createRequestHandler({
