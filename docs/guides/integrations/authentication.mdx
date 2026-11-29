@@ -243,7 +243,7 @@ GET /dashboard             -> 303  Location: /login?callbackUrl=%2Fdashboard
 GET /RSC/R/dashboard.txt   -> 303  Location: /RSC/R/login.txt?query=callbackUrl%3D%252Fdashboard
 ```
 
-A server function called from the client is addressed by its id, so it reports `{ type: 'call' }`. Its `path` and `query` are the route the call renders again if the function calls `requestRefresh()`. The client sends the page the function was called from, and the middleware above answers 401 when the reported route is protected, so a call cannot be used to render it.
+A server function called from the client is addressed by its id, so it reports `{ type: 'call' }`. Its `path` and `query` are the route the call renders again if the function calls `requestRefresh()`. The client sends the page the function was called from, and the middleware above answers 401 to a call without a session when the reported route is protected.
 
 A route match is still an optimistic redirect, not a boundary. The caller chooses the route a call reports and can leave it out, and the function runs regardless of it, which is why the data layer checks for itself.
 
