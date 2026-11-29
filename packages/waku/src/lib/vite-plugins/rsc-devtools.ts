@@ -5,7 +5,7 @@ import {
   DEBUG_DATA_EVENT,
   DEBUG_ID_HEADER,
   type DebugEventPayload,
-  assertIsDebugEventPayload,
+  isDebugEventPayload,
 } from '../utils-isomorphic/react-debug-channel.js';
 
 type CreateDebugChannel = () => {
@@ -189,9 +189,7 @@ export function rscDevtoolsPlugin(): Plugin {
       };
 
       hot.on(DEBUG_CMD_EVENT, (payload) => {
-        try {
-          assertIsDebugEventPayload(payload);
-        } catch {
+        if (!isDebugEventPayload(payload)) {
           return;
         }
         const session = sessions.get(payload.i);

@@ -28,16 +28,14 @@ export type DebugEventPayload =
   | DebugDataEventChunkPayload
   | DebugDataEventDonePayload;
 
-export function assertIsDebugEventPayload(
+export function isDebugEventPayload(
   payload: unknown,
-): asserts payload is DebugEventPayload {
-  if (
-    !payload ||
-    typeof payload !== 'object' ||
-    typeof (payload as { i?: unknown }).i !== 'string' ||
-    ('b' in payload && typeof (payload as { b?: unknown }).b !== 'string') ||
-    ('d' in payload && (payload as { d?: unknown }).d !== true)
-  ) {
-    throw new Error('Invalid debug event payload');
-  }
+): payload is DebugEventPayload {
+  return (
+    !!payload &&
+    typeof payload === 'object' &&
+    typeof (payload as { i?: unknown }).i === 'string' &&
+    (!('b' in payload) || typeof (payload as { b?: unknown }).b === 'string') &&
+    (!('d' in payload) || (payload as { d?: unknown }).d === true)
+  );
 }
