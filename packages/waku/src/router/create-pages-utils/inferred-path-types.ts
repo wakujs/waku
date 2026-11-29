@@ -209,9 +209,11 @@ type _GetSlugs<
 > = SplitRoute extends []
   ? Result
   : SplitRoute extends [`${infer MaybeSlug}`, ...infer Rest extends string[]]
-    ? MaybeSlug extends `${string}[${infer Slug}]${string}`
-      ? _GetSlugs<Route, Rest, [...Result, Slug]>
-      : _GetSlugs<Route, Rest, Result>
+    ? MaybeSlug extends `(${string})`
+      ? _GetSlugs<Route, Rest, Result>
+      : MaybeSlug extends `${string}[${infer Slug}]${string}`
+        ? _GetSlugs<Route, Rest, [...Result, Slug]>
+        : _GetSlugs<Route, Rest, Result>
     : Result;
 
 export type GetSlugs<Route extends string> = _GetSlugs<Route>;
@@ -295,16 +297,14 @@ type IsSharedLayout<Layout> = Layout extends { staticPaths: object }
       : false
     : true;
 
-type DynamicPageUnder<Page, Path extends string> = Page extends {
-  path: infer PagePath extends string;
+type DynamicPageUnder<Page, RawLayoutPath extends string> = Page extends {
+  path:
+    | RawLayoutPath
+    | `${RawLayoutPath extends '/' ? '' : RawLayoutPath}/${string}`;
   render: infer Render;
 }
-  ? StripRouteGroups<PagePath> extends
-      | StripRouteGroups<Path>
-      | `${StripRouteGroups<Path> extends '/' ? '' : StripRouteGroups<Path>}/${string}`
-    ? 'dynamic' extends Render
-      ? Page
-      : never
+  ? 'dynamic' extends Render
+    ? Page
     : never
   : never;
 
@@ -316,6 +316,16 @@ type LayoutsAtPath<Layout, Path extends string> = Layout extends {
     : never
   : never;
 
+type HasDynamicDescendant<Layout, Pages> = Layout extends {
+  path: infer RawLayoutPath extends string;
+}
+  ? true extends IsSharedLayout<Layout>
+    ? [DynamicPageUnder<Pages, RawLayoutPath>] extends [never]
+      ? false
+      : true
+    : false
+  : false;
+
 /**
  * Route params of a registered layout: possibly `undefined` when it may be
  * static without `staticPaths` and a page under it may be dynamic.
@@ -325,10 +335,11 @@ export type LayoutParams<Config, Path extends string> = Config extends {
 }
   ? [UnwrapPages<Config>] extends [never]
     ? RouteParams<Path>
-    : true extends IsSharedLayout<LayoutsAtPath<Layout, Path>>
-      ? [DynamicPageUnder<UnwrapPages<Config>, Path>] extends [never]
-        ? RouteParams<Path>
-        : SharedLayoutParams<Path>
+    : true extends HasDynamicDescendant<
+          LayoutsAtPath<Layout, Path>,
+          UnwrapPages<Config>
+        >
+      ? SharedLayoutParams<Path>
       : RouteParams<Path>
   : RouteParams<Path>;
 

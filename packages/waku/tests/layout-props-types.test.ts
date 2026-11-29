@@ -137,5 +137,15 @@ describe('LayoutParams', () => {
     expectType<
       TypeEqual<LayoutParams<GroupedConfig, '/static/[slug]'>, { slug: string }>
     >(true);
+
+    type SeparateBranchConfig = {
+      layouts: { path: '/(a)/[lang]'; render: 'static' };
+      pages:
+        | { path: '/(a)/[lang]/about'; render: 'static' }
+        | { path: '/(b)/[lang]/post'; render: 'dynamic' };
+    };
+    expectType<
+      TypeEqual<LayoutParams<SeparateBranchConfig, '/[lang]'>, { lang: string }>
+    >(true);
   });
 });

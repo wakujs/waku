@@ -4594,6 +4594,33 @@ describe('createPages - grouped paths', () => {
     expect(configs[0].pathSpec).toEqual([{ type: 'literal', name: '(draft' }]);
   });
 
+  it('treats bracketed route group labels as pathless groups rather than slugs', async () => {
+    const TestPage = () => null;
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'dynamic',
+        path: '/([draft])/products/[id]',
+        component: TestPage,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    expect(configs[0].pathSpec).toEqual([
+      { type: 'literal', name: 'products' },
+      { type: 'group', name: 'id' },
+    ]);
+    expectType<TypeEqual<GetSlugs<'/([draft])/products/[id]'>, ['id']>>(true);
+    expectType<
+      TypeEqual<HasSlugInPathForTest<'/([draft])/about', string>, false>
+    >(true);
+    expectType<
+      TypeEqual<
+        PropsForPages<'/([draft])/products/[id]'>,
+        { path: `/products/${string}`; query: string; id: string }
+      >
+    >(true);
+  });
+
   it('strips route groups in inferred path and prop types', () => {
     expectType<TypeEqual<StripRouteGroups<'/'>, '/'>>(true);
     expectType<TypeEqual<StripRouteGroups<'/(group)'>, '/'>>(true);

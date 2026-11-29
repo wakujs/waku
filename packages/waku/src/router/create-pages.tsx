@@ -165,13 +165,19 @@ export type IsValidPathInSlugPathForTest<T> = IsValidPathInSlugPath<T>;
 type HasSlugInPath<
   T,
   K extends string,
-> = T extends `/${string}[${K}]${string}/${infer _Rest}`
-  ? true
-  : T extends `/${infer _}/${infer U}`
+> = T extends `/${infer Segment}/${infer U}`
+  ? Segment extends `(${string})`
     ? HasSlugInPath<`/${U}`, K>
-    : T extends `/${string}[${K}]${string}`
+    : Segment extends `${string}[${K}]${string}`
       ? true
-      : false;
+      : HasSlugInPath<`/${U}`, K>
+  : T extends `/${infer Segment}`
+    ? Segment extends `(${string})`
+      ? false
+      : Segment extends `${string}[${K}]${string}`
+        ? true
+        : false
+    : false;
 export type HasSlugInPathForTest<T, K extends string> = HasSlugInPath<T, K>;
 
 type HasWildcardInPath<T> = T extends `/[...${string}]/${string}`
