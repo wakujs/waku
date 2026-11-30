@@ -1,3 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createServer } from 'vite';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
   DEBUG_CMD_EVENT,
@@ -264,6 +269,47 @@ describe('react debug channel', () => {
       { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
     ]);
     expect(otherSent).toEqual([]);
+  });
+
+  test('plugin takes commands from the connection that sent ready on a Vite server', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'waku-debug-channel-'));
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      server: { host: '127.0.0.1' },
+      plugins: [rscDevtoolsPlugin()],
+    });
+    await server.listen();
+    const { port } = server.httpServer!.address() as AddressInfo;
+    const connect = () =>
+      new Promise<WebSocket>((resolve, reject) => {
+        const socket = new WebSocket(`ws://127.0.0.1:${port}/`, 'vite-hmr');
+        socket.onopen = () => resolve(socket);
+        socket.onerror = () => reject(new Error('WebSocket failed to open'));
+      });
+    const sendCommand = (socket: WebSocket, data: unknown) =>
+      socket.send(
+        JSON.stringify({ type: 'custom', event: DEBUG_CMD_EVENT, data }),
+      );
+    try {
+      const [page, other] = await Promise.all([connect(), connect()]);
+      await fetch(`http://127.0.0.1:${port}/debug`, {
+        headers: { [DEBUG_ID_HEADER]: 'debug-id' },
+      });
+      const channel = openDebugChannel('debug-id');
+
+      sendCommand(page, { i: 'debug-id' });
+      sendCommand(other, { i: 'debug-id', b: btoa('other') });
+      sendCommand(other, { i: 'debug-id', d: true });
+      sendCommand(page, { i: 'debug-id', b: btoa('Q:1\n') });
+      sendCommand(page, { i: 'debug-id', d: true });
+
+      expect(await readAll(channel.readable)).toBe('Q:1\n');
+    } finally {
+      await server.close();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test('plugin handles early ready before request middleware', async () => {
