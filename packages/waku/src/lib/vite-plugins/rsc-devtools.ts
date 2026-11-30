@@ -45,6 +45,10 @@ const setRequestHeader = (
   req.rawHeaders.push(name, value);
 };
 
+const MAX_DEBUG_ID_LENGTH = 64;
+export const MAX_DEBUG_ID_LENGTH_FOR_TEST = MAX_DEBUG_ID_LENGTH;
+const MAX_SESSIONS = 1000;
+export const MAX_SESSIONS_FOR_TEST = MAX_SESSIONS;
 const MAX_WAITING_SESSIONS = 100;
 export const MAX_WAITING_SESSIONS_FOR_TEST = MAX_WAITING_SESSIONS;
 const MAX_REMEMBERED_IDS = 1000;
@@ -112,6 +116,10 @@ export function rscDevtoolsPlugin(): Plugin {
           sessions.set(debugId, session);
           earlyClientById.delete(debugId);
           droppedIds.delete(debugId);
+          if (sessions.size > MAX_SESSIONS) {
+            const [oldestId] = sessions.keys();
+            stopSession(oldestId!);
+          }
           updateWaiting(debugId, session);
         }
         return session;
@@ -218,7 +226,10 @@ export function rscDevtoolsPlugin(): Plugin {
       });
 
       hot.on(DEBUG_CMD_EVENT, (payload, client) => {
-        if (!isDebugEventPayload(payload)) {
+        if (
+          !isDebugEventPayload(payload) ||
+          payload.i.length > MAX_DEBUG_ID_LENGTH
+        ) {
           return;
         }
         const session = sessions.get(payload.i);
@@ -323,7 +334,9 @@ export function rscDevtoolsPlugin(): Plugin {
       return () => {
         server.middlewares.use((req, _res, next) => {
           const clientDebugId = req.headers[DEBUG_ID_HEADER.toLowerCase()];
-          const hasClientDebugId = typeof clientDebugId === 'string';
+          const hasClientDebugId =
+            typeof clientDebugId === 'string' &&
+            clientDebugId.length <= MAX_DEBUG_ID_LENGTH;
           const isHtmlRequest = req.headers.accept?.includes('text/html');
           if (!hasClientDebugId && !isHtmlRequest) {
             next();

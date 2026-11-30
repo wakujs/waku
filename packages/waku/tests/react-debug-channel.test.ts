@@ -11,7 +11,9 @@ import {
 } from '../src/lib/utils-isomorphic/react-debug-channel.js';
 import {
   type DebugChannelRegistry,
+  MAX_DEBUG_ID_LENGTH_FOR_TEST,
   MAX_REMEMBERED_IDS_FOR_TEST,
+  MAX_SESSIONS_FOR_TEST,
   MAX_WAITING_SESSIONS_FOR_TEST,
   rscDevtoolsPlugin,
 } from '../src/lib/vite-plugins/rsc-devtools.js';
@@ -794,6 +796,58 @@ describe('react debug channel', () => {
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: droppedId });
     expect(sent).toEqual([
       { event: DEBUG_DATA_EVENT, data: { i: droppedId, d: true } },
+    ]);
+  });
+
+  test('plugin keeps a bounded number of sessions', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const ids = Array.from(
+      { length: MAX_SESSIONS_FOR_TEST + 1 },
+      (_, index) => `debug-${index}`,
+    );
+    for (const id of ids) {
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: id });
+      middleware(
+        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: id } },
+        {},
+        () => {},
+      );
+    }
+
+    const registry = debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!;
+    expect(registry.size).toBe(MAX_SESSIONS_FOR_TEST);
+    expect(registry.has(ids[0]!)).toBe(false);
+    expect(registry.has(ids.at(-1)!)).toBe(true);
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: ids[0], d: true } },
+    ]);
+  });
+
+  test('plugin ignores a debug id over the length limit', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const request = (debugId: string) =>
+      middleware(
+        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } },
+        {},
+        () => {},
+      );
+    const longestId = 'x'.repeat(MAX_DEBUG_ID_LENGTH_FOR_TEST);
+    const oversizedId = longestId + 'x';
+
+    request(oversizedId);
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__).toBeUndefined();
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: longestId });
+    for (let index = 1; index < MAX_REMEMBERED_IDS_FOR_TEST; index++) {
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: `early-${index}` });
+    }
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: oversizedId });
+    request(longestId);
+    const writer = openDebugChannel(longestId).writable.getWriter();
+    await writer.write(enc.encode('reply'));
+
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: longestId, b: btoa('reply') } },
     ]);
   });
 
