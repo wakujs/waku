@@ -397,15 +397,23 @@ describe('react debug channel', () => {
       other.sendCommand({ i: 'debug-id', d: true });
       other.sendCommand({ i: 'closing-debug-id' });
       await other.untilHandled();
-      await channel.writable.getWriter().write(enc.encode('reply'));
       page.sendCommand({ i: 'debug-id', b: btoa('Q:1\n') });
       page.sendCommand({ i: 'debug-id', d: true });
       await page.untilHandled();
+      const writer = channel.writable.getWriter();
+      await writer.write(enc.encode('reply'));
+      finishDebugChannel('debug-id');
+      await writer.close();
+      await page.untilHandled();
+      await other.untilHandled();
       other.close();
 
       expect(await readAll(channel.readable)).toBe('Q:1\n');
       expect(await readAll(closingChannel.readable)).toBe('');
-      expect(page.debugData).toEqual([{ i: 'debug-id', b: btoa('reply') }]);
+      expect(page.debugData).toEqual([
+        { i: 'debug-id', b: btoa('reply') },
+        { i: 'debug-id', d: true },
+      ]);
       expect(other.debugData).toEqual([]);
     } finally {
       await server.close();
