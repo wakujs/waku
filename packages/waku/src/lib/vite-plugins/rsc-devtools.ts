@@ -116,11 +116,11 @@ export function rscDevtoolsPlugin(): Plugin {
           sessions.set(debugId, session);
           earlyClientById.delete(debugId);
           droppedIds.delete(debugId);
+          updateWaiting(debugId, session);
           if (sessions.size > MAX_SESSIONS) {
             const [oldestId] = sessions.keys();
             stopSession(oldestId!);
           }
-          updateWaiting(debugId, session);
         }
         return session;
       };
@@ -338,7 +338,7 @@ export function rscDevtoolsPlugin(): Plugin {
             typeof clientDebugId === 'string' &&
             clientDebugId.length <= MAX_DEBUG_ID_LENGTH;
           const isHtmlRequest = req.headers.accept?.includes('text/html');
-          if (!hasClientDebugId && !isHtmlRequest) {
+          if (clientDebugId === undefined && !isHtmlRequest) {
             next();
             return;
           }

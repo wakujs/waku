@@ -805,22 +805,55 @@ describe('react debug channel', () => {
       { length: MAX_SESSIONS_FOR_TEST + 1 },
       (_, index) => `debug-${index}`,
     );
-    for (const id of ids) {
-      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: id });
+    const request = (debugId: string) =>
       middleware(
-        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: id } },
+        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } },
         {},
         () => {},
       );
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: ids[0] });
+    request(ids[0]!);
+    const oldestChannel = openDebugChannel(ids[0]!);
+    for (const id of ids.slice(1)) {
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: id });
+      request(id);
     }
+    await oldestChannel.writable.getWriter().write(enc.encode('late'));
 
     const registry = debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!;
     expect(registry.size).toBe(MAX_SESSIONS_FOR_TEST);
     expect(registry.has(ids[0]!)).toBe(false);
     expect(registry.has(ids.at(-1)!)).toBe(true);
+    expect(await readAll(oldestChannel.readable)).toBe('');
     expect(sent).toEqual([
       { event: DEBUG_DATA_EVENT, data: { i: ids[0], d: true } },
     ]);
+  });
+
+  test('plugin stops one session when both limits are reached', async () => {
+    const { hotListeners, middleware } = await setupPlugin();
+    const request = (debugId: string) =>
+      middleware(
+        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } },
+        {},
+        () => {},
+      );
+    const readyIds = Array.from(
+      { length: MAX_SESSIONS_FOR_TEST - MAX_WAITING_SESSIONS_FOR_TEST },
+      (_, index) => `ready-${index}`,
+    );
+    for (const id of readyIds) {
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: id });
+      request(id);
+    }
+    for (let index = 0; index <= MAX_WAITING_SESSIONS_FOR_TEST; index++) {
+      request(`waiting-${index}`);
+    }
+
+    const registry = debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!;
+    expect(registry.size).toBe(MAX_SESSIONS_FOR_TEST);
+    expect(registry.has(readyIds[0]!)).toBe(true);
+    expect(registry.has('waiting-0')).toBe(false);
   });
 
   test('plugin ignores a debug id over the length limit', async () => {
@@ -834,8 +867,17 @@ describe('react debug channel', () => {
     const longestId = 'x'.repeat(MAX_DEBUG_ID_LENGTH_FOR_TEST);
     const oversizedId = longestId + 'x';
 
-    request(oversizedId);
-    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__).toBeUndefined();
+    const req: Req = {
+      headers: { [DEBUG_ID_HEADER.toLowerCase()]: oversizedId },
+      rawHeaders: [DEBUG_ID_HEADER, oversizedId],
+    };
+    middleware(req, {}, () => {});
+    const replacedId = req.headers[DEBUG_ID_HEADER.toLowerCase()] as string;
+    expect(replacedId.length).toBeLessThanOrEqual(MAX_DEBUG_ID_LENGTH_FOR_TEST);
+    expect(req.rawHeaders).toEqual([DEBUG_ID_HEADER, replacedId]);
+    expect(
+      Array.from(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.keys()),
+    ).toEqual([replacedId]);
 
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: longestId });
     for (let index = 1; index < MAX_REMEMBERED_IDS_FOR_TEST; index++) {
