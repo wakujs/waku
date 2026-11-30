@@ -199,6 +199,19 @@ export function rscDevtoolsPlugin(): Plugin {
         }
       };
 
+      hot.on('vite:client:disconnect', (_payload, client) => {
+        for (const [debugId, session] of sessions) {
+          if (session.client === client) {
+            stopSession(debugId);
+          }
+        }
+        for (const [debugId, earlyClient] of earlyClientById) {
+          if (earlyClient === client) {
+            earlyClientById.delete(debugId);
+          }
+        }
+      });
+
       hot.on(DEBUG_CMD_EVENT, (payload, client) => {
         if (!isDebugEventPayload(payload)) {
           return;

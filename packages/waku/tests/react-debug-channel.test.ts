@@ -271,41 +271,114 @@ describe('react debug channel', () => {
     expect(otherSent).toEqual([]);
   });
 
-  test('plugin takes commands from the connection that sent ready on a Vite server', async () => {
+  test('plugin ends the sessions of a client that disconnects', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    for (const debugId of ['debug-id', 'early-debug-id']) {
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: debugId });
+    }
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const channel = openDebugChannel('debug-id');
+
+    hotListeners.get('vite:client:disconnect')?.(undefined);
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'early-debug-id' } },
+      {},
+      () => {},
+    );
+    const writer = openDebugChannel('early-debug-id').writable.getWriter();
+    await writer.write(enc.encode('reply'));
+
+    expect(await readAll(channel.readable)).toBe('');
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(
+      false,
+    );
+    expect(
+      sent.filter(({ data }) => (data as { i: string }).i === 'early-debug-id'),
+    ).toEqual([]);
+  });
+
+  test('plugin keeps a session with one connection of a Vite server', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'waku-debug-channel-'));
     const server = await createServer({
       root,
       configFile: false,
       logLevel: 'silent',
       server: { host: '127.0.0.1' },
-      plugins: [rscDevtoolsPlugin()],
+      plugins: [
+        rscDevtoolsPlugin(),
+        {
+          name: 'echo',
+          configureServer({ environments }) {
+            environments.client.hot.on('test:echo', (_payload, client) =>
+              client.send('test:echo'),
+            );
+          },
+        },
+      ],
     });
     await server.listen();
     const { port } = server.httpServer!.address() as AddressInfo;
-    const connect = () =>
-      new Promise<WebSocket>((resolve, reject) => {
-        const socket = new WebSocket(`ws://127.0.0.1:${port}/`, 'vite-hmr');
-        socket.onopen = () => resolve(socket);
-        socket.onerror = () => reject(new Error('WebSocket failed to open'));
+    const connect = async () => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/`, 'vite-hmr');
+      const debugData: unknown[] = [];
+      let onEcho = () => {};
+      socket.onmessage = ({ data }) => {
+        const message = JSON.parse(data);
+        if (message.event === DEBUG_DATA_EVENT) {
+          debugData.push(message.data);
+        }
+        if (message.event === 'test:echo') {
+          onEcho();
+        }
+      };
+      await new Promise((resolve, reject) => {
+        socket.onopen = resolve;
+        socket.onerror = reject;
       });
-    const sendCommand = (socket: WebSocket, data: unknown) =>
-      socket.send(
-        JSON.stringify({ type: 'custom', event: DEBUG_CMD_EVENT, data }),
-      );
+      const send = (event: string, data?: unknown) =>
+        socket.send(JSON.stringify({ type: 'custom', event, data }));
+      return {
+        debugData,
+        sendCommand: (data: unknown) => send(DEBUG_CMD_EVENT, data),
+        untilHandled: () =>
+          new Promise<void>((resolve) => {
+            onEcho = resolve;
+            send('test:echo');
+          }),
+        close: () => socket.close(),
+      };
+    };
     try {
       const [page, other] = await Promise.all([connect(), connect()]);
-      await fetch(`http://127.0.0.1:${port}/debug`, {
-        headers: { [DEBUG_ID_HEADER]: 'debug-id' },
-      });
+      for (const debugId of ['debug-id', 'closing-debug-id']) {
+        await fetch(`http://127.0.0.1:${port}/debug`, {
+          headers: { [DEBUG_ID_HEADER]: debugId },
+        });
+      }
       const channel = openDebugChannel('debug-id');
+      const closingChannel = openDebugChannel('closing-debug-id');
 
-      sendCommand(page, { i: 'debug-id' });
-      sendCommand(other, { i: 'debug-id', b: btoa('other') });
-      sendCommand(other, { i: 'debug-id', d: true });
-      sendCommand(page, { i: 'debug-id', b: btoa('Q:1\n') });
-      sendCommand(page, { i: 'debug-id', d: true });
+      page.sendCommand({ i: 'debug-id' });
+      await page.untilHandled();
+      other.sendCommand({ i: 'debug-id' });
+      other.sendCommand({ i: 'debug-id', b: btoa('other') });
+      other.sendCommand({ i: 'debug-id', d: true });
+      other.sendCommand({ i: 'closing-debug-id' });
+      await other.untilHandled();
+      await channel.writable.getWriter().write(enc.encode('reply'));
+      page.sendCommand({ i: 'debug-id', b: btoa('Q:1\n') });
+      page.sendCommand({ i: 'debug-id', d: true });
+      await page.untilHandled();
+      other.close();
 
       expect(await readAll(channel.readable)).toBe('Q:1\n');
+      expect(await readAll(closingChannel.readable)).toBe('');
+      expect(page.debugData).toEqual([{ i: 'debug-id', b: btoa('reply') }]);
+      expect(other.debugData).toEqual([]);
     } finally {
       await server.close();
       rmSync(root, { recursive: true, force: true });
