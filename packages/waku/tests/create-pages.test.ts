@@ -4550,6 +4550,12 @@ describe('createPages - grouped paths', () => {
         path: '/(app)/dashboard/[id]',
         component: Fake,
       }),
+      createPage({
+        render: 'static',
+        path: '/(legacy)/exact/[slug]',
+        exactPath: true,
+        component: Fake,
+      }),
     ]);
 
     expectType<
@@ -4561,6 +4567,7 @@ describe('createPages - grouped paths', () => {
         | '/blog/hello'
         | '/blog/world'
         | `/dashboard/${string}`
+        | '/exact/[slug]'
       >
     >(true);
 

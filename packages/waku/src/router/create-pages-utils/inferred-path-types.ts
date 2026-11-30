@@ -141,14 +141,14 @@ type CollectPathsForDynamicSlugPage<Page extends DynamicPage> = Page extends {
  *
  * You can consider this the entry point to each of the page => path mappings.
  *
- * - Pages with no slugs or with `exactPath` will return the path as is (with route groups stripped for non-exact pages).
+ * - Pages with no slugs or with `exactPath` will return the path as is (with route groups stripped).
  * - Static pages with slugs will return the path with the slugs replaced with the staticPaths.
  * - Dynamic pages with slugs will return the path with the slugs replaced with any string.
  *   (e.g., `/[slug]` => `/${string}`)
  */
 type CollectPaths<EachPage extends AnyPage> = EachPage extends unknown
   ? IsExactPathPage<EachPage> extends true
-    ? EachPage['path']
+    ? NormalizePath<EachPage['path']>
     : IsPageWithSlug<EachPage> extends true
       ? EachPage extends StaticSlugPage
         ? CollectPathsForStaticSlugPage<EachPage>

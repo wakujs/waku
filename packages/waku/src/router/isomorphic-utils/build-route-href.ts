@@ -10,8 +10,6 @@ import {
 } from './path-spec.js';
 import { getGrouplessPath } from './route-path.js';
 
-export type { NormalizePath };
-
 export type PathPattern = [PagePath<CreatePagesConfig>] extends [never]
   ? string
   : PagePath<CreatePagesConfig>;
