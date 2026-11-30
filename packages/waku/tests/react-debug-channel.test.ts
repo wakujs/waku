@@ -159,7 +159,26 @@ describe('react debug channel', () => {
     );
     const channel = openDebugChannel('debug-id');
 
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
     hotListeners.get(DEBUG_CMD_EVENT)?.(payload);
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
+
+    expect(await readAll(channel.readable)).toBe('Q:1\n');
+  });
+
+  test('plugin ignores commands for a session that no client has asked for', async () => {
+    const { hotListeners, middleware } = await setupPlugin();
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const channel = openDebugChannel('debug-id');
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('early') });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
 

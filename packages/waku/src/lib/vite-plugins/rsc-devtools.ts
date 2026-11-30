@@ -204,17 +204,14 @@ export function rscDevtoolsPlugin(): Plugin {
           return;
         }
         const session = sessions.get(payload.i);
-        if (session?.client && session.client !== client) {
-          return;
-        }
         if ('d' in payload) {
-          if (session) {
+          if (session?.client === client) {
             closeCmdController(session);
           }
           return;
         }
         if ('b' in payload) {
-          if (session) {
+          if (session?.client === client) {
             enqueueCmdChunk(session, base64ToBytes(payload.b));
           }
           return;
@@ -226,6 +223,9 @@ export function rscDevtoolsPlugin(): Plugin {
             earlyClientById.set(payload.i, client);
             removeOldestOverLimit(earlyClientById, MAX_REMEMBERED_IDS);
           }
+          return;
+        }
+        if (session.client && session.client !== client) {
           return;
         }
         session.client = client;
