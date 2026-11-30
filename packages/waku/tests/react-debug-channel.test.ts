@@ -46,6 +46,7 @@ const setupPlugin = async () => {
     (data: unknown, client?: Client) => void
   >();
   const sent: Sent = [];
+  const defaultClient = createClient(sent);
   const broadcast: Sent = [];
   let middleware: Middleware | undefined;
   const server = {
@@ -53,7 +54,7 @@ const setupPlugin = async () => {
       client: {
         hot: {
           on(event: string, cb: (data: unknown, client: Client) => void) {
-            hotListeners.set(event, (data, client = createClient(sent)) =>
+            hotListeners.set(event, (data, client = defaultClient) =>
               cb(data, client),
             );
           },
@@ -191,6 +192,59 @@ describe('react debug channel', () => {
     ]);
     expect(otherSent).toEqual([]);
     expect(broadcast).toEqual([]);
+  });
+
+  test('plugin keeps a session with the client that asked for it first', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const otherSent: Sent = [];
+    const other = createClient(otherSent);
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const channel = openDebugChannel('debug-id');
+    const writer = channel.writable.getWriter();
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' }, other);
+    hotListeners.get(DEBUG_CMD_EVENT)?.(
+      { i: 'debug-id', b: btoa('other') },
+      other,
+    );
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true }, other);
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
+    await writer.write(enc.encode('reply'));
+
+    expect(await readAll(channel.readable)).toBe('Q:1\n');
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
+    ]);
+    expect(otherSent).toEqual([]);
+  });
+
+  test('plugin keeps an early ready with the client that sent it first', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const otherSent: Sent = [];
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    hotListeners.get(DEBUG_CMD_EVENT)?.(
+      { i: 'debug-id' },
+      createClient(otherSent),
+    );
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const writer = openDebugChannel('debug-id').writable.getWriter();
+    await writer.write(enc.encode('reply'));
+
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
+    ]);
+    expect(otherSent).toEqual([]);
   });
 
   test('plugin handles early ready before request middleware', async () => {

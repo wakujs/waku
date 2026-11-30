@@ -204,6 +204,9 @@ export function rscDevtoolsPlugin(): Plugin {
           return;
         }
         const session = sessions.get(payload.i);
+        if (session?.client && session.client !== client) {
+          return;
+        }
         if ('d' in payload) {
           if (session) {
             closeCmdController(session);
@@ -219,7 +222,7 @@ export function rscDevtoolsPlugin(): Plugin {
         if (!session) {
           if (droppedIds.delete(payload.i)) {
             sendDone(client, payload.i);
-          } else {
+          } else if (!earlyClientById.has(payload.i)) {
             earlyClientById.set(payload.i, client);
             removeOldestOverLimit(earlyClientById, MAX_REMEMBERED_IDS);
           }
