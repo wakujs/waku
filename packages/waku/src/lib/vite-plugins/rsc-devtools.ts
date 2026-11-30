@@ -175,7 +175,12 @@ export function rscDevtoolsPlugin(): Plugin {
       };
 
       const cleanupIfDone = (debugId: string, session: Session) => {
-        if (!session.client || !session.streamClosed || !session.requestDone) {
+        if (
+          session.dropped ||
+          !session.client ||
+          !session.streamClosed ||
+          !session.requestDone
+        ) {
           return;
         }
         dropSession(debugId);

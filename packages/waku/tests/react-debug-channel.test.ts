@@ -301,6 +301,34 @@ describe('react debug channel', () => {
     ).toEqual([]);
   });
 
+  test('plugin keeps a newer session when a stopped one finishes', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const request = () =>
+      middleware(
+        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+        {},
+        () => {},
+      );
+    request();
+    const stoppedWriter = openDebugChannel('debug-id').writable.getWriter();
+    const finishStopped =
+      debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.get('debug-id')![1];
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    hotListeners.get('vite:client:disconnect')?.(undefined);
+
+    request();
+    finishStopped();
+    await stoppedWriter.close();
+    await wait();
+
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(
+      true,
+    );
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', d: true } },
+    ]);
+  });
+
   test('plugin keeps a session with one connection of a Vite server', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'waku-debug-channel-'));
     const server = await createServer({
