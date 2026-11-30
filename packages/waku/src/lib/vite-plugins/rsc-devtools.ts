@@ -36,10 +36,9 @@ const setRequestHeader = (
   if (!req.rawHeaders) {
     return;
   }
-  for (let i = 0; i < req.rawHeaders.length; i += 2) {
+  for (let i = req.rawHeaders.length - 2; i >= 0; i -= 2) {
     if (req.rawHeaders[i]?.toLowerCase() === lowerName) {
-      req.rawHeaders[i + 1] = value;
-      return;
+      req.rawHeaders.splice(i, 2);
     }
   }
   req.rawHeaders.push(name, value);

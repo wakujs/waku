@@ -856,6 +856,22 @@ describe('react debug channel', () => {
     expect(registry.has('waiting-0')).toBe(false);
   });
 
+  test('plugin replaces a debug id sent in several headers', async () => {
+    const { middleware } = await setupPlugin();
+    const debugIds = ['x'.repeat(MAX_DEBUG_ID_LENGTH_FOR_TEST), 'y'];
+    const req: Req = {
+      headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugIds.join(', ') },
+      rawHeaders: debugIds.flatMap((debugId) => [DEBUG_ID_HEADER, debugId]),
+    };
+
+    middleware(req, {}, () => {});
+
+    expect(req.rawHeaders).toEqual([
+      DEBUG_ID_HEADER,
+      req.headers[DEBUG_ID_HEADER.toLowerCase()],
+    ]);
+  });
+
   test('plugin ignores a debug id over the length limit', async () => {
     const { hotListeners, sent, middleware } = await setupPlugin();
     const request = (debugId: string) =>
