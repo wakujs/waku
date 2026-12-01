@@ -685,6 +685,7 @@ beforeEach(() => {
 afterEach(() => {
   const prefetch = routerCache().prefetchRoute as { mockRestore?: () => void };
   prefetch.mockRestore?.();
+  sessionStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -2064,6 +2065,39 @@ describe('Slice', () => {
       expect(consoleSpy).not.toHaveBeenCalled();
 
       view.unmount();
+    } finally {
+      consoleSpy.mockRestore();
+      reloadSpy.mockRestore();
+    }
+  });
+
+  test('logs a slice from a different build after reloading once', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reloadSpy = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => {});
+    const refetch = vi.fn<RefetchInner>(async () => {
+      throw createBuildIdMismatchForTest();
+    });
+    installRefetch(refetch);
+    try {
+      const first = await renderWithMinimalRoot(
+        <Slice id="slice-1" lazy fallback={<div>fallback</div>} />,
+        {},
+      );
+      first.unmount();
+      const second = await renderWithMinimalRoot(
+        <Slice id="slice-1" lazy fallback={<div>fallback</div>} />,
+        {},
+      );
+
+      expect(reloadSpy).toHaveBeenCalledOnce();
+      expect(consoleSpy).toHaveBeenCalledWith(
+        'Failed to fetch slice:',
+        expect.any(Error),
+      );
+
+      second.unmount();
     } finally {
       consoleSpy.mockRestore();
       reloadSpy.mockRestore();

@@ -1,5 +1,8 @@
 import { startTransition } from 'react';
-import { unstable_isBuildIdMismatch as isBuildIdMismatch } from 'waku/minimal/client';
+import {
+  unstable_isBuildIdMismatch as isBuildIdMismatch,
+  unstable_reloadOnceForBuildIdMismatch as reloadOnceForBuildIdMismatch,
+} from 'waku/minimal/client';
 import type { useMergeElements_UNSTABLE as useMergeElements } from 'waku/minimal/client';
 import { encodeSliceId } from '../isomorphic-utils/router-protocol.js';
 import type { FetchRsc } from './caches.js';
@@ -38,8 +41,7 @@ export function createSliceCache(fetchRsc: FetchRsc) {
           }
         })
         .catch((e) => {
-          if (isBuildIdMismatch(e)) {
-            window.location.reload();
+          if (isBuildIdMismatch(e) && reloadOnceForBuildIdMismatch()) {
             return;
           }
           console.error('Failed to fetch slice:', e);

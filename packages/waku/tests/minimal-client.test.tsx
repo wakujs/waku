@@ -123,6 +123,7 @@ afterEach(() => {
   clearInitialRscEntries();
   delete (globalThis as any).__WAKU_PREFETCHED__;
   vi.unstubAllGlobals();
+  sessionStorage.clear();
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
@@ -925,6 +926,63 @@ describe('minimal/client build id mismatch', () => {
       await wait();
 
       expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      reload.mockRestore();
+    }
+  });
+
+  test('a stale build id reloads once for a build and then rejects', async () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    mocks.createFromFetch.mockResolvedValue({
+      _value: null,
+      _buildId: 'build-0',
+    });
+    stubFetch();
+    const reload = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => {});
+    try {
+      void callServerRsc('file#action', []);
+      await wait();
+      const error = await callServerRsc('file#action', []).catch(
+        (e: unknown) => e,
+      );
+
+      expect(reload).toHaveBeenCalledOnce();
+      expect(isBuildIdMismatch(error)).toBe(true);
+
+      vi.stubEnv('WAKU_BUILD_ID', 'build-2');
+      void callServerRsc('file#action', []);
+      await wait();
+
+      expect(reload).toHaveBeenCalledTimes(2);
+    } finally {
+      reload.mockRestore();
+    }
+  });
+
+  test('a stale build id rejects without sessionStorage', async () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    mocks.createFromFetch.mockResolvedValue({
+      _value: null,
+      _buildId: 'build-0',
+    });
+    stubFetch();
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('sessionStorage is disabled');
+      },
+    });
+    const reload = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => {});
+    try {
+      const error = await callServerRsc('file#action', []).catch(
+        (e: unknown) => e,
+      );
+
+      expect(reload).not.toHaveBeenCalled();
+      expect(isBuildIdMismatch(error)).toBe(true);
     } finally {
       reload.mockRestore();
     }
