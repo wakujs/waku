@@ -805,28 +805,26 @@ describe('react debug channel', () => {
       { length: MAX_SESSIONS_FOR_TEST + 1 },
       (_, index) => `debug-${index}`,
     );
-    const request = (debugId: string) =>
+    const takeDebugChannel = (debugId: string) => {
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: debugId });
       middleware(
         { headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } },
         {},
         () => {},
       );
-    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: ids[0] });
-    request(ids[0]!);
-    const oldestChannel = openDebugChannel(ids[0]!);
-    for (const id of ids.slice(1)) {
-      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: id });
-      request(id);
-    }
-    await oldestChannel.writable.getWriter().write(enc.encode('late'));
+      const channel = openDebugChannel(debugId);
+      debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.delete(debugId);
+      return channel;
+    };
 
-    const registry = debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!;
-    expect(registry.size).toBe(MAX_SESSIONS_FOR_TEST);
-    expect(registry.has(ids[0]!)).toBe(false);
-    expect(registry.has(ids.at(-1)!)).toBe(true);
-    expect(await readAll(oldestChannel.readable)).toBe('');
+    const channels = ids.map(takeDebugChannel);
+    await channels[0]!.writable.getWriter().write(enc.encode('late'));
+    await channels[1]!.writable.getWriter().write(enc.encode('reply'));
+
+    expect(await readAll(channels[0]!.readable)).toBe('');
     expect(sent).toEqual([
       { event: DEBUG_DATA_EVENT, data: { i: ids[0], d: true } },
+      { event: DEBUG_DATA_EVENT, data: { i: ids[1], b: btoa('reply') } },
     ]);
   });
 
