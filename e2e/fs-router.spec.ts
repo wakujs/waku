@@ -863,6 +863,7 @@ test.describe('fs-router', () => {
     ).toBeVisible();
     await page.locator("a[href='/foo']").click();
     await expect(page).toHaveURL(`http://localhost:${port}/foo`);
+    await expect(page.getByRole('heading', { name: 'Foo' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 
