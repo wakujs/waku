@@ -8,6 +8,7 @@ import {
   IS_STATIC_ID,
   ROUTE_ID,
   getRouteSlotId,
+  normalizeQuery,
   parseRoutePath,
 } from '../isomorphic-utils/router-protocol.js';
 import type { RouteData } from '../isomorphic-utils/router-protocol.js';
@@ -55,7 +56,7 @@ export function getQuery(params: unknown): string {
     params instanceof URLSearchParams
       ? params.get('query')
       : (params as { query?: unknown } | undefined)?.query;
-  return typeof query === 'string' ? new URLSearchParams(query).toString() : '';
+  return typeof query === 'string' ? normalizeQuery(query) : '';
 }
 
 export function createRouteEntries(

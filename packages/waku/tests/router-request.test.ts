@@ -68,13 +68,19 @@ describe('parseRouterRequest', () => {
     });
   });
 
-  it('normalizes the query of an RSC url as the query of a document url', () => {
-    const parsed = parseRouterRequest(req(rscUrl('/x', 'a=1#frag\nx&b')));
-    expect(parsed).toMatchObject({ query: 'a=1%23frag%0Ax&b=' });
-    expect(parsed).toEqual(
-      parseRouterRequest(req('http://localhost/x?a=1%23frag%0Ax&b')),
-    );
-  });
+  it.each([
+    ['a=1#frag\nx&b', 'a=1%23frag%0Ax&b', 'a=1%23frag%0Ax&b='],
+    ['?a=1', '?a=1', '%3Fa=1'],
+  ])(
+    'normalizes the RSC query %j as the query of a document url',
+    (rscQuery, documentQuery, query) => {
+      const parsed = parseRouterRequest(req(rscUrl('/x', rscQuery)));
+      expect(parsed).toMatchObject({ query });
+      expect(parsed).toEqual(
+        parseRouterRequest(req('http://localhost/x?' + documentQuery)),
+      );
+    },
+  );
 
   it('keeps a query the client router has serialized', () => {
     const query = new URLSearchParams([
