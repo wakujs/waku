@@ -68,6 +68,14 @@ describe('parseRouterRequest', () => {
     });
   });
 
+  it('normalizes the query of an RSC url as the query of a document url', () => {
+    const parsed = parseRouterRequest(req(rscUrl('/x', 'a=1#frag\nx&b')));
+    expect(parsed).toMatchObject({ query: 'a=1%23frag%0Ax&b=' });
+    expect(parsed).toEqual(
+      parseRouterRequest(req('http://localhost/x?a=1%23frag%0Ax&b')),
+    );
+  });
+
   it('narrows to the route members without a named type', () => {
     const parsed = parseRouterRequest(req('http://localhost/x?a=1'));
     if (parsed?.type !== 'route') {

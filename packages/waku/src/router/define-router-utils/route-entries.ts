@@ -51,11 +51,11 @@ export function validateRouteElementIds(
 }
 
 export function getQuery(params: unknown): string {
-  return params instanceof URLSearchParams
-    ? params.get('query') || ''
-    : typeof (params as { query?: unknown } | undefined)?.query === 'string'
-      ? (params as { query: string }).query
-      : '';
+  const query =
+    params instanceof URLSearchParams
+      ? params.get('query')
+      : (params as { query?: unknown } | undefined)?.query;
+  return typeof query === 'string' ? new URLSearchParams(query).toString() : '';
 }
 
 export function createRouteEntries(

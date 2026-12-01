@@ -56,7 +56,9 @@ export function parseRouterRequest(req: Request): RouterRequest | null {
     return { type: 'call', path: origin?.path, query: origin?.query };
   }
   const { rscPath, rscParams } = input;
-  const query = rscParams ? (rscParams.get(RSC_QUERY_PARAM) ?? '') : undefined;
+  const query = rscParams
+    ? new URLSearchParams(rscParams.get(RSC_QUERY_PARAM) ?? '').toString()
+    : undefined;
   const sliceId = decodeSliceId(rscPath);
   if (sliceId !== null) {
     return { type: 'slice', id: sliceId };
