@@ -98,19 +98,25 @@ describe('defineRouter route resolver', () => {
     );
   });
 
-  it('resolves and reports an RSC route with a normalized query', async () => {
-    const resolve = vi.fn<RouterOptions['resolve']>(async () =>
-      createRouterDefinition('content'),
-    );
-    const router = defineRouter({ resolve, getHas404: async () => false });
-    const utils = makeUtils();
-    await router.handleRequest(rscInput('/one', 'a=1#frag\nx&b'), utils);
-    expect(resolve).toHaveBeenCalledWith('/one', 'a=1%23frag%0Ax&b=');
-    expect(utils.renderRsc).toHaveBeenLastCalledWith(
-      expect.objectContaining({ [ROUTE_ID]: ['/one', 'a=1%23frag%0Ax&b='] }),
-      expect.anything(),
-    );
-  });
+  it.each([
+    ['URLSearchParams', new URLSearchParams({ query: 'a=1#frag\nx&b' })],
+    ['an object', { query: 'a=1#frag\nx&b' }],
+  ])(
+    'resolves and reports an RSC route with a normalized query from %s',
+    async (_, rscParams) => {
+      const resolve = vi.fn<RouterOptions['resolve']>(async () =>
+        createRouterDefinition('content'),
+      );
+      const router = defineRouter({ resolve, getHas404: async () => false });
+      const utils = makeUtils();
+      await router.handleRequest({ ...rscInput('/one'), rscParams }, utils);
+      expect(resolve).toHaveBeenCalledWith('/one', 'a=1%23frag%0Ax&b=');
+      expect(utils.renderRsc).toHaveBeenLastCalledWith(
+        expect.objectContaining({ [ROUTE_ID]: ['/one', 'a=1%23frag%0Ax&b='] }),
+        expect.anything(),
+      );
+    },
+  );
 
   it('uses explicit 404 availability without probing a catch-all', async () => {
     const resolve = vi.fn<RouterOptions['resolve']>(async () =>

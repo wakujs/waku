@@ -76,6 +76,17 @@ describe('parseRouterRequest', () => {
     );
   });
 
+  it('keeps a query the client router has serialized', () => {
+    const query = new URLSearchParams([
+      ['a', '#'],
+      ['a', 'two words'],
+      ['b', '%23'],
+    ]).toString();
+    expect(parseRouterRequest(req(rscUrl('/x', query)))).toMatchObject({
+      query,
+    });
+  });
+
   it('narrows to the route members without a named type', () => {
     const parsed = parseRouterRequest(req('http://localhost/x?a=1'));
     if (parsed?.type !== 'route') {
