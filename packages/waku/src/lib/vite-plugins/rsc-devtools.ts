@@ -1,4 +1,4 @@
-import type { Plugin } from 'vite';
+import type { NormalizedHotChannelClient, Plugin } from 'vite';
 import { base64ToBytes, bytesToBase64 } from '../utils-build/base64-node.js';
 import {
   DEBUG_CMD_EVENT,
@@ -50,18 +50,20 @@ export const MAX_WAITING_SESSIONS_FOR_TEST = MAX_WAITING_SESSIONS;
 const MAX_REMEMBERED_IDS = 1000;
 export const MAX_REMEMBERED_IDS_FOR_TEST = MAX_REMEMBERED_IDS;
 
-const addWithLimit = (ids: Set<string>, id: string, limit: number) => {
-  ids.add(id);
+const removeOldestOverLimit = (
+  ids: Set<string> | Map<string, unknown>,
+  limit: number,
+) => {
   if (ids.size <= limit) {
     return undefined;
   }
-  const [oldestId] = ids;
+  const [oldestId] = ids.keys();
   ids.delete(oldestId!);
   return oldestId;
 };
 
 type Session = {
-  ready: boolean;
+  client: NormalizedHotChannelClient | undefined;
   dropped: boolean;
   streamOpened: boolean;
   pendingChunks: Uint8Array[];
@@ -77,7 +79,7 @@ export function rscDevtoolsPlugin(): Plugin {
       const hot = server.environments.client.hot;
       const sessions = new Map<string, Session>();
       const waitingIds = new Set<string>();
-      const earlyReadyIds = new Set<string>();
+      const earlyClientById = new Map<string, NormalizedHotChannelClient>();
       const droppedIds = new Set<string>();
 
       const dropSession = (debugId: string) => {
@@ -86,8 +88,11 @@ export function rscDevtoolsPlugin(): Plugin {
         waitingIds.delete(debugId);
       };
 
-      const sendDone = (debugId: string) => {
-        hot.send(DEBUG_DATA_EVENT, {
+      const sendDone = (
+        client: NormalizedHotChannelClient,
+        debugId: string,
+      ) => {
+        client.send(DEBUG_DATA_EVENT, {
           i: debugId,
           d: true,
         } satisfies DebugEventPayload);
@@ -97,7 +102,7 @@ export function rscDevtoolsPlugin(): Plugin {
         let session = sessions.get(debugId);
         if (!session) {
           session = {
-            ready: earlyReadyIds.delete(debugId),
+            client: earlyClientById.get(debugId),
             dropped: false,
             streamOpened: false,
             pendingChunks: [],
@@ -105,6 +110,7 @@ export function rscDevtoolsPlugin(): Plugin {
             requestDone: false,
           };
           sessions.set(debugId, session);
+          earlyClientById.delete(debugId);
           droppedIds.delete(debugId);
           updateWaiting(debugId, session);
         }
@@ -112,7 +118,7 @@ export function rscDevtoolsPlugin(): Plugin {
       };
 
       const isWaiting = (session: Session) =>
-        !session.ready || (session.requestDone && !session.streamOpened);
+        !session.client || (session.requestDone && !session.streamOpened);
 
       const updateWaiting = (debugId: string, session: Session) => {
         if (session.dropped) {
@@ -122,9 +128,9 @@ export function rscDevtoolsPlugin(): Plugin {
           waitingIds.delete(debugId);
           return;
         }
-        const oldestId = addWithLimit(
+        waitingIds.add(debugId);
+        const oldestId = removeOldestOverLimit(
           waitingIds,
-          debugId,
           MAX_WAITING_SESSIONS,
         );
         if (oldestId) {
@@ -132,8 +138,12 @@ export function rscDevtoolsPlugin(): Plugin {
         }
       };
 
-      const sendChunk = (debugId: string, chunk: Uint8Array) => {
-        hot.send(DEBUG_DATA_EVENT, {
+      const sendChunk = (
+        client: NormalizedHotChannelClient,
+        debugId: string,
+        chunk: Uint8Array,
+      ) => {
+        client.send(DEBUG_DATA_EVENT, {
           i: debugId,
           b: bytesToBase64(chunk),
         } satisfies DebugEventPayload);
@@ -165,11 +175,16 @@ export function rscDevtoolsPlugin(): Plugin {
       };
 
       const cleanupIfDone = (debugId: string, session: Session) => {
-        if (!session.ready || !session.streamClosed || !session.requestDone) {
+        if (
+          session.dropped ||
+          !session.client ||
+          !session.streamClosed ||
+          !session.requestDone
+        ) {
           return;
         }
         dropSession(debugId);
-        sendDone(debugId);
+        sendDone(session.client, debugId);
       };
 
       const stopSession = (debugId: string) => {
@@ -181,41 +196,59 @@ export function rscDevtoolsPlugin(): Plugin {
         session.dropped = true;
         session.pendingChunks.length = 0;
         closeCmdController(session);
-        if (session.ready) {
-          sendDone(debugId);
+        if (session.client) {
+          sendDone(session.client, debugId);
         } else {
-          addWithLimit(droppedIds, debugId, MAX_REMEMBERED_IDS);
+          droppedIds.add(debugId);
+          removeOldestOverLimit(droppedIds, MAX_REMEMBERED_IDS);
         }
       };
 
-      hot.on(DEBUG_CMD_EVENT, (payload) => {
+      hot.on('vite:client:disconnect', (_payload, client) => {
+        for (const [debugId, session] of sessions) {
+          if (session.client === client) {
+            stopSession(debugId);
+          }
+        }
+        for (const [debugId, earlyClient] of earlyClientById) {
+          if (earlyClient === client) {
+            earlyClientById.delete(debugId);
+          }
+        }
+      });
+
+      hot.on(DEBUG_CMD_EVENT, (payload, client) => {
         if (!isDebugEventPayload(payload)) {
           return;
         }
         const session = sessions.get(payload.i);
         if ('d' in payload) {
-          if (session) {
+          if (session?.client === client) {
             closeCmdController(session);
           }
           return;
         }
         if ('b' in payload) {
-          if (session) {
+          if (session?.client === client) {
             enqueueCmdChunk(session, base64ToBytes(payload.b));
           }
           return;
         }
         if (!session) {
           if (droppedIds.delete(payload.i)) {
-            sendDone(payload.i);
-          } else {
-            addWithLimit(earlyReadyIds, payload.i, MAX_REMEMBERED_IDS);
+            sendDone(client, payload.i);
+          } else if (!earlyClientById.has(payload.i)) {
+            earlyClientById.set(payload.i, client);
+            removeOldestOverLimit(earlyClientById, MAX_REMEMBERED_IDS);
           }
           return;
         }
-        session.ready = true;
+        if (session.client && session.client !== client) {
+          return;
+        }
+        session.client = client;
         for (const chunk of session.pendingChunks) {
-          sendChunk(payload.i, chunk);
+          sendChunk(client, payload.i, chunk);
         }
         session.pendingChunks.length = 0;
         updateWaiting(payload.i, session);
@@ -265,8 +298,8 @@ export function rscDevtoolsPlugin(): Plugin {
               if (!active || session.dropped) {
                 return;
               }
-              if (session.ready) {
-                sendChunk(debugId, chunk);
+              if (session.client) {
+                sendChunk(session.client, debugId, chunk);
               } else {
                 session.pendingChunks.push(chunk);
               }

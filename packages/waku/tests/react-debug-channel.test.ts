@@ -1,3 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createServer } from 'vite';
 import { afterEach, describe, expect, test } from 'vitest';
 import {
   DEBUG_CMD_EVENT,
@@ -30,19 +35,36 @@ const debugGlobal = globalThis as typeof globalThis & {
   __WAKU_DEBUG_CHANNEL_REGISTRY__?: DebugChannelRegistry;
 };
 
+type Sent = { event: string; data: unknown }[];
+
+type Client = { send: (event: string, data: unknown) => void };
+
+const createClient = (sent: Sent): Client => ({
+  send(event, data) {
+    sent.push({ event, data });
+  },
+});
+
 const setupPlugin = async () => {
-  const hotListeners = new Map<string, (data: unknown) => void>();
-  const sent: { event: string; data: unknown }[] = [];
+  const hotListeners = new Map<
+    string,
+    (data: unknown, client?: Client) => void
+  >();
+  const sent: Sent = [];
+  const defaultClient = createClient(sent);
+  const broadcast: Sent = [];
   let middleware: Middleware | undefined;
   const server = {
     environments: {
       client: {
         hot: {
-          on(event: string, cb: (data: unknown) => void) {
-            hotListeners.set(event, cb);
+          on(event: string, cb: (data: unknown, client: Client) => void) {
+            hotListeners.set(event, (data, client = defaultClient) =>
+              cb(data, client),
+            );
           },
           send(event: string, data: unknown) {
-            sent.push({ event, data });
+            broadcast.push({ event, data });
           },
         },
       },
@@ -68,7 +90,7 @@ const setupPlugin = async () => {
     postConfigure();
   }
 
-  return { hotListeners, sent, middleware: middleware! };
+  return { hotListeners, sent, broadcast, middleware: middleware! };
 };
 
 const readAll = async (stream: ReadableStream<Uint8Array>) => {
@@ -142,11 +164,261 @@ describe('react debug channel', () => {
     );
     const channel = openDebugChannel('debug-id');
 
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
     hotListeners.get(DEBUG_CMD_EVENT)?.(payload);
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
 
     expect(await readAll(channel.readable)).toBe('Q:1\n');
+  });
+
+  test('plugin ignores commands for a session that no client has asked for', async () => {
+    const { hotListeners, middleware } = await setupPlugin();
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const channel = openDebugChannel('debug-id');
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('early') });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
+
+    expect(await readAll(channel.readable)).toBe('Q:1\n');
+  });
+
+  test('plugin sends debug data only to the client that asked for it', async () => {
+    const { hotListeners, sent, broadcast, middleware } = await setupPlugin();
+    const otherSent: Sent = [];
+    hotListeners.get(DEBUG_CMD_EVENT)?.(
+      { i: 'other-debug-id' },
+      createClient(otherSent),
+    );
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const writer = openDebugChannel('debug-id').writable.getWriter();
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    await writer.write(enc.encode('reply'));
+    finishDebugChannel('debug-id');
+    await writer.close();
+    await wait();
+
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', d: true } },
+    ]);
+    expect(otherSent).toEqual([]);
+    expect(broadcast).toEqual([]);
+  });
+
+  test('plugin keeps a session with the client that asked for it first', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const otherSent: Sent = [];
+    const other = createClient(otherSent);
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const channel = openDebugChannel('debug-id');
+    const writer = channel.writable.getWriter();
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' }, other);
+    hotListeners.get(DEBUG_CMD_EVENT)?.(
+      { i: 'debug-id', b: btoa('other') },
+      other,
+    );
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true }, other);
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
+    await writer.write(enc.encode('reply'));
+
+    expect(await readAll(channel.readable)).toBe('Q:1\n');
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
+    ]);
+    expect(otherSent).toEqual([]);
+  });
+
+  test('plugin keeps an early ready with the client that sent it first', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const otherSent: Sent = [];
+
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    hotListeners.get(DEBUG_CMD_EVENT)?.(
+      { i: 'debug-id' },
+      createClient(otherSent),
+    );
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const writer = openDebugChannel('debug-id').writable.getWriter();
+    await writer.write(enc.encode('reply'));
+
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
+    ]);
+    expect(otherSent).toEqual([]);
+  });
+
+  test('plugin ends the sessions of a client that disconnects', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    for (const debugId of ['debug-id', 'early-debug-id']) {
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: debugId });
+    }
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+      {},
+      () => {},
+    );
+    const channel = openDebugChannel('debug-id');
+
+    hotListeners.get('vite:client:disconnect')?.(undefined);
+    middleware(
+      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'early-debug-id' } },
+      {},
+      () => {},
+    );
+    const writer = openDebugChannel('early-debug-id').writable.getWriter();
+    await writer.write(enc.encode('reply'));
+
+    expect(await readAll(channel.readable)).toBe('');
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(
+      false,
+    );
+    expect(
+      sent.filter(({ data }) => (data as { i: string }).i === 'early-debug-id'),
+    ).toEqual([]);
+  });
+
+  test('plugin keeps a newer session when a stopped one finishes', async () => {
+    const { hotListeners, sent, middleware } = await setupPlugin();
+    const request = () =>
+      middleware(
+        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
+        {},
+        () => {},
+      );
+    request();
+    const stoppedWriter = openDebugChannel('debug-id').writable.getWriter();
+    const finishStopped =
+      debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.get('debug-id')![1];
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+    hotListeners.get('vite:client:disconnect')?.(undefined);
+
+    request();
+    finishStopped();
+    await stoppedWriter.close();
+    await wait();
+
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(
+      true,
+    );
+    expect(sent).toEqual([
+      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', d: true } },
+    ]);
+  });
+
+  test('plugin keeps a session with one connection of a Vite server', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'waku-debug-channel-'));
+    const server = await createServer({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      server: { host: '127.0.0.1' },
+      plugins: [
+        rscDevtoolsPlugin(),
+        {
+          name: 'echo',
+          configureServer({ environments }) {
+            environments.client.hot.on('test:echo', (_payload, client) =>
+              client.send('test:echo'),
+            );
+          },
+        },
+      ],
+    });
+    await server.listen();
+    const { port } = server.httpServer!.address() as AddressInfo;
+    const connect = async () => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/`, 'vite-hmr');
+      const debugData: unknown[] = [];
+      let onEcho = () => {};
+      socket.onmessage = ({ data }) => {
+        const message = JSON.parse(data);
+        if (message.event === DEBUG_DATA_EVENT) {
+          debugData.push(message.data);
+        }
+        if (message.event === 'test:echo') {
+          onEcho();
+        }
+      };
+      await new Promise((resolve, reject) => {
+        socket.onopen = resolve;
+        socket.onerror = reject;
+      });
+      const send = (event: string, data?: unknown) =>
+        socket.send(JSON.stringify({ type: 'custom', event, data }));
+      return {
+        debugData,
+        sendCommand: (data: unknown) => send(DEBUG_CMD_EVENT, data),
+        untilHandled: () =>
+          new Promise<void>((resolve) => {
+            onEcho = resolve;
+            send('test:echo');
+          }),
+        close: () => socket.close(),
+      };
+    };
+    try {
+      const [page, other] = await Promise.all([connect(), connect()]);
+      for (const debugId of ['debug-id', 'closing-debug-id']) {
+        await fetch(`http://127.0.0.1:${port}/debug`, {
+          headers: { [DEBUG_ID_HEADER]: debugId },
+        });
+      }
+      const channel = openDebugChannel('debug-id');
+      const closingChannel = openDebugChannel('closing-debug-id');
+
+      page.sendCommand({ i: 'debug-id' });
+      await page.untilHandled();
+      other.sendCommand({ i: 'debug-id' });
+      other.sendCommand({ i: 'debug-id', b: btoa('other') });
+      other.sendCommand({ i: 'debug-id', d: true });
+      other.sendCommand({ i: 'closing-debug-id' });
+      await other.untilHandled();
+      page.sendCommand({ i: 'debug-id', b: btoa('Q:1\n') });
+      page.sendCommand({ i: 'debug-id', d: true });
+      await page.untilHandled();
+      const writer = channel.writable.getWriter();
+      await writer.write(enc.encode('reply'));
+      finishDebugChannel('debug-id');
+      await writer.close();
+      await page.untilHandled();
+      await other.untilHandled();
+      other.close();
+
+      expect(await readAll(channel.readable)).toBe('Q:1\n');
+      expect(await readAll(closingChannel.readable)).toBe('');
+      expect(page.debugData).toEqual([
+        { i: 'debug-id', b: btoa('reply') },
+        { i: 'debug-id', d: true },
+      ]);
+      expect(other.debugData).toEqual([]);
+    } finally {
+      await server.close();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test('plugin handles early ready before request middleware', async () => {
