@@ -9,7 +9,7 @@ const createInitialRscEntryCode = (debugId: string | undefined) =>
     const e = {};
     e.response = Promise.resolve(new Response(new ReadableStream({
       start(c) {
-        const d = (window.__FLIGHT_DATA ||= []);
+        const d = Array.isArray(window.__FLIGHT_DATA) ? window.__FLIGHT_DATA : (window.__FLIGHT_DATA = []);
         const t = new TextEncoder();
         const f = (s) => c.enqueue(typeof s === 'string' ? t.encode(s) : s);
         d.forEach(f);

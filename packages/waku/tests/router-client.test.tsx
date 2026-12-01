@@ -4001,6 +4001,28 @@ describe('Router integration', () => {
     view.unmount();
   });
 
+  test('prefetch ignores a __WAKU_ROUTER_PREFETCH__ that is not a function', async () => {
+    const capture = { router: null as RouterApi | null };
+    const Probe = makeProbe(capture);
+    (globalThis as Record<string, unknown>).__WAKU_ROUTER_PREFETCH__ =
+      document.createElement('a');
+
+    const view = await renderRouter(
+      {
+        initialRoute: { path: '/start', query: '', hash: '' },
+      },
+      {
+        [unstable_getRouteSlotId('/start')]: <Probe />,
+        [ROUTE_ID]: ['/start', ''],
+      },
+    );
+    capture.router!.prefetch('/next');
+
+    expect(prefetchRsc).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+  });
+
   test('prefetch skips static route and preloads modules for dynamic route', async () => {
     const capture = { router: null as RouterApi | null };
     const Probe = makeProbe(capture);
