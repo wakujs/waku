@@ -2103,6 +2103,42 @@ describe('Slice', () => {
       reloadSpy.mockRestore();
     }
   });
+
+  test('reloads every time for a slice from a different build without sessionStorage', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reloadSpy = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => {});
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('sessionStorage is disabled');
+      },
+    });
+    const refetch = vi.fn<RefetchInner>(async () => {
+      throw createBuildIdMismatchForTest();
+    });
+    installRefetch(refetch);
+    try {
+      const first = await renderWithMinimalRoot(
+        <Slice id="slice-1" lazy fallback={<div>fallback</div>} />,
+        {},
+      );
+      first.unmount();
+      const second = await renderWithMinimalRoot(
+        <Slice id="slice-1" lazy fallback={<div>fallback</div>} />,
+        {},
+      );
+
+      expect(reloadSpy).toHaveBeenCalledTimes(2);
+      expect(consoleSpy).not.toHaveBeenCalled();
+
+      second.unmount();
+    } finally {
+      consoleSpy.mockRestore();
+      reloadSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('Router integration', () => {

@@ -961,7 +961,7 @@ describe('minimal/client build id mismatch', () => {
     }
   });
 
-  test('a stale build id rejects without sessionStorage', async () => {
+  test('a stale build id reloads every time without sessionStorage', async () => {
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
     mocks.createFromFetch.mockResolvedValue({
       _value: null,
@@ -977,12 +977,12 @@ describe('minimal/client build id mismatch', () => {
       .spyOn(window.location, 'reload')
       .mockImplementation(() => {});
     try {
-      const error = await callServerRsc('file#action', []).catch(
-        (e: unknown) => e,
-      );
+      void callServerRsc('file#action', []);
+      await wait();
+      void callServerRsc('file#action', []);
+      await wait();
 
-      expect(reload).not.toHaveBeenCalled();
-      expect(isBuildIdMismatch(error)).toBe(true);
+      expect(reload).toHaveBeenCalledTimes(2);
     } finally {
       reload.mockRestore();
     }

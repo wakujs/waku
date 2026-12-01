@@ -33,7 +33,6 @@ const clientExports = [
   'unstable_formatRscUrl',
   'unstable_isBuildIdMismatch',
   'unstable_isImmutableElement',
-  'unstable_reloadOnceForBuildIdMismatch',
   'useElementsPromise_UNSTABLE',
   'useFetchRsc_UNSTABLE',
   'useMergeElements_UNSTABLE',

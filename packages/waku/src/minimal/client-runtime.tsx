@@ -159,31 +159,21 @@ const checkBuildId = (data: Elements): Elements => {
   return data;
 };
 
-/**
- * Reloads the page to recover from a response that
- * `unstable_isBuildIdMismatch` recognizes, at most once per build in a tab.
- * Returns `false` without reloading when it has already reloaded for this
- * build, or when `sessionStorage` is unavailable: a response that stays
- * mismatched would otherwise reload the page forever. Surface the failure
- * then.
- */
-export function reloadOnceForBuildIdMismatch(): boolean {
+const claimReloadForBuild = (): boolean => {
   const key = 'waku:build-id-mismatch-reload';
   const buildId = import.meta.env?.WAKU_BUILD_ID ?? '';
   try {
-    if (sessionStorage.getItem(key) === buildId) {
-      return false;
-    }
+    const claimed = sessionStorage.getItem(key) === buildId;
     sessionStorage.setItem(key, buildId);
+    return !claimed;
   } catch {
-    return false;
+    return true;
   }
-  window.location.reload();
-  return true;
-}
+};
 
 const reloadOnBuildIdMismatch = (error: unknown): Promise<never> => {
-  if (isBuildIdMismatch(error) && reloadOnceForBuildIdMismatch()) {
+  if (isBuildIdMismatch(error) && claimReloadForBuild()) {
+    window.location.reload();
     return new Promise(() => {});
   }
   throw error;

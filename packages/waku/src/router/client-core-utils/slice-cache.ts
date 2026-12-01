@@ -1,8 +1,5 @@
 import { startTransition } from 'react';
-import {
-  unstable_isBuildIdMismatch as isBuildIdMismatch,
-  unstable_reloadOnceForBuildIdMismatch as reloadOnceForBuildIdMismatch,
-} from 'waku/minimal/client';
+import { unstable_isBuildIdMismatch as isBuildIdMismatch } from 'waku/minimal/client';
 import type { useMergeElements_UNSTABLE as useMergeElements } from 'waku/minimal/client';
 import { encodeSliceId } from '../isomorphic-utils/router-protocol.js';
 import type { FetchRsc } from './caches.js';
@@ -10,6 +7,18 @@ import type { FetchRsc } from './caches.js';
 type Elements = Readonly<Record<string | symbol, unknown>>;
 
 type SliceRequest = [promise: Promise<Elements>, replace: boolean];
+
+const claimReloadForBuild = (): boolean => {
+  const key = 'waku:slice-build-id-mismatch-reload';
+  const buildId = import.meta.env?.WAKU_BUILD_ID ?? '';
+  try {
+    const claimed = sessionStorage.getItem(key) === buildId;
+    sessionStorage.setItem(key, buildId);
+    return !claimed;
+  } catch {
+    return true;
+  }
+};
 
 export function createSliceCache(fetchRsc: FetchRsc) {
   const fetchingSlices = new Map<string, SliceRequest>();
@@ -41,7 +50,8 @@ export function createSliceCache(fetchRsc: FetchRsc) {
           }
         })
         .catch((e) => {
-          if (isBuildIdMismatch(e) && reloadOnceForBuildIdMismatch()) {
+          if (isBuildIdMismatch(e) && claimReloadForBuild()) {
+            window.location.reload();
             return;
           }
           console.error('Failed to fetch slice:', e);
