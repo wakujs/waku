@@ -4,6 +4,7 @@ import { StrictMode, Suspense, act, useEffect, useLayoutEffect } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ETAGS_HEADER, ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
+import { DEBUG_ID_HEADER } from '../src/lib/utils-isomorphic/react-debug-channel.js';
 import {
   callServerRsc,
   isBuildIdMismatch,
@@ -585,6 +586,27 @@ test('a development reload keeps only the symbols the enhanced response omits', 
   expect(elements[RETAINED]).toBe('retained');
   expect(CLEARED in elements).toBe(true);
   expect(elements[CLEARED]).toBeUndefined();
+});
+
+test('a development server function call keeps its debug info in its response', async () => {
+  Object.defineProperty(import.meta, 'hot', {
+    configurable: true,
+    value: { on: vi.fn(), off: vi.fn(), send: vi.fn() },
+  });
+  const root = await mount('initial');
+  request.mockClear();
+  await act(async () => {
+    await root.fetch('next');
+  });
+  request.mockImplementation(async () => Response.json({ _value: 'value' }));
+  await act(async () => {
+    expect(await callServerRsc('file#action', [])).toBe('value');
+  });
+  expect(
+    request.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).has(DEBUG_ID_HEADER),
+    ),
+  ).toEqual([true, false]);
 });
 
 test('an enhancer that throws rejects the request', async () => {
