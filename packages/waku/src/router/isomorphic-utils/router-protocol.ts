@@ -144,6 +144,10 @@ export function decodeRoutePath(rscPath: string): string {
   return routePath;
 }
 
+export function normalizeQuery(query: string): string {
+  return new URLSearchParams('?' + query).toString();
+}
+
 export function parseActionLocation(
   req: Request,
 ): { path: string; query: string } | null {

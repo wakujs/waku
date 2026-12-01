@@ -68,6 +68,31 @@ describe('parseRouterRequest', () => {
     });
   });
 
+  it.each([
+    ['a=1#frag\nx&b', 'a=1%23frag%0Ax&b', 'a=1%23frag%0Ax&b='],
+    ['?a=1', '?a=1', '%3Fa=1'],
+  ])(
+    'normalizes the RSC query %j as the query of a document url',
+    (rscQuery, documentQuery, query) => {
+      const parsed = parseRouterRequest(req(rscUrl('/x', rscQuery)));
+      expect(parsed).toMatchObject({ query });
+      expect(parsed).toEqual(
+        parseRouterRequest(req('http://localhost/x?' + documentQuery)),
+      );
+    },
+  );
+
+  it('keeps a query the client router has serialized', () => {
+    const query = new URLSearchParams([
+      ['a', '#'],
+      ['a', 'two words'],
+      ['b', '%23'],
+    ]).toString();
+    expect(parseRouterRequest(req(rscUrl('/x', query)))).toMatchObject({
+      query,
+    });
+  });
+
   it('narrows to the route members without a named type', () => {
     const parsed = parseRouterRequest(req('http://localhost/x?a=1'));
     if (parsed?.type !== 'route') {

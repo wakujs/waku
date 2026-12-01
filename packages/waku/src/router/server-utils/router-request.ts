@@ -9,6 +9,7 @@ import {
 import {
   decodeSliceId,
   encodeRoutePath,
+  normalizeQuery,
   parseActionLocation,
   parseRoutePath,
 } from '../isomorphic-utils/router-protocol.js';
@@ -56,7 +57,9 @@ export function parseRouterRequest(req: Request): RouterRequest | null {
     return { type: 'call', path: origin?.path, query: origin?.query };
   }
   const { rscPath, rscParams } = input;
-  const query = rscParams ? (rscParams.get(RSC_QUERY_PARAM) ?? '') : undefined;
+  const query = rscParams
+    ? normalizeQuery(rscParams.get(RSC_QUERY_PARAM) ?? '')
+    : undefined;
   const sliceId = decodeSliceId(rscPath);
   if (sliceId !== null) {
     return { type: 'slice', id: sliceId };
