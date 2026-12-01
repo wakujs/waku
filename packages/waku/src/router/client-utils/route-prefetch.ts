@@ -6,9 +6,12 @@ import type {
 import type { RouteProps } from '../isomorphic-utils/route-path.js';
 
 export function preloadRouteModules(path: string) {
-  globalThis.__WAKU_ROUTER_PREFETCH__?.(path, (id) => {
-    preloadModule(id, { as: 'script' });
-  });
+  const prefetch = globalThis.__WAKU_ROUTER_PREFETCH__;
+  if (typeof prefetch === 'function') {
+    prefetch(path, (id) => {
+      preloadModule(id, { as: 'script' });
+    });
+  }
 }
 
 export function prefetchRouteUnlessReusable(
