@@ -872,7 +872,10 @@ describe('react debug channel', () => {
     ]);
   });
 
-  test('plugin ignores a debug id over the length limit', async () => {
+  test.each([
+    ['an empty', ''],
+    ['an oversized', 'x'.repeat(MAX_DEBUG_ID_LENGTH_FOR_TEST + 1)],
+  ])('plugin ignores %s debug id', async (_, invalidId) => {
     const { hotListeners, sent, middleware } = await setupPlugin();
     const request = (debugId: string) =>
       middleware(
@@ -881,15 +884,16 @@ describe('react debug channel', () => {
         () => {},
       );
     const longestId = 'x'.repeat(MAX_DEBUG_ID_LENGTH_FOR_TEST);
-    const oversizedId = longestId + 'x';
 
     const req: Req = {
-      headers: { [DEBUG_ID_HEADER.toLowerCase()]: oversizedId },
-      rawHeaders: [DEBUG_ID_HEADER, oversizedId],
+      headers: { [DEBUG_ID_HEADER.toLowerCase()]: invalidId },
+      rawHeaders: [DEBUG_ID_HEADER, invalidId],
     };
     middleware(req, {}, () => {});
     const replacedId = req.headers[DEBUG_ID_HEADER.toLowerCase()] as string;
-    expect(replacedId.length).toBeLessThanOrEqual(MAX_DEBUG_ID_LENGTH_FOR_TEST);
+    expect(replacedId).toMatch(
+      new RegExp(`^.{1,${MAX_DEBUG_ID_LENGTH_FOR_TEST}}$`),
+    );
     expect(req.rawHeaders).toEqual([DEBUG_ID_HEADER, replacedId]);
     expect(
       Array.from(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.keys()),
@@ -899,7 +903,7 @@ describe('react debug channel', () => {
     for (let index = 1; index < MAX_REMEMBERED_IDS_FOR_TEST; index++) {
       hotListeners.get(DEBUG_CMD_EVENT)?.({ i: `early-${index}` });
     }
-    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: oversizedId });
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: invalidId });
     request(longestId);
     const writer = openDebugChannel(longestId).writable.getWriter();
     await writer.write(enc.encode('reply'));
