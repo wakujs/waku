@@ -181,9 +181,10 @@ const fetchRscElements = (
     { type, fetch: transport, signal },
   ) => {
     const initial = options.initial;
-    const debug = import.meta.hot
-      ? setupDebugChannel(transport, !!initial, initial?.debugId)
-      : undefined;
+    const debug =
+      import.meta.hot && type !== 'call'
+        ? setupDebugChannel(transport, !!initial, initial?.debugId)
+        : undefined;
     const fetchFn = debug?.fetchFn || transport;
     const temporaryReferences = createTemporaryReferenceSet();
     const responsePromise = initial

@@ -88,6 +88,29 @@ it('the client consumes the payload emitted by server bootstrap once', async () 
   expect(await (await entry!.response).text()).toBe('firstsecond');
 });
 
+it('the server bootstrap replaces a __FLIGHT_DATA that is not its array', async () => {
+  vi.stubEnv('DEV', false);
+  vi.stubGlobal('__WAKU_INITIAL_RSC__', undefined);
+  const namedElement = {};
+  const window: { __FLIGHT_DATA: unknown } = { __FLIGHT_DATA: namedElement };
+  let closeStream = () => {};
+  new Function(
+    'window',
+    'document',
+    getBootstrapPreamble({ hydrate: false, initialRsc: true }),
+  )(window, {
+    readyState: 'loading',
+    addEventListener: (_type: string, listener: () => void) => {
+      closeStream = listener;
+    },
+  });
+
+  (window.__FLIGHT_DATA as string[]).push('chunk');
+  closeStream();
+
+  expect(await (await consumeInitialRscEntry()!.response).text()).toBe('chunk');
+});
+
 describe('createBootstrapScriptContent', () => {
   it('dispatches vite:preloadError on failure when a build id is set', () => {
     vi.stubEnv('WAKU_BUILD_ID', 'test-build');

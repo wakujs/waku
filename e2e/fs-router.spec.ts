@@ -842,6 +842,31 @@ test.describe('fs-router', () => {
     );
   });
 
+  test('hydrates a page with an element named like the payload global', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.goto(`http://localhost:${port}/named-element`);
+    await waitForHydration(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('navigates from a page without SSR that has an element named like the prefetch global', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.goto(`http://localhost:${port}/named-element-no-ssr`);
+    await expect(
+      page.getByRole('heading', { name: 'Named element without SSR' }),
+    ).toBeVisible();
+    await page.locator("a[href='/foo']").click();
+    await expect(page).toHaveURL(`http://localhost:${port}/foo`);
+    await expect(page.getByRole('heading', { name: 'Foo' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('no ssr from getConfig', async ({ page, request }) => {
     const response = await request.get(`http://localhost:${port}/no-ssr`);
     expect(await response.text()).not.toContain('No SSR from getConfig');
