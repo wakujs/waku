@@ -39,7 +39,7 @@ import {
   Children_UNSTABLE as Children,
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
-  unstable_shouldReloadForBuildIdMismatch as shouldReloadForBuildIdMismatch,
+  unstable_isBuildIdMismatch as isBuildIdMismatch,
   useFetchRsc_UNSTABLE,
   useMergeElements_UNSTABLE,
 } from '../src/minimal/client.js';
@@ -883,7 +883,7 @@ describe('minimal/client build id mismatch', () => {
 
     const error = await fetchRsc('R/z.txt').catch((e: unknown) => e);
 
-    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+    expect(isBuildIdMismatch(error)).toBe(true);
   });
 
   test("a Root's initial fetch reloads on a stale build id", async () => {
@@ -968,20 +968,20 @@ describe('minimal/client build id mismatch', () => {
     const error = createBuildIdMismatchForTest();
 
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
-    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+    expect(isBuildIdMismatch(error)).toBe(true);
     vi.stubEnv('WAKU_BUILD_ID', 'build-2');
-    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+    expect(isBuildIdMismatch(error)).toBe(true);
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
-    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
+    expect(isBuildIdMismatch(error)).toBe(false);
   });
 
   test('a decision that is not limited to once counts as the reload of its build', async () => {
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
     const error = createBuildIdMismatchForTest();
 
-    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
-    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
-    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
+    expect(isBuildIdMismatch(error, true)).toBe(true);
+    expect(isBuildIdMismatch(error, true)).toBe(true);
+    expect(isBuildIdMismatch(error)).toBe(false);
   });
 
   test('a stale build id reloads every time without sessionStorage', async () => {

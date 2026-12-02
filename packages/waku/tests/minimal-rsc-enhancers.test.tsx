@@ -7,7 +7,7 @@ import { ETAGS_HEADER, ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
 import { DEBUG_ID_HEADER } from '../src/lib/utils-isomorphic/react-debug-channel.js';
 import {
   callServerRsc,
-  shouldReloadForBuildIdMismatch,
+  isBuildIdMismatch,
 } from '../src/minimal/client-runtime.js';
 import { adoptElements } from '../src/minimal/client-utils/element-etags.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
@@ -385,7 +385,7 @@ test('filtering action elements preserves the return value and Minimal build che
   vi.stubEnv('WAKU_BUILD_ID', 'current');
   request.mockImplementation(async () => Response.json({ _buildId: 'old' }));
   const error = await root.fetch('next').catch((e: unknown) => e);
-  expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+  expect(isBuildIdMismatch(error)).toBe(true);
 });
 
 test('action enhancers can return only client-owned symbol keys', async () => {

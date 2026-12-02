@@ -147,7 +147,7 @@ const buildIdMismatch = Symbol('waku.build-id-mismatch');
  * With `ignorePreviousReload`, it returns `true` for every such rejection. Use
  * it for a reload that a user action starts, such as a navigation.
  */
-export function shouldReloadForBuildIdMismatch(
+export function isBuildIdMismatch(
   error: unknown,
   ignorePreviousReload?: boolean,
 ): boolean {
@@ -180,7 +180,7 @@ const checkBuildId = (data: Elements): Elements => {
 };
 
 const reloadOnBuildIdMismatch = (error: unknown): Promise<never> => {
-  if (shouldReloadForBuildIdMismatch(error)) {
+  if (isBuildIdMismatch(error)) {
     window.location.reload();
     return new Promise(() => {});
   }

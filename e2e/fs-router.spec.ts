@@ -123,6 +123,9 @@ test.describe('fs-router', () => {
     await expect
       .poll(() => navigationsAtSliceFailure.includes(2), { timeout: 10_000 })
       .toBe(true);
+    // eslint-disable-next-line playwright/no-wait-for-timeout
+    await page.waitForTimeout(2000);
+    expect(navigations).toBe(2);
   });
 
   test('recovers when the entry chunk itself fails to load', async ({
