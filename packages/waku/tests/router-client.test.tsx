@@ -4184,53 +4184,36 @@ describe('Router integration', () => {
     }
   });
 
-  test('a build mismatch fails a navigation after reloading once', async () => {
-    const capture = { router: null as RouterApi | null };
-    const Probe = makeProbe(capture);
+  test('a build mismatch reloads the target of every navigation', async () => {
     installRefetch(
       vi.fn<RefetchInner>(async () => {
         throw createBuildIdMismatchForTest();
       }),
     );
-    testHoisted.elements = {
-      root: (
-        <>
-          <Probe />
-          <ErrorBoundary>
-            <Children />
-          </ErrorBoundary>
-        </>
-      ),
-      [unstable_getRouteSlotId('/start')]: <p>start</p>,
-      [ROUTE_ID]: ['/start', ''],
-      [IS_STATIC_ID]: false,
-    };
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const capture = { router: null as RouterApi | null };
+    const Probe = makeProbe(capture);
+    const view = await renderRouter(
+      { initialRoute: { path: '/start', query: '', hash: '' } },
+      {
+        [unstable_getRouteSlotId('/start')]: <Probe />,
+        [ROUTE_ID]: ['/start', ''],
+        [IS_STATIC_ID]: false,
+      },
+    );
     const reloadSpy = vi
       .spyOn(window.location, 'reload')
       .mockImplementation(() => {});
-    const view = await renderApp(
-      <ErrorBoundary>
-        <Router initialRoute={{ path: '/start', query: '', hash: '' }} />
-      </ErrorBoundary>,
-    );
     try {
       await act(async () => {
         await capture.router!.push('/next');
       });
       await act(async () => {
-        await expect(capture.router!.push('/other')).rejects.toThrow(
-          'RSC response is from a different build',
-        );
-        await flush();
+        await capture.router!.push('/other');
       });
 
-      expect(reloadSpy).toHaveBeenCalledOnce();
+      expect(reloadSpy).toHaveBeenCalledTimes(2);
       expect(window.location.pathname).toBe('/other');
     } finally {
-      consoleErrorSpy.mockRestore();
       reloadSpy.mockRestore();
       view.unmount();
     }

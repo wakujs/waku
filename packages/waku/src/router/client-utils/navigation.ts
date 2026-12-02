@@ -381,7 +381,7 @@ export function useNavigation(
         }
         if (outcome.type === 'failed') {
           const { error } = outcome;
-          if (shouldReloadForBuildIdMismatch(error)) {
+          if (shouldReloadForBuildIdMismatch(error, { once: false })) {
             reloadWithUrl(outcome.url);
             return {};
           }

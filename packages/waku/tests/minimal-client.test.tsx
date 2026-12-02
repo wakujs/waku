@@ -964,6 +964,15 @@ describe('minimal/client build id mismatch', () => {
     }
   });
 
+  test('a decision that is not limited to once counts as the reload of its build', async () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    const error = createBuildIdMismatchForTest();
+
+    expect(shouldReloadForBuildIdMismatch(error, { once: false })).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error, { once: false })).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
+  });
+
   test('a stale build id reloads every time without sessionStorage', async () => {
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
     mocks.createFromFetch.mockResolvedValue({

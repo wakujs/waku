@@ -143,8 +143,14 @@ const buildIdMismatch = Symbol('waku.build-id-mismatch');
  * the reload and returns `true` at most once per build in a tab, so a response
  * that stays mismatched cannot reload the page forever. Where `sessionStorage`
  * is unavailable, it returns `true` every time.
+ *
+ * Pass `once: false` for a reload that a user action starts, such as a
+ * navigation: it returns `true` for every such rejection.
  */
-export function shouldReloadForBuildIdMismatch(error: unknown): boolean {
+export function shouldReloadForBuildIdMismatch(
+  error: unknown,
+  options?: { once?: boolean },
+): boolean {
   if (!(error instanceof Error && error.cause === buildIdMismatch)) {
     return false;
   }
@@ -153,7 +159,7 @@ export function shouldReloadForBuildIdMismatch(error: unknown): boolean {
   try {
     const reloaded = sessionStorage.getItem(key) === buildId;
     sessionStorage.setItem(key, buildId);
-    return !reloaded;
+    return !reloaded || options?.once === false;
   } catch {
     return true;
   }
