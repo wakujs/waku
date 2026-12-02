@@ -968,8 +968,8 @@ describe('minimal/client build id mismatch', () => {
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
     const error = createBuildIdMismatchForTest();
 
-    expect(shouldReloadForBuildIdMismatch(error, { once: false })).toBe(true);
-    expect(shouldReloadForBuildIdMismatch(error, { once: false })).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
     expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
   });
 
