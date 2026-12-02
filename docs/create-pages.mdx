@@ -288,7 +288,7 @@ const pages = createPages(async ({ createPage, createLayout }) => [
 export default adapter(pages);
 ```
 
-Group segments are stripped from the public URL, `PathsForPages`, and `PageProps` (so `/(marketing)/about` resolves to `/about`, and a page at `/(marketing)` resolves to `/`). Because group segments do not appear in the URL, two routes that resolve to the same public path (such as `/(a)/about` and `/(b)/about`, or `/about` and `/(marketing)/about`) are treated as duplicates and throw an error.
+Group segments are stripped from the public URL, `PathsForPages`, and `PageProps` (so `/(marketing)/about` resolves to `/about`, and a page at `/(marketing)` resolves to `/`). Write group segments as literal segments in `path`; type inference does not strip a group inside a widened `string` segment (such as `` `/docs/${string}` ``). Because group segments do not appear in the URL, two routes that resolve to the same public path (such as `/(a)/about` and `/(b)/about`, or `/about` and `/(marketing)/about`) are treated as duplicates and throw an error.
 
 ### Advanced page options
 

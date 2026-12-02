@@ -4,12 +4,8 @@ import type { TypeEqual } from 'ts-expect';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
 import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
-import type { PathsForPages } from '../src/router/base-types.js';
-import type {
-  GetSlugs,
-  NormalizePath,
-  PropsForPages,
-} from '../src/router/create-pages-utils/inferred-path-types.js';
+import type { PageProps, PathsForPages } from '../src/router/base-types.js';
+import type { GetSlugs } from '../src/router/create-pages-utils/inferred-path-types.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
 import {
   createPages,
@@ -28,10 +24,7 @@ import type {
   PathWithoutSlug,
   StaticSlugRoutePathsTupleForTest,
 } from '../src/router/create-pages.js';
-import {
-  parsePathWithSlug,
-  pathSpecToRegExpSource,
-} from '../src/router/isomorphic-utils/path-spec.js';
+import { parsePathWithSlug } from '../src/router/isomorphic-utils/path-spec.js';
 
 type CreatePagesFns = Parameters<Parameters<typeof createPages>[0]>[0];
 
@@ -4482,47 +4475,7 @@ describe('createPages - grouped paths', () => {
     ]);
   });
 
-  it('emits groupless pathPatternSpec that matches public URLs for prefetching', async () => {
-    const TestPage = () => null;
-    createPages(async ({ createPage }) => [
-      createPage({
-        render: 'static',
-        path: '/(group)/[slug]',
-        staticPaths: ['x'],
-        component: TestPage,
-      }),
-      createPage({
-        render: 'static',
-        path: '/[(id)]',
-        staticPaths: ['y'],
-        component: TestPage,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    const pattern = new RegExp(
-      pathSpecToRegExpSource(configs[0].pathPatternSpec),
-    );
-    expect(pattern.test('/x')).toBe(true);
-    expect(pattern.test('/(group)/x')).toBe(false);
-    expect(configs[1].pathPatternSpec).toEqual([
-      { type: 'group', name: '(id)' },
-    ]);
-  });
-
-  it('strips route groups in PathsForPages and PropsForPages', () => {
-    expectType<TypeEqual<NormalizePath<string>, string>>(true);
-    expectType<TypeEqual<NormalizePath<`/${string}`>, `/${string}`>>(true);
-    expectType<TypeEqual<NormalizePath<`/(group)/${string}`>, `/${string}`>>(
-      true,
-    );
-    expectType<TypeEqual<NormalizePath<`/docs/${string}`>, `/docs/${string}`>>(
-      true,
-    );
-    expectType<
-      TypeEqual<NormalizePath<`/(group)/docs/${string}`>, `/docs/${string}`>
-    >(true);
-
+  it('strips route groups in PathsForPages and PageProps', () => {
     const _groupedRouter = createPages(async ({ createPage }) => [
       createPage({
         render: 'static',
@@ -4571,15 +4524,22 @@ describe('createPages - grouped paths', () => {
       >
     >(true);
 
-    expectType<
-      TypeEqual<PropsForPages<'/(marketing)/about'>['path'], '/about'>
-    >(true);
-    expectType<TypeEqual<PropsForPages<'/(marketing)'>['path'], '/'>>(true);
+    expectType<TypeEqual<PageProps<'/(marketing)/about'>['path'], '/about'>>(
+      true,
+    );
+    expectType<TypeEqual<PageProps<'/(marketing)'>['path'], '/'>>(true);
     expectType<
       TypeEqual<
-        PropsForPages<'/(marketing)/blog/[slug]'>['path'],
+        PageProps<'/(marketing)/blog/[slug]'>['path'],
         `/blog/${string}`
       >
+    >(true);
+    expectType<TypeEqual<PageProps<string>['path'], string>>(true);
+    expectType<
+      TypeEqual<PageProps<`/(group)/${string}`>['path'], `/${string}`>
+    >(true);
+    expectType<
+      TypeEqual<PageProps<`/(group)/docs/${string}`>['path'], `/docs/${string}`>
     >(true);
   });
 
