@@ -22,7 +22,10 @@ import {
   vi,
 } from 'vitest';
 import { ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
-import { callServerRsc } from '../src/minimal/client-runtime.js';
+import {
+  callServerRsc,
+  createBuildIdMismatchForTest,
+} from '../src/minimal/client-runtime.js';
 import {
   clearInitialRscEntries,
   getInitialRscEntry,
@@ -36,7 +39,7 @@ import {
   Children_UNSTABLE as Children,
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
-  unstable_isBuildIdMismatch as isBuildIdMismatch,
+  unstable_shouldReloadForBuildIdMismatch as shouldReloadForBuildIdMismatch,
   useFetchRsc_UNSTABLE,
   useMergeElements_UNSTABLE,
 } from '../src/minimal/client.js';
@@ -880,7 +883,7 @@ describe('minimal/client build id mismatch', () => {
 
     const error = await fetchRsc('R/z.txt').catch((e: unknown) => e);
 
-    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
   });
 
   test("a Root's initial fetch reloads on a stale build id", async () => {
@@ -949,7 +952,7 @@ describe('minimal/client build id mismatch', () => {
       );
 
       expect(reload).toHaveBeenCalledOnce();
-      expect(isBuildIdMismatch(error)).toBe(true);
+      expect(error).toEqual(createBuildIdMismatchForTest());
 
       vi.stubEnv('WAKU_BUILD_ID', 'build-2');
       void callServerRsc('file#action', []);

@@ -138,11 +138,25 @@ const decodeRsc = (
 const buildIdMismatch = Symbol('waku.build-id-mismatch');
 
 /**
- * Recognizes the rejection of an RSC fetch whose response comes from a
- * different build, such as a newer deploy. Reload the page to recover.
+ * Tells whether to reload the page for the rejection of an RSC fetch whose
+ * response comes from a different build, such as a newer deploy. It records
+ * the reload and returns `true` at most once per build in a tab, so a response
+ * that stays mismatched cannot reload the page forever. Where `sessionStorage`
+ * is unavailable, it returns `true` every time.
  */
-export function isBuildIdMismatch(error: unknown): boolean {
-  return error instanceof Error && error.cause === buildIdMismatch;
+export function shouldReloadForBuildIdMismatch(error: unknown): boolean {
+  if (!(error instanceof Error && error.cause === buildIdMismatch)) {
+    return false;
+  }
+  const key = 'waku:build-id-mismatch-reload';
+  const buildId = import.meta.env?.WAKU_BUILD_ID ?? '';
+  try {
+    const reloaded = sessionStorage.getItem(key) === buildId;
+    sessionStorage.setItem(key, buildId);
+    return !reloaded;
+  } catch {
+    return true;
+  }
 }
 
 const createBuildIdMismatch = () =>
@@ -159,20 +173,8 @@ const checkBuildId = (data: Elements): Elements => {
   return data;
 };
 
-export function claimReloadForBuild(): boolean {
-  const key = 'waku:build-id-mismatch-reload';
-  const buildId = import.meta.env?.WAKU_BUILD_ID ?? '';
-  try {
-    const claimed = sessionStorage.getItem(key) === buildId;
-    sessionStorage.setItem(key, buildId);
-    return !claimed;
-  } catch {
-    return true;
-  }
-}
-
 const reloadOnBuildIdMismatch = (error: unknown): Promise<never> => {
-  if (isBuildIdMismatch(error) && claimReloadForBuild()) {
+  if (shouldReloadForBuildIdMismatch(error)) {
     window.location.reload();
     return new Promise(() => {});
   }

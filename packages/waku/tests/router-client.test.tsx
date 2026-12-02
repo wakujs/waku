@@ -4184,6 +4184,58 @@ describe('Router integration', () => {
     }
   });
 
+  test('a build mismatch fails a navigation after reloading once', async () => {
+    const capture = { router: null as RouterApi | null };
+    const Probe = makeProbe(capture);
+    installRefetch(
+      vi.fn<RefetchInner>(async () => {
+        throw createBuildIdMismatchForTest();
+      }),
+    );
+    testHoisted.elements = {
+      root: (
+        <>
+          <Probe />
+          <ErrorBoundary>
+            <Children />
+          </ErrorBoundary>
+        </>
+      ),
+      [unstable_getRouteSlotId('/start')]: <p>start</p>,
+      [ROUTE_ID]: ['/start', ''],
+      [IS_STATIC_ID]: false,
+    };
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const reloadSpy = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => {});
+    const view = await renderApp(
+      <ErrorBoundary>
+        <Router initialRoute={{ path: '/start', query: '', hash: '' }} />
+      </ErrorBoundary>,
+    );
+    try {
+      await act(async () => {
+        await capture.router!.push('/next');
+      });
+      await act(async () => {
+        await expect(capture.router!.push('/other')).rejects.toThrow(
+          'RSC response is from a different build',
+        );
+        await flush();
+      });
+
+      expect(reloadSpy).toHaveBeenCalledOnce();
+      expect(window.location.pathname).toBe('/other');
+    } finally {
+      consoleErrorSpy.mockRestore();
+      reloadSpy.mockRestore();
+      view.unmount();
+    }
+  });
+
   test('a hover prefetch without a router is a no-op', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);

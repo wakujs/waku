@@ -13,7 +13,6 @@ export {
   combineElements as unstable_combineElements,
   formatRscUrl as unstable_formatRscUrl,
   hasRenderCancellationDigest as unstable_hasRenderCancellationDigest,
-  isBuildIdMismatch as unstable_isBuildIdMismatch,
   isImmutableElement as unstable_isImmutableElement,
-  claimReloadForBuild as INTERNAL_claimReloadForBuild,
+  shouldReloadForBuildIdMismatch as unstable_shouldReloadForBuildIdMismatch,
 } from './client-runtime.js';

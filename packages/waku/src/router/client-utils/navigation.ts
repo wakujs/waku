@@ -9,7 +9,7 @@ import {
 } from 'react';
 import {
   unstable_combineElements as combineElements,
-  unstable_isBuildIdMismatch as isBuildIdMismatch,
+  unstable_shouldReloadForBuildIdMismatch as shouldReloadForBuildIdMismatch,
   useMergeElements_UNSTABLE as useMergeElements,
   useRegisterRscReloadListener_UNSTABLE as useRegisterRscReloadListener,
 } from 'waku/minimal/client';
@@ -381,7 +381,7 @@ export function useNavigation(
         }
         if (outcome.type === 'failed') {
           const { error } = outcome;
-          if (isBuildIdMismatch(error)) {
+          if (shouldReloadForBuildIdMismatch(error)) {
             reloadWithUrl(outcome.url);
             return {};
           }
