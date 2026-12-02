@@ -964,6 +964,17 @@ describe('minimal/client build id mismatch', () => {
     }
   });
 
+  test('a build that has reloaded stays reloaded after another build reloads', () => {
+    const error = createBuildIdMismatchForTest();
+
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+    vi.stubEnv('WAKU_BUILD_ID', 'build-2');
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
+  });
+
   test('a decision that is not limited to once counts as the reload of its build', async () => {
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
     const error = createBuildIdMismatchForTest();

@@ -154,11 +154,11 @@ export function shouldReloadForBuildIdMismatch(
   if (!(error instanceof Error && error.cause === buildIdMismatch)) {
     return false;
   }
-  const key = 'waku:build-id-mismatch-reload';
-  const buildId = import.meta.env?.WAKU_BUILD_ID ?? '';
+  const key =
+    'waku:build-id-mismatch-reload:' + (import.meta.env?.WAKU_BUILD_ID ?? '');
   try {
-    const reloaded = sessionStorage.getItem(key) === buildId;
-    sessionStorage.setItem(key, buildId);
+    const reloaded = sessionStorage.getItem(key) !== null;
+    sessionStorage.setItem(key, '');
     return ignorePreviousReload || !reloaded;
   } catch {
     return true;
