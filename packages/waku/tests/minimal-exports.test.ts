@@ -26,6 +26,7 @@ const require = createRequire(import.meta.url);
 
 const clientExports = [
   'Children_UNSTABLE',
+  'INTERNAL_claimReloadForBuild',
   'Root_UNSTABLE',
   'Slot_UNSTABLE',
   'unstable_combineElements',
@@ -87,7 +88,10 @@ describe('Minimal entry points', () => {
   test('public primitives share the framework implementation', () => {
     for (const name of clientExports) {
       expect(Reflect.get(client, name), name).toBe(
-        Reflect.get(clientRuntime, name.replace(/^unstable_|_UNSTABLE$/, '')),
+        Reflect.get(
+          clientRuntime,
+          name.replace(/^unstable_|^INTERNAL_|_UNSTABLE$/, ''),
+        ),
       );
     }
     expect(server.unstable_buildElements).toBe(buildElements);

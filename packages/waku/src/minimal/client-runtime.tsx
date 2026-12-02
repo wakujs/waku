@@ -159,7 +159,7 @@ const checkBuildId = (data: Elements): Elements => {
   return data;
 };
 
-const claimReloadForBuild = (): boolean => {
+export function claimReloadForBuild(): boolean {
   const key = 'waku:build-id-mismatch-reload';
   const buildId = import.meta.env?.WAKU_BUILD_ID ?? '';
   try {
@@ -169,7 +169,7 @@ const claimReloadForBuild = (): boolean => {
   } catch {
     return true;
   }
-};
+}
 
 const reloadOnBuildIdMismatch = (error: unknown): Promise<never> => {
   if (isBuildIdMismatch(error) && claimReloadForBuild()) {
