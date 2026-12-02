@@ -144,12 +144,12 @@ const buildIdMismatch = Symbol('waku.build-id-mismatch');
  * that stays mismatched cannot reload the page forever. Where `sessionStorage`
  * is unavailable, it returns `true` every time.
  *
- * With `ignoreLimit`, it returns `true` for every such rejection. Use it for a
- * reload that a user action starts, such as a navigation.
+ * With `ignorePreviousReload`, it returns `true` for every such rejection. Use
+ * it for a reload that a user action starts, such as a navigation.
  */
 export function shouldReloadForBuildIdMismatch(
   error: unknown,
-  ignoreLimit?: boolean,
+  ignorePreviousReload?: boolean,
 ): boolean {
   if (!(error instanceof Error && error.cause === buildIdMismatch)) {
     return false;
@@ -159,7 +159,7 @@ export function shouldReloadForBuildIdMismatch(
   try {
     const reloaded = sessionStorage.getItem(key) === buildId;
     sessionStorage.setItem(key, buildId);
-    return ignoreLimit || !reloaded;
+    return ignorePreviousReload || !reloaded;
   } catch {
     return true;
   }
