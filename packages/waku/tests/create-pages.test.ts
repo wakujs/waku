@@ -4,7 +4,7 @@ import type { TypeEqual } from 'ts-expect';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
 import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
-import type { PathsForPages } from '../src/router/base-types.js';
+import type { PageProps, PathsForPages } from '../src/router/base-types.js';
 import type { GetSlugs } from '../src/router/create-pages-utils/inferred-path-types.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
 import {
@@ -4335,10 +4335,7 @@ describe('createPages - grouped paths', () => {
         routeElement: { isStatic: true, renderer: expect.any(Function) },
         noSsr: false,
         pathSpec: [{ type: 'literal', name: 'x' }],
-        pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
-          { type: 'group', name: 'slug' },
-        ],
+        pathPatternSpec: [{ type: 'group', name: 'slug' }],
         isStatic: true,
         slices: [],
       },
@@ -4351,10 +4348,7 @@ describe('createPages - grouped paths', () => {
         routeElement: { isStatic: true, renderer: expect.any(Function) },
         pathSpec: [{ type: 'literal', name: 'y' }],
         noSsr: false,
-        pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
-          { type: 'group', name: 'slug' },
-        ],
+        pathPatternSpec: [{ type: 'group', name: 'slug' }],
         isStatic: true,
         slices: [],
       },
@@ -4464,7 +4458,6 @@ describe('createPages - grouped paths', () => {
           { type: 'literal', name: 'about' },
         ],
         pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
           { type: 'group', name: 'lang' },
           { type: 'literal', name: 'about' },
         ],
@@ -4488,7 +4481,6 @@ describe('createPages - grouped paths', () => {
           { type: 'literal', name: 'about' },
         ],
         pathPatternSpec: [
-          { type: 'literal', name: '(group)' },
           { type: 'group', name: 'lang' },
           { type: 'literal', name: 'about' },
         ],
@@ -4496,6 +4488,74 @@ describe('createPages - grouped paths', () => {
         slices: [],
       },
     ]);
+  });
+
+  it('strips route groups in PathsForPages and PageProps', () => {
+    const _groupedRouter = createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/(marketing)',
+        component: Fake,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(marketing)/about',
+        component: Fake,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(a)/foo/(b)/bar',
+        component: Fake,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(marketing)/blog/[slug]',
+        staticPaths: ['hello', 'world'] as const,
+        component: Fake,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/(app)/dashboard/[id]',
+        component: Fake,
+      }),
+      createPage({
+        render: 'static',
+        path: '/(legacy)/exact/[slug]',
+        exactPath: true,
+        component: Fake,
+      }),
+    ]);
+
+    expectType<
+      TypeEqual<
+        PathsForPages<typeof _groupedRouter>,
+        | '/'
+        | '/about'
+        | '/foo/bar'
+        | '/blog/hello'
+        | '/blog/world'
+        | `/dashboard/${string}`
+        | '/exact/[slug]'
+      >
+    >(true);
+
+    expectType<TypeEqual<PageProps<'/(marketing)/about'>['path'], '/about'>>(
+      true,
+    );
+    expectType<TypeEqual<PageProps<'/(marketing)'>['path'], '/'>>(true);
+    expectType<
+      TypeEqual<
+        PageProps<'/(marketing)/blog/[slug]'>['path'],
+        `/blog/${string}`
+      >
+    >(true);
+    expectType<TypeEqual<PageProps<string>['path'], string>>(true);
+    expectType<
+      TypeEqual<PageProps<`/(group)/${string}`>['path'], `/${string}`>
+    >(true);
+    expectType<
+      TypeEqual<PageProps<`/(group)/docs/${string}`>['path'], `/docs/${string}`>
+    >(true);
   });
 
   it('layout renderer passes parent slug props without child slug for dynamic routes', async () => {

@@ -1,5 +1,8 @@
 import type { CreatePagesConfig, RouteConfig } from '../base-types.js';
-import type { PagePath } from '../create-pages-utils/inferred-path-types.js';
+import type {
+  NormalizePath,
+  PagePath,
+} from '../create-pages-utils/inferred-path-types.js';
 import {
   getPathMapping,
   parseExactPath,
@@ -36,22 +39,6 @@ type RouteHref = RouteConfig extends {
 export type RouteHrefForTest = RouteHref;
 
 declare const constructedHref: unique symbol;
-
-export type NormalizePath<
-  Path extends string,
-  Prefix extends string = '',
-> = string extends Path
-  ? string
-  : Path extends `${infer Segment}/${infer Rest}`
-    ? NormalizePath<
-        Rest,
-        Segment extends '' | `(${string}` ? Prefix : `${Prefix}/${Segment}`
-      >
-    : Path extends '' | `(${string}`
-      ? Prefix extends ''
-        ? '/'
-        : Prefix
-      : `${Prefix}/${Path}`;
 
 export type ConstructedHref<Path extends string> = string & {
   readonly [constructedHref]: NormalizePath<Path>;

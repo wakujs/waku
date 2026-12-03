@@ -1,8 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import type {
-  NormalizePath,
-  PathPattern,
-} from '../isomorphic-utils/build-route-href.js';
+import type { NormalizePath } from '../create-pages-utils/inferred-path-types.js';
+import type { PathPattern } from '../isomorphic-utils/build-route-href.js';
 import { matchRouteParams } from '../isomorphic-utils/match-route-params.js';
 import type { SearchCodec } from '../isomorphic-utils/search-codec.js';
 import { useRouterHost } from './host.js';
