@@ -717,6 +717,21 @@ describe('type tests', () => {
         TypeEqual<PathsForPages<typeof _flagRouter>, `/blog/${string}`>
       >(true);
     });
+
+    it('static catch-all with empty tuple resolves to root', () => {
+      const mockedCreatePages: typeof createPages = vi.fn();
+      const _rootCatchAllRouter = mockedCreatePages(async ({ createPage }) => [
+        createPage({
+          render: 'static',
+          path: '/[...slug]',
+          staticPaths: [[], ['a', 'b']] as const,
+          component: () => 'CatchAll',
+        }),
+      ]);
+      expectType<
+        TypeEqual<PathsForPages<typeof _rootCatchAllRouter>, '/' | '/a/b'>
+      >(true);
+    });
   });
 });
 

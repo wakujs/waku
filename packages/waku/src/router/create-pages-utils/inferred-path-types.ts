@@ -81,16 +81,18 @@ type ReplaceHelper<
         : ReplaceHelper<Rest, StaticSlugs, SlugCountArr, [...Result, PathPart]>
   : Result;
 
-/**
- * Entry point to ReplaceHelper that Splits the path to start and Joins the final result.
- * This also loops over each possible StaticPathSet for when staticPaths is a string[][].
- * The looping is done by `StaticPathSet extends unknown`.
- */
 type ReplaceTupleStaticPaths<
   Path extends string,
   StaticPathSet extends readonly string[],
 > = StaticPathSet extends unknown
-  ? Join<ReplaceHelper<Split<Path, '/'>, StaticPathSet>, '/'>
+  ? Join<
+      ReplaceHelper<Split<Path, '/'>, StaticPathSet>,
+      '/'
+    > extends infer Joined
+    ? Joined extends ''
+      ? '/'
+      : Joined
+    : never
   : never;
 
 /** staticPaths could be a string or a string[][]. This type acts as an if else to handle each type of staticPaths. */
