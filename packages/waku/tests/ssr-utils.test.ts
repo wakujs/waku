@@ -10,6 +10,7 @@ import {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('createHtmlFallback', () => {
@@ -229,6 +230,15 @@ describe('version skew recovery code', () => {
     expect(win.location.reload).not.toHaveBeenCalled();
     expect(e.preventDefault).not.toHaveBeenCalled();
     expect(backing.has('waku:preload-error-build-id')).toBe(false);
+  });
+
+  it('recovers again on a page that stayed after beforeunload', () => {
+    vi.useFakeTimers();
+    const { win, preloadError, fire } = runRecoveryCode();
+    fire('beforeunload');
+    vi.advanceTimersByTime(60_000);
+    preloadError();
+    expect(win.location.reload).toHaveBeenCalledTimes(1);
   });
 
   it('recovers again on a page restored from the back/forward cache', () => {
