@@ -727,10 +727,33 @@ describe('type tests', () => {
           staticPaths: [[], ['a', 'b']] as const,
           component: () => 'CatchAll',
         }),
+        createPage({
+          render: 'static',
+          path: '/docs/[...slug]',
+          staticPaths: [[], ['guide']] as const,
+          component: () => 'DocsCatchAll',
+        }),
       ]);
       expectType<
-        TypeEqual<PathsForPages<typeof _rootCatchAllRouter>, '/' | '/a/b'>
+        TypeEqual<
+          PathsForPages<typeof _rootCatchAllRouter>,
+          '/' | '/a/b' | '/docs' | '/docs/guide'
+        >
       >(true);
+
+      const _groupedCatchAllRouter = mockedCreatePages(
+        async ({ createPage }) => [
+          createPage({
+            render: 'static',
+            path: '/(group)/[...slug]',
+            staticPaths: [[]] as const,
+            component: () => 'GroupedCatchAll',
+          }),
+        ],
+      );
+      expectType<TypeEqual<PathsForPages<typeof _groupedCatchAllRouter>, '/'>>(
+        true,
+      );
     });
   });
 });
