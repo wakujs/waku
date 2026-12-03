@@ -176,24 +176,61 @@ test('a disconnected binding drops an in-flight named rerender but keeps its val
   expect(second.applyRouteResponse).not.toHaveBeenCalled();
 });
 
-test('prefetched responses expire before a route response is applied', async () => {
+test('prefetched responses expire when a call starts', async () => {
   const controller = createServerFunctionRouting();
   const connection = createConnection('/origin');
   const target = { path: '/target', query: '', hash: '' };
   connection.cache.prefetchRoute(target);
+  controller.connect(connection);
+  let settle!: () => void;
+  const call = controller.enhancer(
+    () =>
+      new Promise((resolve) => {
+        settle = () => resolve({ elements: {} });
+      }),
+  )('F/action', [], { type: 'call', fetch: globalThis.fetch });
+
+  expect(connection.cache.getPrefetch(target)).toBeUndefined();
+
+  settle();
+  await call;
+});
+
+test('a response prefetched during a call expires before its route response is applied', async () => {
+  const controller = createServerFunctionRouting();
+  const connection = createConnection('/origin');
+  const target = { path: '/target', query: '', hash: '' };
   let prefetchAtApply: unknown = 'not applied';
   connection.applyRouteResponse.mockImplementation(() => {
     prefetchAtApply = connection.cache.getPrefetch(target);
   });
   controller.connect(connection);
-  await controller.enhancer(async () => ({
-    elements: {
-      [ROUTE_ID]: ['/target', ''],
-      [getRouteSlotId('/target')]: 'target',
-    },
-  }))('F/action', [], { type: 'call', fetch: globalThis.fetch });
+  await controller.enhancer(async () => {
+    connection.cache.prefetchRoute(target);
+    return {
+      elements: {
+        [ROUTE_ID]: ['/target', ''],
+        [getRouteSlotId('/target')]: 'target',
+      },
+    };
+  })('F/action', [], { type: 'call', fetch: globalThis.fetch });
 
   expect(prefetchAtApply).toBeUndefined();
+});
+
+test('a response prefetched during a failed call expires', async () => {
+  const controller = createServerFunctionRouting();
+  const connection = createConnection('/origin');
+  const target = { path: '/target', query: '', hash: '' };
+  controller.connect(connection);
+  await expect(
+    controller.enhancer(async () => {
+      connection.cache.prefetchRoute(target);
+      throw new Error('offline');
+    })('F/action', [], { type: 'call', fetch: globalThis.fetch }),
+  ).rejects.toThrow('offline');
+
+  expect(connection.cache.getPrefetch(target)).toBeUndefined();
 });
 
 test('a same-route response is applied once before its call resolves', async () => {

@@ -65,6 +65,7 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
       }
       const origin = connection.getSettledRoute();
       const { cache } = connection;
+      cache.expirePrefetches();
       const applyIntent = cache.captureRouteIntentScope(options.signal);
       let response: Awaited<ReturnType<typeof next>>;
       try {
