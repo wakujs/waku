@@ -14,6 +14,7 @@ export type PrefetchOptions = {
 export type PrefetchEntry = {
   promise: Promise<Elements>;
   expiresAt: number;
+  rscPath: string;
   resolved?: Elements;
 };
 
@@ -105,7 +106,7 @@ type PrefetchManager = {
   ) => void;
   get: (rscPath: string, query: string) => PrefetchEntry | undefined;
   getElements: (rscPath: string) => Elements | undefined;
-  expire: (keep: (resolved: Elements) => boolean) => void;
+  expire: (keep: (rscPath: string, resolved: Elements) => boolean) => void;
   clear: () => void;
 };
 
@@ -131,7 +132,7 @@ export function createPrefetchManager(): PrefetchManager {
     getElements: (rscPath) => prefetchedElementsCache.get(rscPath) ?? undefined,
     expire: (keep) => {
       for (const [key, entry] of prefetchCache) {
-        if (!(entry.resolved && keep(entry.resolved))) {
+        if (!(entry.resolved && keep(entry.rscPath, entry.resolved))) {
           prefetchCache.delete(key);
         }
       }
@@ -170,6 +171,7 @@ const startPrefetch = (
   const entry: PrefetchEntry = {
     promise,
     expiresAt: now + (options?.ttl ?? PREFETCH_TTL),
+    rscPath,
   };
   setPrefetch(prefetchCache, key, entry);
   reservePrefetchedElements(prefetchedElementsCache, rscPath);

@@ -229,6 +229,16 @@ describe('layer-1 router caches', () => {
     expect(cache.getPrefetchedElements(route('/b'))).toBeDefined();
   });
 
+  it('expiring drops a static response that answers for another route', async () => {
+    await settlePrefetch('/account', '', {
+      [ROUTE_ID]: ['/login', ''],
+      [IS_STATIC_ID]: true,
+    });
+    cache.expirePrefetches();
+
+    expect(cache.getPrefetch(route('/account'))).toBeUndefined();
+  });
+
   it('getPrefetch is undefined after ttl expiry', () => {
     vi.useFakeTimers();
     fetchRsc.mockImplementation(pending);
