@@ -88,6 +88,46 @@ test.describe('fs-router', () => {
     await expect.poll(() => page.url()).toBe(`http://localhost:${port}/foo`);
   });
 
+  test('reloads once when a lazy slice stays on another build', async ({
+    page,
+  }) => {
+    await page.goto(`http://localhost:${port}`);
+    await waitForHydration(page);
+    const html = await page.content();
+    const buildId = html.match(/\\"_buildId\\":\\"([^\\]+)\\"/)?.[1] ?? '';
+    expect(buildId.length).toBeGreaterThan(0);
+
+    let navigations = 0;
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) {
+        navigations++;
+      }
+    });
+    const navigationsAtSliceFailure: number[] = [];
+    page.on('console', (msg) => {
+      if (msg.text().includes('Failed to fetch slice')) {
+        navigationsAtSliceFailure.push(navigations);
+      }
+    });
+    await page.route('**/RSC/S/**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      await route.fulfill({
+        status: response.status(),
+        headers: response.headers(),
+        body: body.replaceAll(buildId, 'tampered'),
+      });
+    });
+
+    await page.goto(`http://localhost:${port}/page-with-slices`);
+    await expect
+      .poll(() => navigationsAtSliceFailure.includes(2), { timeout: 10_000 })
+      .toBe(true);
+    // eslint-disable-next-line playwright/no-wait-for-timeout
+    await page.waitForTimeout(2000);
+    expect(navigations).toBe(2);
+  });
+
   test('recovers when the entry chunk itself fails to load', async ({
     page,
     mode,

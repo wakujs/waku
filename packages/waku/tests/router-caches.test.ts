@@ -4,7 +4,6 @@ import { ETAGS_ID, IMMUTABLE_ETAG } from '../src/lib/utils-isomorphic/etags.js';
 import { createBuildIdMismatchForTest } from '../src/minimal/client-runtime.js';
 import { adoptElements } from '../src/minimal/client-utils/element-etags.js';
 import type { FetchRsc } from '../src/minimal/client-utils/root-store.js';
-import { unstable_isBuildIdMismatch as isBuildIdMismatch } from '../src/minimal/client.js';
 import {
   createRscParams,
   getRouterCacheForTest,
@@ -193,12 +192,13 @@ describe('layer-1 router caches', () => {
 
   it('a build-id mismatch rejects and drops only that prefetch', async () => {
     await settlePrefetch('/a', '', { a: 1 });
-    fetchRsc.mockRejectedValueOnce(createBuildIdMismatchForTest());
+    const mismatch = createBuildIdMismatchForTest();
+    fetchRsc.mockRejectedValueOnce(mismatch);
     cache.prefetchRoute(route('/c'));
     const error = await cache
       .getPrefetch(route('/c'))
       ?.promise.catch((e: unknown) => e);
-    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(error).toBe(mismatch);
     expect(cache.getPrefetch(route('/c'))).toBeUndefined();
     expect(cache.getPrefetchedElements(route('/a'))).toBeDefined();
   });

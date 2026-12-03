@@ -15,4 +15,5 @@ export {
   hasRenderCancellationDigest as unstable_hasRenderCancellationDigest,
   isBuildIdMismatch as unstable_isBuildIdMismatch,
   isImmutableElement as unstable_isImmutableElement,
+  shouldReloadForBuildIdMismatch as unstable_shouldReloadForBuildIdMismatch,
 } from './client-runtime.js';

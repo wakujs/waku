@@ -22,7 +22,10 @@ import {
   vi,
 } from 'vitest';
 import { ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
-import { callServerRsc } from '../src/minimal/client-runtime.js';
+import {
+  callServerRsc,
+  createBuildIdMismatchForTest,
+} from '../src/minimal/client-runtime.js';
 import {
   clearInitialRscEntries,
   getInitialRscEntry,
@@ -37,6 +40,7 @@ import {
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
   unstable_isBuildIdMismatch as isBuildIdMismatch,
+  unstable_shouldReloadForBuildIdMismatch as shouldReloadForBuildIdMismatch,
   useFetchRsc_UNSTABLE,
   useMergeElements_UNSTABLE,
 } from '../src/minimal/client.js';
@@ -123,6 +127,7 @@ afterEach(() => {
   clearInitialRscEntries();
   delete (globalThis as any).__WAKU_PREFETCHED__;
   vi.unstubAllGlobals();
+  sessionStorage.clear();
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
@@ -879,7 +884,7 @@ describe('minimal/client build id mismatch', () => {
 
     const error = await fetchRsc('R/z.txt').catch((e: unknown) => e);
 
-    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
   });
 
   test("a Root's initial fetch reloads on a stale build id", async () => {
@@ -925,6 +930,92 @@ describe('minimal/client build id mismatch', () => {
       await wait();
 
       expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      reload.mockRestore();
+    }
+  });
+
+  test('a stale build id reloads once for a build and then rejects', async () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    mocks.createFromFetch.mockResolvedValue({
+      _value: null,
+      _buildId: 'build-0',
+    });
+    stubFetch();
+    const reload = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => {});
+    try {
+      void callServerRsc('file#action', []);
+      await wait();
+      const error = await callServerRsc('file#action', []).catch(
+        (e: unknown) => e,
+      );
+
+      expect(reload).toHaveBeenCalledOnce();
+      expect(error).toEqual(createBuildIdMismatchForTest());
+
+      vi.stubEnv('WAKU_BUILD_ID', 'build-2');
+      void callServerRsc('file#action', []);
+      await wait();
+
+      expect(reload).toHaveBeenCalledTimes(2);
+    } finally {
+      reload.mockRestore();
+    }
+  });
+
+  test('a build that has reloaded stays reloaded after another build reloads', () => {
+    const error = createBuildIdMismatchForTest();
+
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+    vi.stubEnv('WAKU_BUILD_ID', 'build-2');
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
+  });
+
+  test('a decision that is not limited to once counts as the reload of its build', async () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    const error = createBuildIdMismatchForTest();
+
+    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
+  });
+
+  test('the deprecated predicate recognizes a mismatch without recording a reload', () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    const error = createBuildIdMismatchForTest();
+
+    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
+  });
+
+  test('a stale build id reloads every time without sessionStorage', async () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    mocks.createFromFetch.mockResolvedValue({
+      _value: null,
+      _buildId: 'build-0',
+    });
+    stubFetch();
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('sessionStorage is disabled');
+      },
+    });
+    const reload = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => {});
+    try {
+      void callServerRsc('file#action', []);
+      await wait();
+      void callServerRsc('file#action', []);
+      await wait();
+
+      expect(reload).toHaveBeenCalledTimes(2);
     } finally {
       reload.mockRestore();
     }

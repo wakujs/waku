@@ -5,7 +5,6 @@ import { ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
 import { createBuildIdMismatchForTest } from '../src/minimal/client-runtime.js';
 import { adoptElements } from '../src/minimal/client-utils/element-etags.js';
 import type { FetchRsc } from '../src/minimal/client-utils/root-store.js';
-import { unstable_isBuildIdMismatch as isBuildIdMismatch } from '../src/minimal/client.js';
 import { getRouterCacheForTest } from '../src/router/client-core-utils/caches.js';
 import {
   HAS404_ID,
@@ -326,21 +325,19 @@ describe('load', () => {
   });
 
   it('fails a load that adopts a prefetch from a different build', async () => {
+    const mismatch = createBuildIdMismatchForTest();
     let respondStale!: () => void;
     fetchRsc.mockImplementationOnce(
       () =>
         new Promise((_resolve, reject) => {
-          respondStale = () => reject(createBuildIdMismatchForTest());
+          respondStale = () => reject(mismatch);
         }),
     );
     cache.prefetchRoute(route('/next'));
     const pending = cache.load(route('/next'), baseOpts());
     respondStale();
     const outcome = await pending;
-    expect(outcome.type).toBe('failed');
-    expect(outcome.type === 'failed' && isBuildIdMismatch(outcome.error)).toBe(
-      true,
-    );
+    expect(outcome).toMatchObject({ type: 'failed', error: mismatch });
   });
 
   it('fails the remaining load after another adopter of the same prefetch aborts', async () => {
