@@ -98,7 +98,7 @@ Both props take an options object. Passing an empty object enables prefetching w
 
 A repeat prefetch sends the etags of the stored response, so the server only renders and sends what changed.
 
-A server function call ends the reuse early for dynamic routes: their prefetched responses are not reused while it is pending and are dropped when it settles, so a navigation during or after a mutation fetches the route again. Prefetched responses of static routes are kept, as are the etags and static parts that the prefetches taught. A navigation that starts while the call is pending is fetched right away, so its response can predate the mutation; start it after the call settles when the page must reflect the change.
+A server function call ends the reuse early for dynamic routes: when it settles, their prefetched responses are dropped, so a navigation after a mutation fetches the route again. Prefetched responses of static routes are kept, as are the etags and static parts that the prefetches taught. A navigation that starts while the call is pending is not covered: it can reuse a prefetched response, and a fetch can be answered from before the mutation. Start it after the call settles when the page must reflect the change.
 
 The same options work with `router.prefetch(to, options)`.
 
