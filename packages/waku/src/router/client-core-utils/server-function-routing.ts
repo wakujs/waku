@@ -65,11 +65,9 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
       }
       const origin = connection.getSettledRoute();
       const { cache } = connection;
-      cache.expirePrefetches();
       const applyIntent = cache.captureRouteIntentScope(options.signal);
-      let response: Awaited<ReturnType<typeof next>>;
-      try {
-        response = await next(rscPath, rscParams, {
+      const response = await cache.expirePrefetchesDuring(
+        next(rscPath, rscParams, {
           ...options,
           fetch: (input, init) => {
             const headers = new Headers(
@@ -82,10 +80,8 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
             );
             return options.fetch(input, { ...init, headers });
           },
-        });
-      } finally {
-        cache.expirePrefetches();
-      }
+        }),
+      );
       if (!connection) {
         return { ...response, elements: {} };
       }

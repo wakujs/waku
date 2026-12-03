@@ -203,7 +203,7 @@ describe('layer-1 router caches', () => {
     expect(cache.getPrefetchedElements(route('/a'))).toBeDefined();
   });
 
-  it('expiring drops a dynamic response, stored or in flight, and keeps a static one', async () => {
+  it('a settled call drops a dynamic response, stored or in flight, and keeps a static one', async () => {
     await settlePrefetch('/a', '', immutable('/a'));
     await settlePrefetch('/s', '', {
       [ROUTE_ID]: ['/s', ''],
@@ -217,7 +217,7 @@ describe('layer-1 router caches', () => {
         }),
     );
     cache.prefetchRoute(route('/b'));
-    cache.expirePrefetches();
+    await cache.expirePrefetchesDuring(Promise.resolve());
     resolveFetch({ b: 1 });
     await Promise.resolve();
     await Promise.resolve();
@@ -229,14 +229,46 @@ describe('layer-1 router caches', () => {
     expect(cache.getPrefetchedElements(route('/b'))).toBeDefined();
   });
 
-  it('expiring drops a static response that answers for another route', async () => {
+  it('a settled call drops a static response that answers for another route', async () => {
     await settlePrefetch('/account', '', {
       [ROUTE_ID]: ['/login', ''],
       [IS_STATIC_ID]: true,
     });
-    cache.expirePrefetches();
+    await cache.expirePrefetchesDuring(Promise.resolve());
 
     expect(cache.getPrefetch(route('/account'))).toBeUndefined();
+  });
+
+  it('only a static response is reusable until the last pending call settles', async () => {
+    let settleFirst!: () => void;
+    let settleSecond!: () => void;
+    const first = cache.expirePrefetchesDuring(
+      new Promise<void>((resolve) => {
+        settleFirst = resolve;
+      }),
+    );
+    const second = cache.expirePrefetchesDuring(
+      new Promise<void>((resolve) => {
+        settleSecond = resolve;
+      }),
+    );
+    await settlePrefetch('/a', '', immutable('/a'));
+    await settlePrefetch('/s', '', {
+      [ROUTE_ID]: ['/s', ''],
+      [IS_STATIC_ID]: true,
+    });
+    expect(cache.getPrefetch(route('/a'))).toBeUndefined();
+    expect(cache.getPrefetch(route('/s'))).toBeDefined();
+
+    settleFirst();
+    await first;
+    await settlePrefetch('/a', '', immutable('/a'));
+    expect(cache.getPrefetch(route('/a'))).toBeUndefined();
+
+    settleSecond();
+    await second;
+    await settlePrefetch('/a', '', immutable('/a'));
+    expect(cache.getPrefetch(route('/a'))).toBeDefined();
   });
 
   it('getPrefetch is undefined after ttl expiry', () => {

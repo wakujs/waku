@@ -55,6 +55,29 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
   };
   const manager = createPrefetchManager();
   const staticRoutePaths = new Set<string>();
+  let pendingCalls = 0;
+
+  const isOwnStaticResponse = (rscPath: string, elements: Elements) => {
+    const route = getRouteFromElements(elements);
+    return (
+      !!route &&
+      isStaticFromElements(elements) &&
+      encodeRequestedRoutePath(route.path) === rscPath
+    );
+  };
+
+  const getReusablePrefetch = (
+    route: Pick<RouteProps, 'path' | 'query'>,
+  ): PrefetchEntry | undefined => {
+    const entry = manager.get(
+      encodeRequestedRoutePath(route.path),
+      route.query,
+    );
+    return pendingCalls &&
+      !(entry?.resolved && isOwnStaticResponse(entry.rscPath, entry.resolved))
+      ? undefined
+      : entry;
+  };
 
   const getPrefetchedElements = (route: RouteProps): Elements | undefined =>
     manager.getElements(encodeRequestedRoutePath(route.path));
@@ -108,7 +131,7 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
     },
     getPrefetchedElements,
     getPrefetch: (route: RouteProps): PrefetchHandle | undefined =>
-      manager.get(encodeRequestedRoutePath(route.path), route.query),
+      getReusablePrefetch(route),
     canReuseStaticRoute,
     /**
      * Loads an optional initial response before static reuse, prefetch, or the
@@ -135,10 +158,7 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
           const pending =
             first && opts.adopt !== undefined
               ? opts.adopt
-              : manager.get(
-                  encodeRequestedRoutePath(attempt.route.path),
-                  attempt.route.query,
-                )?.promise;
+              : getReusablePrefetch(attempt.route)?.promise;
           return await (pending ??
             fetchRouteElements(
               encodeRequestedRoutePath(attempt.route.path),
@@ -152,19 +172,19 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
     },
     learnStaticFromElements,
     /**
-     * Drops the prefetched responses that a navigation would reuse, except a
-     * static route's own. What they taught about each route stays, as an etag
-     * base and for immutable slots.
+     * Keeps a navigation from reusing prefetched responses while `call` is
+     * pending and drops them when it settles, except a static route's own.
+     * What they taught about each route stays, as an etag base and for
+     * immutable slots. Returns `call`.
      */
-    expirePrefetches: (): void => {
-      manager.expire((rscPath, elements) => {
-        const route = getRouteFromElements(elements);
-        return (
-          !!route &&
-          isStaticFromElements(elements) &&
-          encodeRequestedRoutePath(route.path) === rscPath
-        );
-      });
+    expirePrefetchesDuring: <T>(call: Promise<T>): Promise<T> => {
+      pendingCalls++;
+      const settle = () => {
+        pendingCalls--;
+        manager.expire(isOwnStaticResponse);
+      };
+      call.then(settle, settle);
+      return call;
     },
     clearCaches: (): void => {
       manager.clear();

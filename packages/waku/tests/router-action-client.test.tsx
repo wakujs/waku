@@ -1074,3 +1074,29 @@ test('a navigation fetches a route again when a server function call follows its
 
   expect(app.container.textContent).toBe('account of nobody');
 });
+
+test('a navigation fetches a route that was prefetched while a server function call is pending', async () => {
+  const app = await mount();
+  const signOut = deferred<Record<string, unknown>>({});
+  decode.mockReturnValueOnce(signOut.promise);
+  let call!: Promise<unknown>;
+  await act(async () => {
+    call = callServerRsc('auth#signOut', []);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  decode.mockReturnValueOnce(account('alice'));
+  await act(async () => {
+    app.getRouter().prefetch('/account');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  decode.mockReturnValueOnce(account('nobody'));
+  await act(async () => {
+    await app.getRouter().push('/account');
+  });
+  await act(async () => {
+    signOut.resolve({ _value: 'signed out' });
+    await call;
+  });
+
+  expect(app.container.textContent).toBe('account of nobody');
+});

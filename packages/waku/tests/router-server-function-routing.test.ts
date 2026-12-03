@@ -176,7 +176,7 @@ test('a disconnected binding drops an in-flight named rerender but keeps its val
   expect(second.applyRouteResponse).not.toHaveBeenCalled();
 });
 
-test('prefetched responses expire when a call starts', async () => {
+test('a prefetched response is not reusable while a call is pending', async () => {
   const controller = createServerFunctionRouting();
   const connection = createConnection('/origin');
   const target = { path: '/target', query: '', hash: '' };
