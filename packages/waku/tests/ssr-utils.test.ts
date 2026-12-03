@@ -232,10 +232,22 @@ describe('version skew recovery code', () => {
     expect(backing.has('waku:preload-error-build-id')).toBe(false);
   });
 
+  it('does not reload while a leave prompt holds the page', () => {
+    vi.useFakeTimers();
+    const { win, preloadError, fire } = runRecoveryCode();
+    fire('beforeunload');
+    vi.setSystemTime(Date.now() + 60_000);
+    preloadError();
+    expect(win.location.reload).not.toHaveBeenCalled();
+  });
+
   it('recovers again on a page that stayed after beforeunload', () => {
     vi.useFakeTimers();
     const { win, preloadError, fire } = runRecoveryCode();
     fire('beforeunload');
+    vi.advanceTimersByTime(1000);
+    preloadError();
+    expect(win.location.reload).not.toHaveBeenCalled();
     vi.advanceTimersByTime(60_000);
     preloadError();
     expect(win.location.reload).toHaveBeenCalledTimes(1);

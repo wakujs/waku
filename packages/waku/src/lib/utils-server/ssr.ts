@@ -52,17 +52,20 @@ const getVersionSkewRecoveryCode = (): string => {
   }
   return `
     {
-      let leavingSince = 0;
+      let leavingUntil = 0;
       window.addEventListener('beforeunload', function () {
-        leavingSince = Date.now();
+        leavingUntil = Infinity;
+        setTimeout(function () {
+          leavingUntil = Date.now() + ${LEAVING_WINDOW_MS};
+        });
       });
       window.addEventListener('pageshow', function (e) {
         if (e.persisted) {
-          leavingSince = 0;
+          leavingUntil = 0;
         }
       });
       window.addEventListener('vite:preloadError', function (e) {
-        if (Date.now() - leavingSince < ${LEAVING_WINDOW_MS}) {
+        if (Date.now() < leavingUntil) {
           return;
         }
         var key = 'waku:preload-error-build-id';
