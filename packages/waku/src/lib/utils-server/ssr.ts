@@ -56,7 +56,9 @@ const getVersionSkewRecoveryCode = (): string => {
       window.addEventListener('beforeunload', function () {
         leavingUntil = Infinity;
         setTimeout(function () {
-          leavingUntil = Date.now() + ${LEAVING_WINDOW_MS};
+          if (leavingUntil === Infinity) {
+            leavingUntil = Date.now() + ${LEAVING_WINDOW_MS};
+          }
         });
       });
       window.addEventListener('pageshow', function (e) {

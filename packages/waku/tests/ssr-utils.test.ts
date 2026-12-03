@@ -254,12 +254,14 @@ describe('version skew recovery code', () => {
   });
 
   it('recovers again on a page restored from the back/forward cache', () => {
+    vi.useFakeTimers();
     const { win, preloadError, fire } = runRecoveryCode();
     fire('beforeunload');
     fire('pageshow', { persisted: false });
     preloadError();
     expect(win.location.reload).not.toHaveBeenCalled();
     fire('pageshow', { persisted: true });
+    vi.runAllTimers();
     preloadError();
     expect(win.location.reload).toHaveBeenCalledTimes(1);
   });
