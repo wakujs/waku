@@ -14,6 +14,8 @@ export type PrefetchOptions = {
 export type PrefetchEntry = {
   promise: Promise<Elements>;
   expiresAt: number;
+  rscPath: string;
+  resolved?: Elements;
 };
 
 type PrefetchCache = Map<string, PrefetchEntry>;
@@ -104,6 +106,7 @@ type PrefetchManager = {
   ) => void;
   get: (rscPath: string, query: string) => PrefetchEntry | undefined;
   getElements: (rscPath: string) => Elements | undefined;
+  expire: (keep: (rscPath: string, resolved: Elements) => boolean) => void;
   clear: () => void;
 };
 
@@ -127,6 +130,13 @@ export function createPrefetchManager(): PrefetchManager {
         Date.now(),
       ),
     getElements: (rscPath) => prefetchedElementsCache.get(rscPath) ?? undefined,
+    expire: (keep) => {
+      for (const [key, entry] of prefetchCache) {
+        if (!(entry.resolved && keep(entry.rscPath, entry.resolved))) {
+          prefetchCache.delete(key);
+        }
+      }
+    },
     clear: () => {
       // replace the maps so an in-flight prefetch completes into detached ones
       prefetchCache = new Map();
@@ -161,11 +171,13 @@ const startPrefetch = (
   const entry: PrefetchEntry = {
     promise,
     expiresAt: now + (options?.ttl ?? PREFETCH_TTL),
+    rscPath,
   };
   setPrefetch(prefetchCache, key, entry);
   reservePrefetchedElements(prefetchedElementsCache, rscPath);
   promise.then(
     (resolved) => {
+      entry.resolved = resolved;
       mergePrefetchedElements(prefetchedElementsCache, rscPath, resolved);
     },
     () => {

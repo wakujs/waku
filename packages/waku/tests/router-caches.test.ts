@@ -203,6 +203,42 @@ describe('layer-1 router caches', () => {
     expect(cache.getPrefetchedElements(route('/a'))).toBeDefined();
   });
 
+  it('expiring drops a dynamic response, stored or in flight, and keeps a static one', async () => {
+    await settlePrefetch('/a', '', immutable('/a'));
+    await settlePrefetch('/s', '', {
+      [ROUTE_ID]: ['/s', ''],
+      [IS_STATIC_ID]: true,
+    });
+    let resolveFetch!: (elements: Elements) => void;
+    fetchRsc.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+    cache.prefetchRoute(route('/b'));
+    cache.expirePrefetches();
+    resolveFetch({ b: 1 });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(cache.getPrefetch(route('/a'))).toBeUndefined();
+    expect(cache.getPrefetch(route('/b'))).toBeUndefined();
+    expect(cache.getPrefetch(route('/s'))).toBeDefined();
+    expect(cache.getPrefetchedElements(route('/a'))).toBeDefined();
+    expect(cache.getPrefetchedElements(route('/b'))).toBeDefined();
+  });
+
+  it('expiring drops a static response that answers for another route', async () => {
+    await settlePrefetch('/account', '', {
+      [ROUTE_ID]: ['/login', ''],
+      [IS_STATIC_ID]: true,
+    });
+    cache.expirePrefetches();
+
+    expect(cache.getPrefetch(route('/account'))).toBeUndefined();
+  });
+
   it('getPrefetch is undefined after ttl expiry', () => {
     vi.useFakeTimers();
     fetchRsc.mockImplementation(pending);

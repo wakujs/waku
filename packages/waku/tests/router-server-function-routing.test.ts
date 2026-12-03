@@ -176,6 +176,47 @@ test('a disconnected binding drops an in-flight named rerender but keeps its val
   expect(second.applyRouteResponse).not.toHaveBeenCalled();
 });
 
+test('prefetched responses expire before a route response is applied', async () => {
+  const controller = createServerFunctionRouting();
+  const connection = createConnection('/origin');
+  const target = { path: '/target', query: '', hash: '' };
+  connection.cache.prefetchRoute(target);
+  let prefetchAtApply: unknown = 'not applied';
+  connection.applyRouteResponse.mockImplementation(() => {
+    prefetchAtApply = connection.cache.getPrefetch(target);
+  });
+  controller.connect(connection);
+  await controller.enhancer(async () => ({
+    elements: {
+      [ROUTE_ID]: ['/target', ''],
+      [getRouteSlotId('/target')]: 'target',
+    },
+  }))('F/action', [], { type: 'call', fetch: globalThis.fetch });
+
+  expect(prefetchAtApply).toBeUndefined();
+});
+
+test("a call that settles after a reconnect expires the new connection's prefetched responses", async () => {
+  const controller = createServerFunctionRouting();
+  const first = createConnection('/origin');
+  const second = createConnection('/origin');
+  const target = { path: '/target', query: '', hash: '' };
+  controller.connect(first);
+  let settle!: () => void;
+  const call = controller.enhancer(
+    () =>
+      new Promise((resolve) => {
+        settle = () => resolve({ elements: {} });
+      }),
+  )('F/action', [], { type: 'call', fetch: globalThis.fetch });
+  controller.connect(second);
+  second.cache.prefetchRoute(target);
+  settle();
+  await call;
+
+  expect(second.cache.getPrefetch(target)).toBeUndefined();
+});
+
 test('a same-route response is applied once before its call resolves', async () => {
   const controller = createServerFunctionRouting();
   const connection = createConnection('/origin');

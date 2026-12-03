@@ -510,6 +510,10 @@ instant paint. The failed destination's URL remains in history.
   the server function's return value.
 - An intent-only server function response uses the captured navigation scope
   described above; it does not override a later navigation.
+- When a call settles, the controller expires the connected cache's prefetched
+  responses, except a static route's own, so a later navigation fetches the
+  route again. A binding without the controller calls
+  `cache.expirePrefetches()` after a mutation.
 
 Create one controller and a stable enhancer array for each Root before rendering
 React. Install its `enhancer` last in Root's `rscEnhancers`, and call
