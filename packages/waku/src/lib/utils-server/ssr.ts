@@ -43,6 +43,8 @@ const getRecoveryBuildId = (): string | undefined => {
 // Must run before the bootstrap import. Defer reload until DOMContentLoaded
 // (streaming HTML is unreliable). Persist a build-id marker so a broken build
 // cannot loop forever.
+const LEAVING_WINDOW_MS = 5000;
+
 const getVersionSkewRecoveryCode = (): string => {
   const buildId = getRecoveryBuildId();
   if (!buildId) {
@@ -50,17 +52,22 @@ const getVersionSkewRecoveryCode = (): string => {
   }
   return `
     {
-      let leaving = false;
+      let leavingUntil = 0;
       window.addEventListener('beforeunload', function () {
-        leaving = true;
+        leavingUntil = Infinity;
+        setTimeout(function () {
+          if (leavingUntil === Infinity) {
+            leavingUntil = Date.now() + ${LEAVING_WINDOW_MS};
+          }
+        });
       });
       window.addEventListener('pageshow', function (e) {
         if (e.persisted) {
-          leaving = false;
+          leavingUntil = 0;
         }
       });
       window.addEventListener('vite:preloadError', function (e) {
-        if (leaving) {
+        if (Date.now() < leavingUntil) {
           return;
         }
         var key = 'waku:preload-error-build-id';
