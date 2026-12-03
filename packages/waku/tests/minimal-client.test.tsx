@@ -40,6 +40,7 @@ import {
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
   unstable_isBuildIdMismatch as isBuildIdMismatch,
+  unstable_shouldReloadForBuildIdMismatch as shouldReloadForBuildIdMismatch,
   useFetchRsc_UNSTABLE,
   useMergeElements_UNSTABLE,
 } from '../src/minimal/client.js';
@@ -883,7 +884,7 @@ describe('minimal/client build id mismatch', () => {
 
     const error = await fetchRsc('R/z.txt').catch((e: unknown) => e);
 
-    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
   });
 
   test("a Root's initial fetch reloads on a stale build id", async () => {
@@ -968,20 +969,29 @@ describe('minimal/client build id mismatch', () => {
     const error = createBuildIdMismatchForTest();
 
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
-    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
     vi.stubEnv('WAKU_BUILD_ID', 'build-2');
-    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
-    expect(isBuildIdMismatch(error)).toBe(false);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
   });
 
   test('a decision that is not limited to once counts as the reload of its build', async () => {
     vi.stubEnv('WAKU_BUILD_ID', 'build-1');
     const error = createBuildIdMismatchForTest();
 
-    expect(isBuildIdMismatch(error, true)).toBe(true);
-    expect(isBuildIdMismatch(error, true)).toBe(true);
-    expect(isBuildIdMismatch(error)).toBe(false);
+    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
+  });
+
+  test('the deprecated predicate recognizes a mismatch without recording a reload', () => {
+    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
+    const error = createBuildIdMismatchForTest();
+
+    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(isBuildIdMismatch(error)).toBe(true);
+    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
   });
 
   test('a stale build id reloads every time without sessionStorage', async () => {
