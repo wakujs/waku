@@ -139,10 +139,42 @@ const buildIdMismatch = Symbol('waku.build-id-mismatch');
 
 /**
  * Recognizes the rejection of an RSC fetch whose response comes from a
- * different build, such as a newer deploy. Reload the page to recover.
+ * different build.
+ *
+ * @deprecated Use `unstable_shouldReloadForBuildIdMismatch`. With `true` as
+ * its second argument, it returns `true` for every such rejection, as this
+ * does.
  */
 export function isBuildIdMismatch(error: unknown): boolean {
   return error instanceof Error && error.cause === buildIdMismatch;
+}
+
+/**
+ * Tells whether to reload the page for the rejection of an RSC fetch whose
+ * response comes from a different build, such as a newer deploy. It records
+ * the reload and returns `true` at most once per build in a tab, so a response
+ * that stays mismatched cannot reload the page forever. Where `sessionStorage`
+ * is unavailable, it returns `true` every time.
+ *
+ * With `ignorePreviousReload`, it returns `true` for every such rejection. Use
+ * it for a reload that a user action starts, such as a navigation.
+ */
+export function shouldReloadForBuildIdMismatch(
+  error: unknown,
+  ignorePreviousReload?: boolean,
+): boolean {
+  if (!(error instanceof Error && error.cause === buildIdMismatch)) {
+    return false;
+  }
+  const key =
+    'waku:build-id-mismatch-reload:' + (import.meta.env?.WAKU_BUILD_ID ?? '');
+  try {
+    const reloaded = sessionStorage.getItem(key) !== null;
+    sessionStorage.setItem(key, '');
+    return ignorePreviousReload || !reloaded;
+  } catch {
+    return true;
+  }
 }
 
 const createBuildIdMismatch = () =>
@@ -160,7 +192,7 @@ const checkBuildId = (data: Elements): Elements => {
 };
 
 const reloadOnBuildIdMismatch = (error: unknown): Promise<never> => {
-  if (isBuildIdMismatch(error)) {
+  if (shouldReloadForBuildIdMismatch(error)) {
     window.location.reload();
     return new Promise(() => {});
   }
