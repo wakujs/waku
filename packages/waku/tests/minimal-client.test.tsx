@@ -745,6 +745,22 @@ describe('minimal/client server actions', () => {
     await expect(callServerRsc('actions#do', [])).resolves.toBe('v');
   });
 
+  test('a call whose only argument is a URLSearchParams is posted', async () => {
+    mocks.createFromFetch.mockResolvedValueOnce({ _value: 'v' });
+    const fetchMock = vi.fn(async (..._args: Parameters<typeof fetch>) => {
+      return new Response('{}');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const args = [new URLSearchParams({ user: 'alice' })];
+
+    await callServerRsc('actions#do', args);
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).not.toContain('alice');
+    expect(init?.method).toBe('POST');
+    expect(mocks.encodeReply.mock.calls[0]![0]).toBe(args);
+  });
+
   test('an action response targets its request-time Root', async () => {
     let resolveAction: (value: Record<string, unknown>) => void = () => {};
     mocks.createFromFetch.mockReturnValueOnce(
