@@ -64,23 +64,27 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
         );
       }
       const origin = connection.getSettledRoute();
-      const applyIntent = connection.cache.captureRouteIntentScope(
-        options.signal,
-      );
-      const response = await next(rscPath, rscParams, {
-        ...options,
-        fetch: (input, init) => {
-          const headers = new Headers(
-            init?.headers ??
-              (input instanceof Request ? input.headers : undefined),
-          );
-          headers.set(
-            ACTION_LOCATION_HEADER,
-            origin.query ? origin.path + '?' + origin.query : origin.path,
-          );
-          return options.fetch(input, { ...init, headers });
-        },
-      });
+      const { cache } = connection;
+      const applyIntent = cache.captureRouteIntentScope(options.signal);
+      let response: Awaited<ReturnType<typeof next>>;
+      try {
+        response = await next(rscPath, rscParams, {
+          ...options,
+          fetch: (input, init) => {
+            const headers = new Headers(
+              init?.headers ??
+                (input instanceof Request ? input.headers : undefined),
+            );
+            headers.set(
+              ACTION_LOCATION_HEADER,
+              origin.query ? origin.path + '?' + origin.query : origin.path,
+            );
+            return options.fetch(input, { ...init, headers });
+          },
+        });
+      } finally {
+        cache.expirePrefetches();
+      }
       if (!connection) {
         return { ...response, elements: {} };
       }

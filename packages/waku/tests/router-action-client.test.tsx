@@ -1049,3 +1049,49 @@ test('a same-route response leaves a History API change made while it renders', 
   expect(window.location.search).toBe('?tab=b');
   expect(view.errors).not.toHaveBeenCalled();
 });
+
+const account = (owner: string) => ({
+  [getRouteSlotId('/account')]: 'account of ' + owner,
+  [ROUTE_ID]: ['/account', ''],
+  [IS_STATIC_ID]: false,
+});
+
+test('a navigation fetches a route again when a server function call follows its prefetch', async () => {
+  const app = await mount();
+  decode.mockReturnValueOnce(account('alice'));
+  await act(async () => {
+    app.getRouter().prefetch('/account');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  decode.mockReturnValueOnce({ _value: 'signed out' });
+  await act(async () => {
+    expect(await callServerRsc('auth#signOut', [])).toBe('signed out');
+  });
+  decode.mockReturnValueOnce(account('nobody'));
+  await act(async () => {
+    await app.getRouter().push('/account');
+  });
+
+  expect(app.container.textContent).toBe('account of nobody');
+});
+
+test('a navigation fetches a route again when a failed server function call follows its prefetch', async () => {
+  const app = await mount();
+  decode.mockReturnValueOnce(account('alice'));
+  await act(async () => {
+    app.getRouter().prefetch('/account');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  decode.mockImplementationOnce(() => {
+    throw new Error('offline');
+  });
+  await act(async () => {
+    await expect(callServerRsc('auth#signOut', [])).rejects.toThrow('offline');
+  });
+  decode.mockReturnValueOnce(account('nobody'));
+  await act(async () => {
+    await app.getRouter().push('/account');
+  });
+
+  expect(app.container.textContent).toBe('account of nobody');
+});

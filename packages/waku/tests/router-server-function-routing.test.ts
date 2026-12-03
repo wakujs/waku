@@ -176,6 +176,26 @@ test('a disconnected binding drops an in-flight named rerender but keeps its val
   expect(second.applyRouteResponse).not.toHaveBeenCalled();
 });
 
+test('prefetched responses expire before a route response is applied', async () => {
+  const controller = createServerFunctionRouting();
+  const connection = createConnection('/origin');
+  const target = { path: '/target', query: '', hash: '' };
+  connection.cache.prefetchRoute(target);
+  let prefetchAtApply: unknown = 'not applied';
+  connection.applyRouteResponse.mockImplementation(() => {
+    prefetchAtApply = connection.cache.getPrefetch(target);
+  });
+  controller.connect(connection);
+  await controller.enhancer(async () => ({
+    elements: {
+      [ROUTE_ID]: ['/target', ''],
+      [getRouteSlotId('/target')]: 'target',
+    },
+  }))('F/action', [], { type: 'call', fetch: globalThis.fetch });
+
+  expect(prefetchAtApply).toBeUndefined();
+});
+
 test('a same-route response is applied once before its call resolves', async () => {
   const controller = createServerFunctionRouting();
   const connection = createConnection('/origin');

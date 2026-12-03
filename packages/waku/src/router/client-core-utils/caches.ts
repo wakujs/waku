@@ -151,6 +151,14 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
       );
     },
     learnStaticFromElements,
+    /**
+     * Drops the prefetched responses of dynamic routes, which a navigation
+     * would reuse. What they taught about each route stays, as an etag base
+     * and for immutable slots.
+     */
+    expirePrefetches: (): void => {
+      manager.expire(isStaticFromElements);
+    },
     clearCaches: (): void => {
       manager.clear();
       staticRoutePaths.clear();
