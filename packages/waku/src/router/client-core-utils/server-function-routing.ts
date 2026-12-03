@@ -84,6 +84,9 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
         });
       } finally {
         cache.expirePrefetches();
+        if (connection && connection.cache !== cache) {
+          connection.cache.expirePrefetches();
+        }
       }
       if (!connection) {
         return { ...response, elements: {} };
