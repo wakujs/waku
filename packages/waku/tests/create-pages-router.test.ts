@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { runInNewContext } from 'node:vm';
+import { assert, describe, expect, it, vi } from 'vitest';
+import type { Unstable_HandleBuild as HandleBuild } from '../src/minimal/server.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
 import { createPages } from '../src/router/create-pages.js';
 import {
@@ -354,5 +356,65 @@ describe('createPages router integration', () => {
     expect(serializedPages).toHaveLength(1);
     expect(serializedPages[0]!.props).toMatchObject({ path: '/foo' });
     expect(serializedPages[0]!.props).not.toHaveProperty('query');
+  });
+
+  it('prefetches static grouped routes and parenthesized slug params by public URL', async () => {
+    const Page = () => null;
+    const router = createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/(group)/posts/[slug]',
+        staticPaths: ['x'],
+        component: Page,
+      }),
+      createPage({
+        render: 'static',
+        path: '/items/[(id)]',
+        staticPaths: ['y'],
+        component: Page,
+      }),
+    ]);
+    type BuildUtils = Parameters<HandleBuild>[0];
+    const renderRsc = vi.fn<BuildUtils['renderRsc']>(
+      async (elements, options) => {
+        const route = elements[ROUTE_ID];
+        if (Array.isArray(route) && typeof route[0] === 'string') {
+          options?.unstable_clientModuleCallback?.([`mod:${route[0]}`]);
+        }
+        return new ReadableStream({
+          start: (controller) => controller.close(),
+        });
+      },
+    );
+    const renderHtml = vi.fn<BuildUtils['renderHtml']>(
+      async () => new Response('html'),
+    );
+    await router.handleBuild({
+      renderRsc,
+      renderHtml,
+      rscPathToFileName: (path) => path,
+      generateFile: vi.fn(),
+      generateDefaultHtml: vi.fn(),
+      saveBuildMetadata: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    const script = renderHtml.mock.calls[0]?.[2]?.unstable_extraScriptContent;
+    assert(script);
+    const sandbox: {
+      __WAKU_ROUTER_PREFETCH__?: (
+        path: string,
+        callback: (id: string) => void,
+      ) => void;
+    } = {};
+    runInNewContext(script, sandbox);
+    const prefetch = (path: string) => {
+      const modules: string[] = [];
+      sandbox.__WAKU_ROUTER_PREFETCH__?.(path, (id) => modules.push(id));
+      return modules;
+    };
+    expect(prefetch('/posts/other')).toEqual(['mod:/posts/x']);
+    expect(prefetch('/(group)/posts/other')).toEqual([]);
+    expect(prefetch('/items/z')).toEqual(['mod:/items/y']);
+    expect(prefetch('/items')).toEqual([]);
   });
 });

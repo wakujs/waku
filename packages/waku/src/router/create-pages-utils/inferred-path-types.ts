@@ -93,6 +93,28 @@ type ReplaceTupleStaticPaths<
   ? Join<ReplaceHelper<Split<Path, '/'>, StaticPathSet>, '/'>
   : never;
 
+export type NormalizePath<
+  Path extends string,
+  Prefix extends string | undefined = undefined,
+> = string extends Path
+  ? Prefix extends string
+    ? `${Prefix}/${string}`
+    : string
+  : Path extends `${infer Segment}/${infer Rest}`
+    ? NormalizePath<
+        Rest,
+        Segment extends '' | `(${string}`
+          ? Prefix extends string
+            ? Prefix
+            : ''
+          : `${Prefix extends string ? Prefix : ''}/${Segment}`
+      >
+    : Path extends '' | `(${string}`
+      ? Prefix extends '' | undefined
+        ? '/'
+        : Prefix
+      : `${Prefix extends string ? Prefix : ''}/${Path}`;
+
 /** staticPaths could be a string or a string[][]. This type acts as an if else to handle each type of staticPaths. */
 type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {
   path: infer Path extends string;
@@ -101,9 +123,9 @@ type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {
     readonly string[] | ReadOnlyStringTupleList;
 }
   ? StaticPaths extends readonly string[]
-    ? ReplaceSlugSet<Path, StaticPaths[number]>
+    ? ReplaceSlugSet<NormalizePath<Path>, StaticPaths[number]>
     : StaticPaths extends ReadOnlyStringTupleList
-      ? ReplaceTupleStaticPaths<Path, StaticPaths[number]>
+      ? ReplaceTupleStaticPaths<NormalizePath<Path>, StaticPaths[number]>
       : never
   : never;
 
@@ -111,29 +133,19 @@ type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {
 type CollectPathsForDynamicSlugPage<Page extends DynamicPage> = Page extends {
   path: infer Path extends string;
 }
-  ? ReplaceAll<Path, `[${string}]`, string>
+  ? ReplaceAll<NormalizePath<Path>, `[${string}]`, string>
   : never;
 
-/**
- * CollectPaths takes each page of type AnyPage and maps over them to get the paths for that page.
- *
- * You can consider this the entry point to each of the page => path mappings.
- *
- * - Pages with no slugs or with `exactPath` will return the path as is.
- * - Static pages with slugs will return the path with the slugs replaced with the staticPaths.
- * - Dynamic pages with slugs will return the path with the slugs replaced with any string.
- *   (e.g., `/[slug]` => `/${string}`)
- */
 type CollectPaths<EachPage extends AnyPage> = EachPage extends unknown
   ? IsExactPathPage<EachPage> extends true
-    ? EachPage['path']
+    ? NormalizePath<EachPage['path']>
     : IsPageWithSlug<EachPage> extends true
       ? EachPage extends StaticSlugPage
         ? CollectPathsForStaticSlugPage<EachPage>
         : EachPage extends DynamicPage
           ? CollectPathsForDynamicSlugPage<EachPage>
           : never
-      : EachPage['path']
+      : NormalizePath<EachPage['path']>
   : never;
 
 /** Generic type that represents any page. This is used to infer the return type of createPages. */
@@ -317,7 +329,10 @@ export type PropsForPages<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,
 > = Prettify<
-  Omit<RouteProps<ReplaceAll<Path, `[${string}]`, string>>, 'hash'> &
+  Omit<
+    RouteProps<ReplaceAll<NormalizePath<Path>, `[${string}]`, string>>,
+    'hash'
+  > &
     (ExactPath extends true ? {} : SlugTypes<Path>) &
     SearchProps<Path>
 >;
