@@ -156,6 +156,7 @@ describe('encodeSliceId', () => {
       '/a',
       'a/../../x',
       'a/%2E%2e/x',
+      'a/.%2E/x',
       'a/./x',
       'a\\..\\x',
       'a?x',
