@@ -257,11 +257,9 @@ const fetchRscElements = (
 export async function callServerRsc(serverFunctionId: string, args: unknown[]) {
   const rootStore = getDefaultRootStore();
   const rscPath = encodeServerFunctionId(serverFunctionId);
-  const rscParams =
-    args.length === 1 && args[0] instanceof URLSearchParams ? args[0] : args;
   const { elements: data, value } = await fetchRscElements(
     rscPath,
-    rscParams,
+    args,
     { type: 'call', etags: rootStore?.etags ?? {} },
     rootStore?.rscEnhancers,
   ).catch(reloadOnBuildIdMismatch);
