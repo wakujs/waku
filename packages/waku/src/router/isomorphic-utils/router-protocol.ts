@@ -1,4 +1,8 @@
-import { isRoutePath, pathnameToRoutePath } from './route-path.js';
+import {
+  isDotSegment,
+  isRoutePath,
+  pathnameToRoutePath,
+} from './route-path.js';
 import type { RouteProps } from './route-path.js';
 
 /** Element-map key for `[pathname, query]` of the represented route. */
@@ -170,10 +174,18 @@ export function parseActionLocation(
     : null;
 }
 
-/** Encodes one independently requested slice; throws if the ID starts with `/`. */
+/**
+ * Encodes one independently requested slice. Throws for an ID that a URL would
+ * not keep under the slice path: one that starts with `/`, has a `.` or `..`
+ * segment, or contains `?`, `#`, `\` or a control character.
+ */
 export function encodeSliceId(sliceId: string): string {
-  if (sliceId.startsWith('/')) {
-    throw new Error('Slice id must not start with `/`: ' + sliceId);
+  if (
+    sliceId.startsWith('/') ||
+    /[?#\\]|\p{Cc}/u.test(sliceId) ||
+    sliceId.split('/').some(isDotSegment)
+  ) {
+    throw new Error('Invalid slice id: ' + sliceId);
   }
   return SLICE_PREFIX + sliceId;
 }
