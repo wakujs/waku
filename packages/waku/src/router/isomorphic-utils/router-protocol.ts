@@ -176,9 +176,8 @@ export function parseActionLocation(
 
 /**
  * Encodes one independently requested slice. Throws for an ID that a URL or a
- * built file path would not keep as written under the slice path: one that
- * starts with `/`, has a `.` or `..` segment, or contains `//`, `?`, `#`, `\`
- * or a control character.
+ * build would resolve to another path: one that starts with `/`, has a `.` or
+ * `..` segment, or contains `//`, `?`, `#`, `\` or a control character.
  */
 export function encodeSliceId(sliceId: string): string {
   if (
