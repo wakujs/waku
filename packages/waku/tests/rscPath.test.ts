@@ -151,9 +151,10 @@ describe('encodeSliceId', () => {
     expect(encodeSliceId('tooltip/a..b')).toBe('S/tooltip/a..b');
   });
 
-  test('throws on an id that a URL would not keep under the slice path', () => {
+  test('throws on an id that a URL or a built file path would not keep as written', () => {
     for (const sliceId of [
       '/a',
+      'a//b',
       'a/../../x',
       'a/%2E%2e/x',
       'a/.%2E/x',
