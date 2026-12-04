@@ -10,6 +10,7 @@ import {
   decodeRoutePath,
   encodeRequestedRoutePath,
   encodeRoutePath,
+  encodeSliceId,
   getRouteSlotId,
   getSliceSlotId,
   isRouteSlotId,
@@ -140,6 +141,30 @@ describe('decodeRoutePath', () => {
       'R/_foo',
     ]) {
       expect(() => decodeRoutePath(rscPath), rscPath).toThrow();
+    }
+  });
+});
+
+describe('encodeSliceId', () => {
+  test('encodes a slice id', () => {
+    expect(encodeSliceId('sidebar')).toBe('S/sidebar');
+    expect(encodeSliceId('tooltip/a..b')).toBe('S/tooltip/a..b');
+  });
+
+  test('throws on an id that a URL or a build would resolve to another path', () => {
+    for (const sliceId of [
+      '/a',
+      'a//b',
+      'a/../../x',
+      'a/%2E%2e/x',
+      'a/.%2E/x',
+      'a/./x',
+      'a\\..\\x',
+      'a?x',
+      'a#x',
+      'a\nx',
+    ]) {
+      expect(() => encodeSliceId(sliceId), sliceId).toThrow();
     }
   });
 });

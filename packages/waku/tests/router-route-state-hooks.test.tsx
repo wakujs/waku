@@ -180,6 +180,13 @@ describe('useHmrRefetch', () => {
     expect(ids).toEqual(['slice-a']);
   });
 
+  test('a lazy slice whose id cannot be requested is not registered', () => {
+    expect(() => cache.slices.registerLazySlice('a/../x')).toThrow();
+    const ids: string[] = [];
+    cache.slices.forEachRegisteredLazySlice((id) => ids.push(id));
+    expect(ids).not.toContain('a/../x');
+  });
+
   test('clears caches then refetches the settled route and lazy slices', async () => {
     const order: string[] = [];
     const onBeforeRefetch = vi.fn(() => {
