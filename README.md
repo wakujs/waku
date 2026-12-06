@@ -1491,6 +1491,8 @@ Waku projects can be deployed to Vercel with the [Vercel CLI](https://vercel.com
 vercel
 ```
 
+The build empties `.vercel/output` before writing to it.
+
 #### Pure SSG with Vercel
 
 For advanced users who want to avoid deploying functions, use the server entry file with the Vercel adapter and specify the `static` option.
