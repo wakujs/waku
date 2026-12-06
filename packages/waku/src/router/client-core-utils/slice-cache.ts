@@ -13,6 +13,7 @@ export function createSliceCache(fetchRsc: FetchRsc) {
   const registeredLazySlices = new Set<string>();
   return {
     registerLazySlice: (id: string): void => {
+      encodeSliceId(id);
       registeredLazySlices.add(id);
     },
     forEachRegisteredLazySlice: (fn: (id: string) => void): void => {
