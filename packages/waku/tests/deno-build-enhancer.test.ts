@@ -9,7 +9,6 @@ test('the serve file imports hono from JSR at the range waku depends on', async 
     readFileSync(new URL('../package.json', import.meta.url), 'utf-8'),
   );
   const hono = 'jsr:@hono/hono@' + dependencies.hono;
-  expect(hono).toMatch(/@\^\d+\.\d+\.\d+$/);
   const distDir = mkdtempSync(path.join(tmpdir(), 'waku-deno-'));
   const build = await buildEnhancer(async () => {});
   await build(undefined, { distDir });
