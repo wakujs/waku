@@ -499,10 +499,10 @@ export const prepareStandaloneSetup = (fixtureName: string) => {
         ),
       );
       const pnpmOverrides: Record<string, string> = {
-        ...(await readPnpmWorkspaceOverrides()),
-        waku: `file:${wakuPackageTgz}`,
         vite: createRequire(join(wakuDir, 'package.json'))('vite/package.json')
           .version as string,
+        ...(await readPnpmWorkspaceOverrides()),
+        waku: `file:${wakuPackageTgz}`,
       };
       for (const file of readdirSync(standaloneDir, {
         encoding: 'utf8',
