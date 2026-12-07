@@ -180,6 +180,23 @@ describe('getInput server action request validation', () => {
     }
   });
 
+  it('answers 400 when a server function body does not decode to an array', async () => {
+    for (const decoded of ['abc', {}]) {
+      const status = await getStatus(
+        getInput(
+          makeRequest({ origin: 'https://app.test' }),
+          makeConfig(),
+          undefined,
+          vi.fn().mockResolvedValue(decoded),
+          vi.fn(),
+          vi.fn(),
+          vi.fn().mockResolvedValue(vi.fn()),
+        ),
+      );
+      expect(status, JSON.stringify(decoded)).toBe(400);
+    }
+  });
+
   it('answers 400 when a form submission cannot be parsed', async () => {
     const input = await getInput(
       new Request('https://app.test/page', {
