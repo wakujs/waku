@@ -223,7 +223,6 @@ async function notifyUpdate() {
   const { name, version } = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
   );
-  // an aborted fetch keeps the process alive until its connection times out
   const latest = await new Promise<unknown>((resolve, reject) => {
     https
       .get(
