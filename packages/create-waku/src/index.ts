@@ -6,12 +6,13 @@ import {
   readdirSync,
   rmSync,
 } from 'node:fs';
+import https from 'node:https';
 import path from 'node:path';
+import { json } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import checkForUpdate from 'update-check';
 import {
   downloadAndExtract,
   parseExampleOption,
@@ -219,11 +220,24 @@ Options:
 }
 
 async function notifyUpdate() {
-  const packageJson = JSON.parse(
+  const { name, version } = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
   );
-  const result = await checkForUpdate(packageJson).catch(() => {});
-  if (result?.latest) {
+  const latest = await new Promise<unknown>((resolve, reject) => {
+    https
+      .get(
+        `https://registry.npmjs.org/${name}/latest`,
+        { signal: AbortSignal.timeout(2000) },
+        (res) => resolve(json(res)),
+      )
+      .on('error', reject);
+  })
+    .then((pkg) => (pkg as { version?: unknown }).version)
+    .catch(() => {});
+  if (
+    typeof latest === 'string' &&
+    version.localeCompare(latest, 'en-US', { numeric: true }) < 0
+  ) {
     console.log(`A new version of 'create-waku' is available!`);
     console.log('You can update by running: ');
     console.log();

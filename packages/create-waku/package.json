@@ -34,7 +34,6 @@
     "picocolors": "^1.1.1",
     "tar": "^7.5.22",
     "tsup": "^9.0.0",
-    "update-check": "^1.5.4",
     "vitest": "^5.1.0"
   }
 }
