@@ -453,6 +453,8 @@ The build utilities are:
 | `generateFile(fileName, body)`              | Write a file to `dist/public`. Accepts `ReadableStream` or `string`.                                 |
 | `generateDefaultHtml(fileName, options?)`   | Write the default client-rendered HTML shell to `dist/public`, optionally with extra bootstrap code. |
 
+A `fileName` is a path under `dist/public` with `/` separators. `generateFile` and `generateDefaultHtml` throw for a name that leaves the directory or has a backslash.
+
 The most common patterns are:
 
 Dynamic SSR only:

@@ -141,6 +141,9 @@ const toProcessBuild =
     });
 
     const getPublicFilePath = (fileName: string) => {
+      if (fileName.includes('\\')) {
+        throw new Error('fileName must not have a backslash: ' + fileName);
+      }
       const filePath = joinPath(DIST_PUBLIC, fileName);
       if (!filePath.startsWith(DIST_PUBLIC + '/')) {
         throw new Error('fileName escapes the public directory: ' + fileName);
@@ -163,8 +166,9 @@ const toProcessBuild =
         );
       },
       generateDefaultHtml: async (fileName, options) => {
+        const filePath = getPublicFilePath(fileName);
         const response = await renderUtils.renderHtmlFallback(options);
-        await emitFile(getPublicFilePath(fileName), response.body!);
+        await emitFile(filePath, response.body!);
       },
       unstable_registerPrunableFile,
     });

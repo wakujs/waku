@@ -52,10 +52,7 @@ export async function getInput(
   req: Request,
   config: Omit<Required<Config>, 'vite'>,
   temporaryReferences: unknown,
-  decodeReply: (
-    body: string | FormData,
-    options?: object,
-  ) => Promise<unknown[]>,
+  decodeReply: (body: string | FormData, options?: object) => Promise<unknown>,
   decodeAction: (body: FormData) => Promise<() => Promise<void>> | null,
   decodeFormState: (
     actionResult: unknown,
@@ -83,6 +80,9 @@ export async function getInput(
         decodeReply,
         temporaryReferences,
       );
+      if (!Array.isArray(args)) {
+        throw createBadRequest();
+      }
       input = {
         type: 'call',
         fn: (...args) => invokeServerFunction(serverFunction, args),
@@ -197,10 +197,7 @@ const createBadRequest = () => new Response('Bad Request', { status: 400 });
 
 const decodeRequestBody = async (
   req: Request,
-  decodeReply: (
-    body: string | FormData,
-    options?: object,
-  ) => Promise<unknown[]>,
+  decodeReply: (body: string | FormData, options?: object) => Promise<unknown>,
   temporaryReferences: unknown,
 ) => {
   const body = await readRequestBody(req);

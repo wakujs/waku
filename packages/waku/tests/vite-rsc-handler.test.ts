@@ -307,6 +307,26 @@ test.each([false, true])(
   },
 );
 
+test.each(['generateFile', 'generateDefaultHtml'] as const)(
+  'refuses a file name with a backslash in %s',
+  async (utility) => {
+    const emitFile = vi.fn();
+    const { processBuild } = runtime(
+      async () => null,
+      async ({ generateFile, generateDefaultHtml }) => {
+        const fileName = '..\\server\\index.js';
+        await (utility === 'generateFile'
+          ? generateFile(fileName, '')
+          : generateDefaultHtml(fileName));
+      },
+    );
+    await expect(
+      processBuild({ emitFile, unstable_registerPrunableFile: vi.fn() }),
+    ).rejects.toThrow('fileName must not have a backslash');
+    expect(emitFile).not.toHaveBeenCalled();
+  },
+);
+
 test.each(['http', 'rsc'] as const)(
   'Minimal handles a cancelled %s request without Router',
   async (type) => {
