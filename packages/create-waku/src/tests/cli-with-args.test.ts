@@ -166,6 +166,49 @@ describe('create-waku CLI with args', () => {
     );
   });
 
+  test('keeps existing files when the overwrite prompt gets a bare Enter', async () => {
+    createNonEmptyDir();
+    const cmd = runAsync(['--project-name', projectName, '--skip-install'], {
+      cwd: import.meta.dirname,
+      reject: false,
+    });
+    cmd.stdin.write('\r');
+    cmd.stdin.end();
+    const { stdout } = await cmd;
+    expect(stdout).toContain('Operation cancelled');
+    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe(
+      '{ "foo": "bar" }',
+    );
+  });
+
+  test('keeps the git repository when overwriting is confirmed', async () => {
+    createNonEmptyDir();
+    fs.mkdirSync(path.join(genPath, '.git'));
+    fs.writeFileSync(path.join(genPath, 'notes.txt'), '');
+    const cmd = runAsync(['--project-name', projectName, '--skip-install'], {
+      cwd: import.meta.dirname,
+      reject: false,
+    });
+    cmd.stdin.write('y');
+    cmd.stdin.end();
+    const { stdout } = await cmd;
+    expect(stdout).toContain('Setting up project...');
+    const names = fs.readdirSync(genPath);
+    expect(names).toContain('.git');
+    expect(names).toContain('src');
+    expect(names).not.toContain('notes.txt');
+  });
+
+  test('does not ask to overwrite a directory that holds only a git repository', () => {
+    fs.mkdirSync(path.join(genPath, '.git'), { recursive: true });
+    const { stdout } = run(['--project-name', projectName, '--skip-install'], {
+      cwd: import.meta.dirname,
+    });
+    expect(stdout).not.toContain('is not empty');
+    expect(stdout).toContain('Setting up project...');
+    expect(fs.readdirSync(genPath)).toContain('.git');
+  });
+
   test('rejects a whitespace-only project name without touching cwd', () => {
     createNonEmptyDir();
     const { stdout, exitCode } = run(

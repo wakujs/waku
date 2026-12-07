@@ -1,10 +1,15 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
-import fse from 'fs-extra/esm';
 import pc from 'picocolors';
 import checkForUpdate from 'update-check';
 import {
@@ -99,9 +104,8 @@ async function doPrompts() {
       .replace(/^[._]/, '')
       .replace(/[^a-z0-9-~]+/g, '-');
 
-  // if the dir is empty or not exist
   const canSafelyOverwrite = (dir: string) =>
-    !existsSync(dir) || readdirSync(dir).length === 0;
+    !existsSync(dir) || readdirSync(dir).every((name) => name === '.git');
 
   const templateNames = await readTemplateNames(templateRoot);
 
@@ -145,6 +149,7 @@ async function doPrompts() {
           if (!canSafelyOverwrite(targetDir)) {
             return p.confirm({
               message: `${results.projectName} is not empty. Remove existing files and continue?`,
+              initialValue: false,
             });
           }
           return Promise.resolve(true);
@@ -240,9 +245,11 @@ async function init() {
   console.log('Setting up project...');
 
   // doPrompts exits if the dir is not empty and overwriting was declined
-  fse.emptyDirSync(root);
-  if (!existsSync(root)) {
-    mkdirSync(root, { recursive: true });
+  mkdirSync(root, { recursive: true });
+  for (const name of readdirSync(root)) {
+    if (name !== '.git') {
+      rmSync(path.join(root, name), { recursive: true, force: true });
+    }
   }
 
   if (exampleOption) {
