@@ -74,7 +74,7 @@ test.each([
 
 test.each([
   { message: "server reference not found 'actions#save'", status: 404 },
-  { message: 'actions failed to load', status: 500 },
+  { message: "server reference not found 'actions'", status: 500 },
 ])(
   'returns $status when loading the server function throws "$message"',
   async ({ message, status }) => {
