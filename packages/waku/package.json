@@ -100,7 +100,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.6",
     "@vitejs/plugin-react": "^6.0.1",
-    "@vitejs/plugin-rsc": "^0.5.33",
+    "@vitejs/plugin-rsc": "^0.5.41",
     "dotenv": "^18.0.10",
     "hono": "^4.13.17",
     "magic-string": "^1.4.5",

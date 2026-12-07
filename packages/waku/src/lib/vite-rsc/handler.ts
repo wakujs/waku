@@ -38,6 +38,21 @@ const loadSsrEntryModule = () => {
   >('ssr', 'index');
 };
 
+const loadServerFunction = async (id: string) => {
+  try {
+    return await loadServerAction(id);
+  } catch (error) {
+    // the error of @vitejs/plugin-rsc for an export that the module does not have
+    if (
+      error instanceof Error &&
+      error.message === `server reference not found '${id}'`
+    ) {
+      return undefined;
+    }
+    throw error;
+  }
+};
+
 const toProcessRequest =
   (handleRequest: HandleRequest): ProcessRequest =>
   async (req) => {
@@ -81,7 +96,7 @@ const toProcessRequest =
         decodeReply,
         decodeAction,
         decodeFormState,
-        loadServerAction,
+        loadServerFunction,
       );
       res = await handleRequest(input, {
         ...renderUtils,
