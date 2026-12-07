@@ -404,29 +404,17 @@ const patchMonorepoPackageJson = (standaloneDir: string) => {
 
 // pnpm 11 ignores package.json `pnpm.overrides`. Standalone installs need the
 // same block from the repo's pnpm-workspace.yaml, plus the packed waku tarball.
-const readPnpmWorkspaceOverrides = (): Record<string, string> => {
-  const workspaceFile = fileURLToPath(
-    new URL('../pnpm-workspace.yaml', import.meta.url),
+const readPnpmWorkspaceOverrides = async (): Promise<
+  Record<string, string>
+> => {
+  const { stdout } = await execAsync(
+    'pnpm config list --json --location project',
+    {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      timeout: EXEC_TIMEOUT_MS,
+    },
   );
-  const overrides: Record<string, string> = {};
-  let inOverrides = false;
-  for (const line of readFileSync(workspaceFile, 'utf8').split('\n')) {
-    if (!/^\s/.test(line)) {
-      inOverrides = line.startsWith('overrides:');
-      continue;
-    }
-    if (!inOverrides) {
-      continue;
-    }
-    const match = /^ {2}([^:#\s][^:]*):\s*(.*?)\s*$/.exec(line);
-    const key = match?.[1];
-    const value = match?.[2];
-    if (!key || value === undefined) {
-      continue;
-    }
-    overrides[key] = value.replace(/^['"]|['"]$/g, '');
-  }
-  return overrides;
+  return JSON.parse(stdout).overrides ?? {};
 };
 
 const writePnpmWorkspaceFile = (
@@ -511,10 +499,10 @@ export const prepareStandaloneSetup = (fixtureName: string) => {
         ),
       );
       const pnpmOverrides: Record<string, string> = {
-        ...readPnpmWorkspaceOverrides(),
-        waku: `file:${wakuPackageTgz}`,
         vite: createRequire(join(wakuDir, 'package.json'))('vite/package.json')
           .version as string,
+        ...(await readPnpmWorkspaceOverrides()),
+        waku: `file:${wakuPackageTgz}`,
       };
       for (const file of readdirSync(standaloneDir, {
         encoding: 'utf8',
