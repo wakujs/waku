@@ -6,7 +6,9 @@ import {
   readdirSync,
   rmSync,
 } from 'node:fs';
+import https from 'node:https';
 import path from 'node:path';
+import { json } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
@@ -221,11 +223,17 @@ async function notifyUpdate() {
   const { name, version } = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
   );
-  const latest = await fetch(`https://registry.npmjs.org/${name}/latest`, {
-    signal: AbortSignal.timeout(2000),
+  // an aborted fetch keeps the process alive until its connection times out
+  const latest = await new Promise<unknown>((resolve, reject) => {
+    https
+      .get(
+        `https://registry.npmjs.org/${name}/latest`,
+        { signal: AbortSignal.timeout(2000) },
+        (res) => resolve(json(res)),
+      )
+      .on('error', reject);
   })
-    .then((res) => res.json() as Promise<{ version?: unknown }>)
-    .then((pkg) => pkg.version)
+    .then((pkg) => (pkg as { version?: unknown }).version)
     .catch(() => {});
   if (
     typeof latest === 'string' &&
