@@ -126,6 +126,9 @@ const toProcessBuild =
     });
 
     const getPublicFilePath = (fileName: string) => {
+      if (fileName.includes('\\')) {
+        throw new Error('fileName must not have a backslash: ' + fileName);
+      }
       const filePath = joinPath(DIST_PUBLIC, fileName);
       if (!filePath.startsWith(DIST_PUBLIC + '/')) {
         throw new Error('fileName escapes the public directory: ' + fileName);
