@@ -166,8 +166,9 @@ const toProcessBuild =
         );
       },
       generateDefaultHtml: async (fileName, options) => {
+        const filePath = getPublicFilePath(fileName);
         const response = await renderUtils.renderHtmlFallback(options);
-        await emitFile(getPublicFilePath(fileName), response.body!);
+        await emitFile(filePath, response.body!);
       },
       unstable_registerPrunableFile,
     });
