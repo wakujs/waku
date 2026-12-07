@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import checkForUpdate from 'update-check';
 import {
   downloadAndExtract,
   parseExampleOption,
@@ -219,11 +218,19 @@ Options:
 }
 
 async function notifyUpdate() {
-  const packageJson = JSON.parse(
+  const { name, version } = JSON.parse(
     readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
   );
-  const result = await checkForUpdate(packageJson).catch(() => {});
-  if (result?.latest) {
+  const latest = await fetch(`https://registry.npmjs.org/${name}/latest`, {
+    signal: AbortSignal.timeout(2000),
+  })
+    .then((res) => res.json() as Promise<{ version?: unknown }>)
+    .then((pkg) => pkg.version)
+    .catch(() => {});
+  if (
+    typeof latest === 'string' &&
+    version.localeCompare(latest, 'en-US', { numeric: true }) < 0
+  ) {
     console.log(`A new version of 'create-waku' is available!`);
     console.log('You can update by running: ');
     console.log();

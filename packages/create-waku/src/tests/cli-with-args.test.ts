@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Options, SyncOptions } from 'execa';
 import { execa, execaSync } from 'execa';
@@ -242,6 +243,12 @@ describe('create-waku CLI with args', () => {
     expect(stdout).toContain('--template');
     expect(stdout).toContain('--example');
     expect(stdout).toContain('--project-name');
+  });
+
+  test('writes nothing to the temp directory', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'create-waku-'));
+    run(['--help'], { env: { TMPDIR: tmpDir, TEMP: tmpDir, TMP: tmpDir } });
+    expect(fs.readdirSync(tmpDir)).toEqual([]);
   });
 
   test('accepts template option from command line', () => {
