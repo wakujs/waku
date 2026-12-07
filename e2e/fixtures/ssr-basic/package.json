@@ -9,15 +9,15 @@
     "start": "waku start"
   },
   "dependencies": {
-    "@ai-sdk/rsc": "^3.0.166",
-    "ai": "^7.0.166",
+    "@ai-sdk/rsc": "^3.0.191",
+    "ai": "^7.1.1",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1",
     "waku": "latest"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3"
   }
