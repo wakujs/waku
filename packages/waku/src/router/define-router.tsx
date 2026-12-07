@@ -315,9 +315,10 @@ const joinBuildTargets = <Target,>(
  * such as a slice, belongs to the first router that resolves it. The build
  * fails when two routers list the same build path or element ID.
  *
- * The routers share element IDs, so an ID such as `root` or `layout:/` must
- * render the same content in every router that defines it. For example, give
- * `createPages` the root component that `fsRouter` reads from `_root.tsx`.
+ * The routers share element IDs and cache keys, so an ID such as `root` or
+ * `layout:/`, or a `cacheKey`, must render the same content in every router
+ * that defines it. For example, give `createPages` the root component that
+ * `fsRouter` reads from `_root.tsx`.
  * Handler interceptors from every router wrap every request, in router order.
  * If one router's `initialize` fails, the next request runs every router's
  * `initialize` again, so each must be safe to rerun; those of `createPages`
