@@ -13,13 +13,14 @@ const mocks = vi.hoisted(() => ({
     (_data: unknown, _options?: object) =>
       new ReadableStream({ start: (c) => c.close() }),
   ),
+  loadServerAction: vi.fn(),
 }));
 vi.mock('@vitejs/plugin-rsc/rsc/server', () => ({
   createTemporaryReferenceSet: () => new Map(),
   decodeAction: vi.fn(),
   decodeFormState: vi.fn(),
   decodeReply: vi.fn(),
-  loadServerAction: vi.fn(),
+  loadServerAction: mocks.loadServerAction,
   renderToReadableStream: mocks.render,
 }));
 vi.mock('virtual:vite-rsc-waku/build-metadata', () => ({
@@ -68,6 +69,25 @@ test.each([
     );
     expect(response?.status).toBe(status);
     expect(handle).not.toHaveBeenCalled();
+  },
+);
+
+test.each([
+  { message: "server reference not found 'actions#save'", status: 404 },
+  { message: "server reference not found 'actions'", status: 500 },
+])(
+  'returns $status when loading the server function throws "$message"',
+  async ({ message, status }) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mocks.loadServerAction.mockRejectedValueOnce(new Error(message));
+    const response = await runtime(vi.fn()).processRequest(
+      new Request('https://app.example/RSC/F/actions/save.txt', {
+        method: 'POST',
+        headers: { origin: 'https://app.example' },
+        body: '[]',
+      }),
+    );
+    expect(response?.status).toBe(status);
   },
 );
 
