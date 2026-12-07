@@ -1,5 +1,4 @@
 import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'stream/web';
 import pc from 'picocolors';
 import * as tar from 'tar';
@@ -84,21 +83,19 @@ async function downloadAndExtractRepo(
   root: string,
   { username, name, branch, filePath }: RepoInfo,
 ) {
-  await pipeline(
-    await downloadTarStream(
+  await tar.x({
+    input: await downloadTarStream(
       `https://codeload.github.com/${username}/${name}/tar.gz/${branch}`,
     ),
-    tar.x({
-      cwd: root,
-      strip: filePath ? filePath.split('/').length + 1 : 1,
-      filter: (p) =>
-        p.startsWith(
-          `${name}-${branch?.replace(/\//g, '-')}${
-            filePath ? `/${filePath}/` : '/'
-          }`,
-        ),
-    }),
-  );
+    cwd: root,
+    strip: filePath ? filePath.split('/').length + 1 : 1,
+    filter: (p) =>
+      p.startsWith(
+        `${name}-${branch?.replace(/\//g, '-')}${
+          filePath ? `/${filePath}/` : '/'
+        }`,
+      ),
+  });
 }
 
 function getValidURL(url: string): URL | undefined {
