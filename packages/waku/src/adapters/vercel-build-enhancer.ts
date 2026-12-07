@@ -34,13 +34,13 @@ export default getRequestListener(
 `;
   const publicDir = path.resolve(distDir, DIST_PUBLIC);
   const outputDir = path.resolve('.vercel', 'output');
+  rmSync(outputDir, { recursive: true, force: true });
   cpSync(publicDir, path.join(outputDir, 'static'), { recursive: true });
 
   if (serverless) {
     // for serverless function
     // TODO(waku): can use `@vercel/nft` to packaging with native dependencies
     const serverlessDir = path.join(outputDir, 'functions', rscBase + '.func');
-    rmSync(serverlessDir, { recursive: true, force: true });
     mkdirSync(path.join(serverlessDir, distDir), {
       recursive: true,
     });
