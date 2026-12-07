@@ -23,4 +23,4 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - run: pnpm run compile
-      - run: pnpm dlx pkg-pr-new@0.0.95 publish packages/waku
+      - run: pnpm exec pkg-pr-new publish packages/waku
