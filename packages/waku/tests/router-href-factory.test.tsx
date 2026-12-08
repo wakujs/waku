@@ -189,7 +189,7 @@ describe('locally typed href factories', () => {
   test('rejects completed dot segments without rejecting encoded or prefixed values', () => {
     const post = createRouteHref({ path: '/products/[id]' });
     const docs = createRouteHref({ path: '/docs/[...parts]' });
-    for (const id of ['.', '..']) {
+    for (const id of ['.', '..', 'a/..']) {
       expect(() => post({ params: { id } })).toThrow(/dot-segment/);
       expect(() => docs({ params: { parts: ['a', id, 'b'] } })).toThrow(
         /dot-segment/,
@@ -197,7 +197,7 @@ describe('locally typed href factories', () => {
     }
     const prefixed = createRouteHref({ path: '/@[id]' });
     expect(prefixed({ params: { id: '..' } })).toBe('/@..');
-    for (const id of ['a/..', '%2e%2e', 'a.b']) {
+    for (const id of ['%2e%2e', 'a.b']) {
       const href = post({ params: { id } });
       expect(new URL(href, 'http://localhost').pathname).toBe(href);
     }

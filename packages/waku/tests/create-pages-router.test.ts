@@ -272,6 +272,7 @@ describe('createPages router integration', () => {
 
     expect(await requestRoute('/exists/')).toBeNull();
     expect(await requestRoute('/exists/index.html')).toBeNull();
+    expect(await requestRoute('/exists/..%2fother')).toBeNull();
     expect(catchAllRenderer).not.toHaveBeenCalled();
     expect(await requestRoute('/exists')).not.toBeNull();
     expect(catchAllRenderer).toHaveBeenCalledOnce();
