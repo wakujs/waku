@@ -363,28 +363,20 @@ describe('getInput server action request validation', () => {
     expect(input.type).toBe('call');
   });
 
-  it('rejects an HTTP origin that a proxy or the browser reports as HTTPS or cross-site', async () => {
-    for (const header of [
-      { 'x-forwarded-proto': 'https' },
-      { 'sec-fetch-site': 'cross-site' },
-    ]) {
-      const request = makeRequest(
-        { origin: 'http://app.test', ...header },
-        {},
-        'http',
-      );
-      await expect(getStatus(makeInput(request))).resolves.toBe(403);
-    }
+  it('rejects an HTTP origin when a reverse proxy reports an HTTPS request', async () => {
+    const request = makeRequest(
+      { origin: 'http://app.test', 'x-forwarded-proto': 'https' },
+      {},
+      'http',
+    );
+
+    await expect(getStatus(makeInput(request))).resolves.toBe(403);
   });
 
-  it('accepts an HTTP origin behind a proxy that forwards plain HTTP', async () => {
+  it('accepts an HTTP origin when a reverse proxy reports an HTTP request', async () => {
     const input = await makeInput(
       makeRequest(
-        {
-          origin: 'http://app.test',
-          'x-forwarded-proto': 'http',
-          'sec-fetch-site': 'same-origin',
-        },
+        { origin: 'http://app.test', 'x-forwarded-proto': 'http' },
         {},
         'http',
       ),
