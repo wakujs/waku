@@ -256,7 +256,8 @@ When a render-time intent replaces a document, Router starts cancellation of its
 body without waiting for stream cleanup, which may depend on another tee or clone
 consumer. The replacement supplies the entire response. Add cookies and other
 application headers in an interceptor after `next()` returns the final response.
-Redirects and not-found documents default to `Cache-Control: private, no-store`.
+Documents rendered for a request, redirects, and not-found documents default to
+`Cache-Control: private, no-store`.
 
 On failure, retained elements can describe an earlier route. The attempted URL
 and error state belong to the client binding, not the server metadata.

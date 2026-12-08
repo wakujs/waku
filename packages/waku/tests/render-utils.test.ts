@@ -172,6 +172,31 @@ describe('createRenderUtils', () => {
     expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
   });
 
+  test('HTML responses carry the cache policy of a Flight stream', async () => {
+    const renderUtils = createRenderUtils({
+      temporaryReferences: undefined,
+      renderToReadableStream: () => new ReadableStream(),
+      loadSsrEntryModule: async () =>
+        ({
+          INTERNAL_renderHtmlStream: async () => ({
+            stream: new ReadableStream(),
+          }),
+          INTERNAL_renderHtmlFallback: async () => '<html></html>',
+        }) as any,
+      buildId: '',
+      onError: vi.fn(),
+    });
+
+    for (const response of [
+      await renderUtils.renderHtml(new ReadableStream(), 'app', {
+        rscPath: '',
+      }),
+      await renderUtils.renderHtmlFallback(),
+    ]) {
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+    }
+  });
+
   test('passes extra bootstrap code to the HTML renderer', async () => {
     const renderHtmlStream = vi.fn().mockResolvedValue({
       stream: new ReadableStream(),
