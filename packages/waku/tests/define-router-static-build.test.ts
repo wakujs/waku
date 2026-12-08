@@ -396,6 +396,7 @@ describe('define-router handleBuild', () => {
     '/blog/./post',
     '/blog/%2e%2e/dashboard',
     '/blog/.%2E/dashboard',
+    '/blog/..%2Fdashboard',
     '/blog\\dashboard',
     '/blog/.\t./dashboard',
     '/blog/..\n/dashboard',

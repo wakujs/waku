@@ -5,7 +5,10 @@ import {
   encodeRscPath,
   encodeServerFunctionId,
 } from '../src/lib/utils-isomorphic/rsc-path.js';
-import { pathnameToRoutePath } from '../src/router/isomorphic-utils/route-path.js';
+import {
+  isRoutePath,
+  pathnameToRoutePath,
+} from '../src/router/isomorphic-utils/route-path.js';
 import {
   decodeRoutePath,
   encodeRequestedRoutePath,
@@ -116,6 +119,17 @@ describe('pathnameToRoutePath', () => {
   });
 });
 
+describe('isRoutePath', () => {
+  test('rejects a dot segment that percent-decoding reveals', () => {
+    for (const pathname of ['/x/..%2fy', '/x/%2E%2e%2Fy', '/x%5c..%5cy']) {
+      expect(isRoutePath(pathname), pathname).toBe(false);
+    }
+    for (const pathname of ['/x/a%2fb', '/x/..y%2f...']) {
+      expect(isRoutePath(pathname), pathname).toBe(true);
+    }
+  });
+});
+
 describe('encodeRoutePath', () => {
   test('encodes routePath', () => {
     expect(encodeRoutePath('/')).toBe('R/_root');
@@ -161,9 +175,10 @@ describe('encodeSliceId', () => {
   test('encodes a slice id', () => {
     expect(encodeSliceId('sidebar')).toBe('S/sidebar');
     expect(encodeSliceId('tooltip/a..b')).toBe('S/tooltip/a..b');
+    expect(encodeSliceId('tooltip/a%2Fb')).toBe('S/tooltip/a%2Fb');
   });
 
-  test('throws on an id that a URL or a build would resolve to another path', () => {
+  test('throws on an id that a URL, a proxy or a build would resolve to another path', () => {
     for (const sliceId of [
       '/a',
       'a//b',
@@ -171,6 +186,8 @@ describe('encodeSliceId', () => {
       'a/%2E%2e/x',
       'a/.%2E/x',
       'a/./x',
+      'a/..%2Fx',
+      'a%5c..%5cx',
       'a\\..\\x',
       'a?x',
       'a#x',
@@ -203,6 +220,10 @@ describe('encodeRequestedRoutePath', () => {
         pathname,
       ).toBeNull();
     }
+  });
+
+  test('leaves a path with a dot segment out of the encoded value', () => {
+    expect(encodeRequestedRoutePath('/x/..%2f..%2fy')).toBe('R');
   });
 });
 
