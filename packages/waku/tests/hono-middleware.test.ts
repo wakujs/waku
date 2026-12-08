@@ -17,6 +17,7 @@ describe('rscMiddleware', () => {
         processRequest: async () =>
           new Response('page', {
             status: 404,
+            statusText: 'Missing',
             headers: {
               'cache-control': 'private, no-store',
               'set-cookie': 'session=1',
@@ -28,16 +29,18 @@ describe('rscMiddleware', () => {
     const res = await app.request('http://example.com/');
 
     expect(res.status).toBe(404);
+    expect(res.statusText).toBe('Missing');
     expect(await res.text()).toBe('page');
     expect(res.headers.get('x-frame-options')).toBe('DENY');
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(res.headers.getSetCookie()).toEqual(['theme=dark', 'session=1']);
   });
 
-  test('returns the response itself when no header was prepared', async () => {
+  test('returns the response itself when a middleware prepared a status and no header', async () => {
     const response = new Response('page');
     const app = new Hono();
-    app.use(async (_c, next) => {
+    app.use(async (c, next) => {
+      c.status(103);
       await next();
     });
     app.use(rscMiddleware({ processRequest: async () => response }));

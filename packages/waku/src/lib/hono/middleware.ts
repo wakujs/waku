@@ -4,7 +4,14 @@ import type { Hono } from 'hono/tiny';
 import type { ProcessRequest } from '../types.js';
 
 const hasPreparedHeaders = (c: Context) =>
-  !c.newResponse(null).headers.keys().next().done;
+  !c.newResponse(null, 200).headers.keys().next().done;
+
+const withPreparedHeaders = (c: Context, res: Response) =>
+  new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: c.newResponse(null, res).headers,
+  });
 
 export function rscMiddleware({
   processRequest,
@@ -15,7 +22,7 @@ export function rscMiddleware({
     const req = c.req.raw;
     const res = await processRequest(req);
     if (res) {
-      c.res = hasPreparedHeaders(c) ? c.newResponse(res.body, res) : res;
+      c.res = hasPreparedHeaders(c) ? withPreparedHeaders(c, res) : res;
       return;
     }
     await next();
