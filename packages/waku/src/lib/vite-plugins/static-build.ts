@@ -28,11 +28,13 @@ const resolveModuleId = (moduleId: string, rootDir: string) => {
 export function staticBuildPlugin({
   srcDir,
   distDir,
-  startPreviewServer,
+  startPreviewServer = async () => {
+    throw new Error('Preview server is not available.');
+  },
 }: {
   srcDir: string;
   distDir: string;
-  startPreviewServer: () => Promise<PreviewServer>;
+  startPreviewServer?: () => Promise<PreviewServer>;
 }): Plugin {
   let rscBundle: Rollup.OutputBundle | undefined;
   return {
