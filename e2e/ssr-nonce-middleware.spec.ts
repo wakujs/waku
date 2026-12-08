@@ -27,6 +27,17 @@ test.describe(`ssr-nonce-middleware`, () => {
     expect(html).toMatch(/nonce="[^"]+"/);
   });
 
+  test('documents rendered for a request are sent with Cache-Control: private, no-store', async ({
+    request,
+  }) => {
+    for (const pathname of ['/', '/no-ssr']) {
+      const response = await request.get(`http://localhost:${port}${pathname}`);
+      expect(response.headers()['cache-control'], pathname).toBe(
+        'private, no-store',
+      );
+    }
+  });
+
   test('page renders correctly without CSP violations', async ({ page }) => {
     const cspViolations: string[] = [];
     page.on('console', (msg) => {
