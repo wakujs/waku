@@ -138,18 +138,6 @@ const decodeRsc = (
 const buildIdMismatch = Symbol('waku.build-id-mismatch');
 
 /**
- * Recognizes the rejection of an RSC fetch whose response comes from a
- * different build.
- *
- * @deprecated Use `unstable_shouldReloadForBuildIdMismatch`. With `true` as
- * its second argument, it returns `true` for every such rejection, as this
- * does.
- */
-export function isBuildIdMismatch(error: unknown): boolean {
-  return error instanceof Error && error.cause === buildIdMismatch;
-}
-
-/**
  * Tells whether to reload the page for the rejection of an RSC fetch whose
  * response comes from a different build, such as a newer deploy. It records
  * the reload and returns `true` at most once per build in a tab, so a response

@@ -12,7 +12,6 @@ import { setAllEnv } from '../env.js';
 import { createProgressLogger } from '../utils-build/progress-logger.js';
 import { pruneBuildOutput } from '../utils-build/prune-build.js';
 import { joinPath } from '../utils-isomorphic/path.js';
-import { startPreviewServer as startPreviewServerFromCli } from '../vite-rsc/preview.js';
 import type { PreviewServer } from '../vite-rsc/preview.js';
 
 const resolveModuleId = (moduleId: string, rootDir: string) => {
@@ -29,7 +28,9 @@ const resolveModuleId = (moduleId: string, rootDir: string) => {
 export function staticBuildPlugin({
   srcDir,
   distDir,
-  startPreviewServer = startPreviewServerFromCli,
+  startPreviewServer = async () => {
+    throw new Error('Preview server is not available.');
+  },
 }: {
   srcDir: string;
   distDir: string;

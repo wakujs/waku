@@ -1290,8 +1290,8 @@ importers:
         specifier: latest
         version: link:../../../packages/waku
       waku-navigation:
-        specifier: ^0.0.8
-        version: 0.0.8(react@19.3.1)(waku@packages+waku)
+        specifier: ^0.0.9
+        version: 0.0.9(react@19.3.1)(waku@packages+waku)
     devDependencies:
       '@types/react':
         specifier: ^19.3.3
@@ -6848,11 +6848,11 @@ packages:
       react: '>=19.0.0'
       waku: '>=1.0.0-rc.4'
 
-  waku-navigation@0.0.8:
-    resolution: {integrity: sha512-+GLm7f50oXzzzXLGxMce9CRBSvadIgb6wC1BQ/ijuUo8mqWFpDYatLMFpNhnXSs7GHx7TqrE8VCmVChuLe8xBQ==}
+  waku-navigation@0.0.9:
+    resolution: {integrity: sha512-72VFn3E2Z+aOi23QWEnd2ri/pmhnTChBCNXbtBkfo5koOoixnaklyFCw614ilS9FhChaYBN97XS+mkZVaUiobA==}
     peerDependencies:
       react: '>=19.0.0'
-      waku: '>=1.0.0-rc.5'
+      waku: '>=1.0.0-rc.6'
 
   watchpack@2.6.4:
     resolution: {integrity: sha512-5H3Tce2GfzWbcr9VnSqyak2whFaONw4BdmI5BDnMXold4qSlCFd64XaMQESRh2vkDKmdUkv6rUo17UvZ9f9nXw==}
@@ -12610,7 +12610,7 @@ snapshots:
       react: 19.3.1
       waku: link:packages/waku
 
-  waku-navigation@0.0.8(react@19.3.1)(waku@packages+waku):
+  waku-navigation@0.0.9(react@19.3.1)(waku@packages+waku):
     dependencies:
       react: 19.3.1
       waku: link:packages/waku
