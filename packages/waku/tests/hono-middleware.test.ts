@@ -1,6 +1,53 @@
 import { Hono } from 'hono';
 import { describe, expect, test } from 'vitest';
-import { middlewareRunner } from '../src/lib/hono/middleware.js';
+import { middlewareRunner, rscMiddleware } from '../src/lib/hono/middleware.js';
+
+describe('rscMiddleware', () => {
+  test('merges headers a middleware prepared before next into the response, whose own headers win', async () => {
+    const app = new Hono();
+    app.use(async (c, next) => {
+      c.header('x-frame-options', 'DENY');
+      c.header('cache-control', 'public');
+      c.header('set-cookie', 'theme=dark');
+      c.status(201);
+      await next();
+    });
+    app.use(
+      rscMiddleware({
+        processRequest: async () =>
+          new Response('page', {
+            status: 404,
+            statusText: 'Missing',
+            headers: {
+              'cache-control': 'private, no-store',
+              'set-cookie': 'session=1',
+            },
+          }),
+      }),
+    );
+
+    const res = await app.request('http://example.com/');
+
+    expect(res.status).toBe(404);
+    expect(res.statusText).toBe('Missing');
+    expect(await res.text()).toBe('page');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.getSetCookie()).toEqual(['theme=dark', 'session=1']);
+  });
+
+  test('returns the response itself when a middleware prepared a status and no header', async () => {
+    const response = new Response('page');
+    const app = new Hono();
+    app.use(async (c, next) => {
+      c.status(103);
+      await next();
+    });
+    app.use(rscMiddleware({ processRequest: async () => response }));
+
+    expect(await app.request('http://example.com/')).toBe(response);
+  });
+});
 
 describe('middlewareRunner', () => {
   test('preserves response returned by a middleware module', async () => {

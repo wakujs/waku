@@ -8,4 +8,10 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
       queueState.message = String(batch.messages[0]?.body ?? '');
     },
   },
+  middlewareFns: [
+    () => async (c, next) => {
+      c.header('x-frame-options', 'DENY');
+      await next();
+    },
+  ],
 });
