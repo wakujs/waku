@@ -35,10 +35,11 @@ export function rscMiddleware({
     const req = c.req.raw;
     const res = await processRequest(req);
     if (res) {
-      replaceResponse(
-        c,
-        hasPreparedHeaders(c) ? withPreparedHeaders(c, res) : res,
-      );
+      if (hasPreparedHeaders(c)) {
+        replaceResponse(c, withPreparedHeaders(c, res));
+      } else {
+        c.res = res;
+      }
       return;
     }
     await next();

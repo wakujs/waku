@@ -64,6 +64,26 @@ describe('rscMiddleware', () => {
     expect(res.headers.getSetCookie()).toEqual(['theme=dark', 'session=1']);
   });
 
+  test('lets a middleware that read c.res before next set a header on a redirect after it', async () => {
+    const app = new Hono();
+    app.use(async (c, next) => {
+      void c.res;
+      await next();
+      c.res.headers.set('x-custom', 'value');
+    });
+    app.use(
+      rscMiddleware({
+        processRequest: async () =>
+          Response.redirect('https://example.com/next', 302),
+      }),
+    );
+
+    const res = await app.request('http://example.com/');
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('x-custom')).toBe('value');
+  });
+
   test('returns the response itself when a middleware prepared a status and no header', async () => {
     const response = new Response('page');
     const app = new Hono();
