@@ -14,16 +14,16 @@ export function encodeRscPath(rscPath: string) {
   return rscPath + '.txt';
 }
 
-export function decodeRscPath(rscPath: string) {
-  if (!rscPath.endsWith('.txt')) {
-    throw new Error('Invalid encoded rscPath');
-  }
-  rscPath = rscPath.slice(0, -'.txt'.length);
+export function decodeRscPath(encoded: string) {
+  let rscPath = encoded.slice(0, -'.txt'.length);
   if (rscPath.startsWith('_')) {
     rscPath = rscPath.slice(1);
   }
   if (rscPath.endsWith('_')) {
     rscPath = rscPath.slice(0, -1);
+  }
+  if (encodeRscPath(rscPath) !== encoded) {
+    throw new Error('Invalid encoded rscPath');
   }
   return rscPath;
 }
@@ -63,10 +63,14 @@ export function decodeServerFunctionId(encoded: string) {
     return null;
   }
   const index = encoded.lastIndexOf('/');
-  const file = encoded.slice(SERVER_FUNCTION_PREFIX.length, index);
+  let file = encoded.slice(SERVER_FUNCTION_PREFIX.length, index);
   const name = encoded.slice(index + 1);
   if (file.startsWith('_')) {
-    return file.slice(1) + '#' + name;
+    file = file.slice(1);
   }
-  return file + '#' + name;
+  const serverFunctionId = file + '#' + name;
+  if (encodeServerFunctionId(serverFunctionId) !== encoded) {
+    throw new Error('Invalid encoded serverFunctionId');
+  }
+  return serverFunctionId;
 }

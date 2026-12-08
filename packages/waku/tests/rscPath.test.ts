@@ -60,6 +60,12 @@ describe('decodeRscPath', () => {
   test('throws on invalid rscPath', () => {
     expect(() => decodeRscPath('foo')).toThrow();
   });
+
+  test('throws unless encodeRscPath returns the input', () => {
+    for (const encoded of ['.txt', '__.txt', '_foo.txt', 'foo_.txt']) {
+      expect(() => decodeRscPath(encoded), encoded).toThrow();
+    }
+  });
 });
 
 describe('encodeServerFunctionId', () => {
@@ -87,6 +93,12 @@ describe('decodeServerFunctionId', () => {
 
   test('returns null on invalid serverFunctionId', () => {
     expect(decodeServerFunctionId('foo/bar')).toBe(null);
+  });
+
+  test('throws unless encodeServerFunctionId returns the input', () => {
+    for (const encoded of ['F/foo', 'F/_foo/bar', 'F//foo/bar']) {
+      expect(() => decodeServerFunctionId(encoded), encoded).toThrow();
+    }
   });
 });
 

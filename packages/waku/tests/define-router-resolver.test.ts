@@ -743,7 +743,7 @@ describe('defineRouter route resolver', () => {
         path === '/origin' ? createRouterDefinition(query) : null,
     });
     const utils = makeUtils();
-    const req = new Request('http://localhost/RSC/F/action.txt', {
+    const req = new Request('http://localhost/RSC/F/actions/save.txt', {
       method: 'POST',
       headers: { [ACTION_LOCATION_HEADER]: '/origin?q=one' },
     });
@@ -755,7 +755,7 @@ describe('defineRouter route resolver', () => {
     await router.handleRequest(
       {
         type: 'call',
-        pathname: '/RSC/F/action.txt',
+        pathname: '/RSC/F/actions/save.txt',
         req,
         args: [],
         fn: async () => {
