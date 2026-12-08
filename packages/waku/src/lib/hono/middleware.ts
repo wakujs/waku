@@ -21,6 +21,11 @@ const withPreparedHeaders = (c: Context, res: Response) => {
   return merged;
 };
 
+const replaceResponse = (c: Context, res: Response) => {
+  c.res = undefined;
+  c.res = res;
+};
+
 export function rscMiddleware({
   processRequest,
 }: {
@@ -30,7 +35,10 @@ export function rscMiddleware({
     const req = c.req.raw;
     const res = await processRequest(req);
     if (res) {
-      c.res = hasPreparedHeaders(c) ? withPreparedHeaders(c, res) : res;
+      replaceResponse(
+        c,
+        hasPreparedHeaders(c) ? withPreparedHeaders(c, res) : res,
+      );
       return;
     }
     await next();
