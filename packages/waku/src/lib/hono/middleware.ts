@@ -6,12 +6,20 @@ import type { ProcessRequest } from '../types.js';
 const hasPreparedHeaders = (c: Context) =>
   !c.newResponse(null, 200).headers.keys().next().done;
 
-const withPreparedHeaders = (c: Context, res: Response) =>
-  new Response(res.body, {
-    status: res.status,
-    statusText: res.statusText,
-    headers: c.newResponse(null, res).headers,
+const withPreparedHeaders = (c: Context, res: Response) => {
+  const { headers } = c.newResponse(null, {
+    status: 200,
+    headers: res.headers,
   });
+  const merged = new Response(res.body, res);
+  for (const key of [...merged.headers.keys()]) {
+    merged.headers.delete(key);
+  }
+  for (const [key, value] of headers) {
+    merged.headers.append(key, value);
+  }
+  return merged;
+};
 
 export function rscMiddleware({
   processRequest,

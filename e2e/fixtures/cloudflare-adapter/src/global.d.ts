@@ -7,3 +7,12 @@ declare module 'cloudflare:workers' {
   };
   export const waitUntil: (promise: Promise<unknown>) => void;
 }
+
+declare class WebSocketPair {
+  0: WebSocket;
+  1: WebSocket & { accept(): void };
+}
+
+interface ResponseInit {
+  webSocket?: WebSocket;
+}
