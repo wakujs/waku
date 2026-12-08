@@ -4,7 +4,7 @@ import type {
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
 import {
-  isDotSegment,
+  hasDotSegment,
   pathnameToRoutePath,
 } from '../isomorphic-utils/route-path.js';
 import {
@@ -96,7 +96,7 @@ export function createBuildHandler({
           !pathname.startsWith('/') ||
           pathname.includes('//') ||
           /[?#\\]|\p{Cc}/u.test(pathname) ||
-          pathname.split('/').some(isDotSegment)
+          hasDotSegment(pathname)
         ) {
           throw new Error('Build path must be a pathname: ' + pathname);
         }

@@ -28,7 +28,7 @@ import {
 import type { PathSpec } from './isomorphic-utils/path-spec.js';
 import {
   getGrouplessPath,
-  isDotSegment,
+  hasDotSegment,
   isRoutePath,
   pathnameToRoutePath,
 } from './isomorphic-utils/route-path.js';
@@ -1360,7 +1360,7 @@ const assertStaticPathSegment = (
     typeof slug !== 'string' ||
     slug === '' ||
     /[/\\?#]|\p{Cc}/u.test(slug) ||
-    isDotSegment(segment) ||
+    hasDotSegment(segment) ||
     (hasRouteGroups && segment.startsWith('('))
   ) {
     throw new Error(`Invalid staticPaths value: ${JSON.stringify(slug)}`);

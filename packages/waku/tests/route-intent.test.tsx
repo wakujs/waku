@@ -1044,6 +1044,19 @@ test('a navigation to a path that is not a route path requests it as written and
   expect(window.location.pathname).toBe('/exists///');
 });
 
+test('a navigation to a path with an encoded dot segment requests no part of it and shows the not-found page', async () => {
+  mocks.queue.push({ ...payload('/one'), [HAS404_ID]: true });
+  const view = await mount();
+  mocks.queue.push({ ...payload('/404'), [HAS404_ID]: true });
+  await act(async () => {
+    await controls.router.push('/exists/..%2f..%2fother');
+    await flush();
+  });
+  expect(requestedPathnames().at(-1)).toBe('/RSC/R.txt');
+  expect(view.textContent).toContain('Page /404');
+  expect(window.location.pathname).toBe('/exists/..%2f..%2fother');
+});
+
 test('without a not-found page, a path that is not a route path is requested as written and fails as a missing route', async () => {
   mocks.queue.push(payload('/one'));
   const view = await mount();

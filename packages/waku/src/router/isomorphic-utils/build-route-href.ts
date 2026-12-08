@@ -8,7 +8,7 @@ import {
   parseExactPath,
   parsePathWithSlug,
 } from './path-spec.js';
-import { getGrouplessPath } from './route-path.js';
+import { getGrouplessPath, hasDotSegment } from './route-path.js';
 
 export type PathPattern = [PagePath<CreatePagesConfig>] extends [never]
   ? string
@@ -78,7 +78,7 @@ export function buildRouteHref(
       segments.push(prefix + encodeURIComponent(value) + suffix);
     }
   }
-  if (segments.some((segment) => segment === '.' || segment === '..')) {
+  if (segments.some(hasDotSegment)) {
     throw new Error(`Cannot build "${path}" with dot-segment params`);
   }
   const pathname = '/' + segments.join('/');

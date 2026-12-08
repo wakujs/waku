@@ -107,7 +107,7 @@ export default adapter(pages);
 
 Pages can also render a segment route (e.g., `/blog/[slug]`). The rendered React component automatically receives a prop named by the segment (e.g, `slug`) with the value of the rendered segment (e.g., `'introducing-waku'`). If statically prerendering a segment route at build time, a `staticPaths` array must also be provided.
 
-**Note:** When using `staticPaths`, spaces in slug values are sanitized to `-`. Each value must be one path segment, so the build fails for an empty value, for `.` or `..` (percent-encoded or not), and for a value that contains `/`, `\\`, `?`, `#` or a control character. A page or layout segment also cannot start with `(`, which reads as a route group, and a page or API route cannot end in `index.html`.
+**Note:** When using `staticPaths`, spaces in slug values are sanitized to `-`. Each value must be one path segment, so the build fails for an empty value, for a value that has a `.` or `..` segment once percent-decoded (`%2e%2e` and `..%2Fa` both count), and for a value that contains `/`, `\\`, `?`, `#` or a control character. A page or layout segment also cannot start with `(`, which reads as a route group, and a page or API route cannot end in `index.html`.
 
 ```tsx
 // ./src/waku.server.tsx
@@ -880,7 +880,7 @@ export const HomePage = () => {
 
 When `<Slice id="tooltip/123" lazy />` is requested, Waku matches it against the `tooltip/[id]` pattern, extracts `{ id: "123" }`, and passes those params as props to the component.
 
-A lazy slice is requested by its ID as a URL path. An ID that starts with `/`, contains `//`, `?`, `#`, `\` or a control character, or has a `.` or `..` segment, percent-encoded or not, throws.
+A lazy slice is requested by its ID as a URL path. An ID that starts with `/`, contains `//`, `?`, `#`, `\` or a control character, or has a `.` or `..` segment once percent-decoded (`..%2F` counts), throws.
 
 With the file-system router, slug slices work the same way as slug pages: create a file at `src/pages/_slices/tooltip/[id].tsx` and the ID pattern is derived from the file path.
 

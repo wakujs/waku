@@ -209,7 +209,11 @@ describe('createPages router integration', () => {
       expect(await requestDocument(pathname), pathname).toBe(200);
     }
     expect(userRenderer).toHaveBeenCalledTimes(3);
-    for (const pathname of ['/users/123///', '/users/index.html/index.html']) {
+    for (const pathname of [
+      '/users/123///',
+      '/users/index.html/index.html',
+      '/users/..%2f123',
+    ]) {
       expect(await requestDocument(pathname), pathname).toBe(404);
     }
     expect(userRenderer).toHaveBeenCalledTimes(3);
@@ -268,6 +272,7 @@ describe('createPages router integration', () => {
 
     expect(await requestRoute('/exists/')).toBeNull();
     expect(await requestRoute('/exists/index.html')).toBeNull();
+    expect(await requestRoute('/exists/..%2fother')).toBeNull();
     expect(catchAllRenderer).not.toHaveBeenCalled();
     expect(await requestRoute('/exists')).not.toBeNull();
     expect(catchAllRenderer).toHaveBeenCalledOnce();
