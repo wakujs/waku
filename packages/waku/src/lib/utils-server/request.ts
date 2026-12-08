@@ -167,6 +167,7 @@ const validateSameOriginPost = (req: Request) => {
     throw new Response('Method Not Allowed', { status: 405 });
   }
   const origin = req.headers.get('origin');
+  const isCrossSite = req.headers.get('sec-fetch-site') === 'cross-site';
   if (origin) {
     if (origin === 'null') {
       throw new Response('Forbidden', { status: 403 });
@@ -188,7 +189,13 @@ const validateSameOriginPost = (req: Request) => {
     ) {
       throw new Response('Forbidden', { status: 403 });
     }
-  } else if (req.headers.get('sec-fetch-site') === 'cross-site') {
+    if (
+      originUrl.protocol === 'http:' &&
+      (isCrossSite || req.headers.get('x-forwarded-proto') === 'https')
+    ) {
+      throw new Response('Forbidden', { status: 403 });
+    }
+  } else if (isCrossSite) {
     throw new Response('Forbidden', { status: 403 });
   }
 };
