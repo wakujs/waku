@@ -54,11 +54,12 @@ Create a `serverless.yml` with this content and change `service:` to your projec
 ```yml
 service: waku-aws-lambda
 frameworkVersion: '3'
-configValidationMode: error
+# Serverless v3 validates runtimes only up to nodejs20.x, which AWS has deprecated.
+configValidationMode: warn
 
 provider:
   name: aws
-  runtime: nodejs20.x
+  runtime: nodejs22.x
   architecture: arm64
   deploymentMethod: direct
   region: us-east-1
@@ -237,7 +238,7 @@ export class WakuStack extends cdk.Stack {
       }),
       handler: 'serve-aws-lambda.handler',
       architecture: lambda.Architecture.ARM_64,
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_22_X,
     });
 
     const httpApi = new HttpApi(this, 'waku-http-api', {
@@ -259,9 +260,10 @@ export class WakuStack extends cdk.Stack {
 
 This configuration will include all files from the `./private` directory in the final deployment.
 
-Deploy to AWS:
+Deploy to AWS. CDK reads `dist` before it runs the bundling step, so build once before the first deploy:
 
 ```sh
+pnpm exec waku build
 pnpm cdk deploy WakuStack
 ```
 
