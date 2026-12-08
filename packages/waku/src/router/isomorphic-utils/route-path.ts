@@ -52,12 +52,16 @@ export function pathnameToRoutePath(pathname: string): string {
   return pathname || '/';
 }
 
-export function isDotSegment(segment: string): boolean {
-  return /^(?:\.|%2e){1,2}$/i.test(segment);
+export function hasDotSegment(path: string): boolean {
+  return /(?:^|[/\\]|%2f|%5c)(?:\.|%2e){1,2}(?=$|[/\\]|%2f|%5c)/i.test(path);
 }
 
 export function isRoutePath(pathname: string): boolean {
-  return pathname.startsWith('/') && pathnameToRoutePath(pathname) === pathname;
+  return (
+    pathname.startsWith('/') &&
+    pathnameToRoutePath(pathname) === pathname &&
+    !hasDotSegment(pathname)
+  );
 }
 
 export function getComponentIds(routePath: string): readonly string[] {

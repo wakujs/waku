@@ -2131,6 +2131,7 @@ describe('createPages pages and layouts', () => {
     '(draft)',
     '%2e%2e',
     '.%2E',
+    '..%2Fdashboard',
     '.\t.',
     'a\nb',
   ])('fails for the staticPaths value %j', async (value) => {

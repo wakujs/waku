@@ -1,5 +1,5 @@
 import {
-  isDotSegment,
+  hasDotSegment,
   isRoutePath,
   pathnameToRoutePath,
 } from './route-path.js';
@@ -90,8 +90,9 @@ const SLICE_PREFIX = 'S/';
 
 /**
  * Encodes a normalized pathname for an RSC request; query and hash are separate.
- * Throws for paths without a leading `/`, with a trailing `/`, or ending in
- * `/index.html`, except that `/` itself is allowed.
+ * Throws for paths without a leading `/`, with a trailing `/`, ending in
+ * `/index.html`, or with a `.` or `..` segment once percent-decoded, except
+ * that `/` itself is allowed.
  */
 export function encodeRoutePath(routePath: string): string {
   if (!routePath.startsWith('/')) {
@@ -103,6 +104,9 @@ export function encodeRoutePath(routePath: string): string {
   if (routePath.endsWith('/index.html')) {
     throw new Error('Route path must not end with `/index.html`: ' + routePath);
   }
+  if (hasDotSegment(routePath)) {
+    throw new Error('Route path must not have a dot segment: ' + routePath);
+  }
   if (routePath === '/') {
     return ROUTE_PREFIX + '/_root';
   }
@@ -112,7 +116,8 @@ export function encodeRoutePath(routePath: string): string {
   return ROUTE_PREFIX + routePath;
 }
 
-const encodeUnroutablePath = (pathname: string) => ROUTE_PREFIX + pathname;
+const encodeUnroutablePath = (pathname: string) =>
+  hasDotSegment(pathname) ? ROUTE_PREFIX : ROUTE_PREFIX + pathname;
 
 export function encodeRequestedRoutePath(pathname: string): string {
   return isRoutePath(pathname)
@@ -175,16 +180,17 @@ export function parseActionLocation(
 }
 
 /**
- * Encodes one independently requested slice. Throws for an ID that a URL or a
- * build would resolve to another path: one that starts with `/`, has a `.` or
- * `..` segment, or contains `//`, `?`, `#`, `\` or a control character.
+ * Encodes one independently requested slice. Throws for an ID that a URL, a
+ * proxy or a build would resolve to another path: one that starts with `/`,
+ * has a `.` or `..` segment once percent-decoded, or contains `//`, `?`, `#`,
+ * `\` or a control character.
  */
 export function encodeSliceId(sliceId: string): string {
   if (
     sliceId.startsWith('/') ||
     sliceId.includes('//') ||
     /[?#\\]|\p{Cc}/u.test(sliceId) ||
-    sliceId.split('/').some(isDotSegment)
+    hasDotSegment(sliceId)
   ) {
     throw new Error('Invalid slice id: ' + sliceId);
   }
