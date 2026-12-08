@@ -13,12 +13,12 @@
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1",
-    "serve": "^14.2.7",
-    "styled-components": "^6.6.0",
+    "serve": "^14.2.8",
+    "styled-components": "^6.7.0",
     "waku": "latest"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3"
   }

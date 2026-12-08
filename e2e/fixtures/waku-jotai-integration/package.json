@@ -9,7 +9,7 @@
     "start": "waku start"
   },
   "dependencies": {
-    "jotai": "^3.0.2",
+    "jotai": "^3.1.0",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1",
@@ -17,7 +17,7 @@
     "waku-jotai": "^0.8.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3"
   }
