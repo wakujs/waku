@@ -107,6 +107,8 @@ export default adapter(pages);
 
 Pages can also render a segment route (e.g., `/blog/[slug]`). The rendered React component automatically receives a prop named by the segment (e.g, `slug`) with the value of the rendered segment (e.g., `'introducing-waku'`). If statically prerendering a segment route at build time, a `staticPaths` array must also be provided.
 
+Pages also receive `path`, `query` and `search` props, and layouts and slices receive `children`, so a param can't use those names: registering one throws. A dynamic page receives `query` without the leading `?`, as an empty string when there is none; a static page receives no `query`.
+
 **Note:** When using `staticPaths`, spaces in slug values are sanitized to `-`. Each value must be one path segment, so the build fails for an empty value, for a value that has a `.` or `..` segment once percent-decoded (`%2e%2e` and `..%2Fa` both count), and for a value that contains `/`, `\\`, `?`, `#` or a control character. A page or layout segment also cannot start with `(`, which reads as a route group, and a page or API route cannot end in `index.html`.
 
 ```tsx
@@ -397,7 +399,7 @@ The `PageProps` type derives the page path and slug parameter types.
 // ./src/templates/about-page.tsx
 import type { PageProps } from 'waku/router';
 
-// PageProps<'/about/[foo]'> => { path: `/about/${string}`; foo: string; query: string; }
+// PageProps<'/about/[foo]'> => { path: `/about/${string}`; foo: string; query?: string; }
 export const AboutPage = ({ foo }: PageProps<'/about/[foo]'>) => {
   return <>{/* ...*/}</>;
 };

@@ -22,7 +22,7 @@ Define a factory in a module that both Server and Client Components can import:
 import { unstable_createRouteHref as createRouteHref } from 'waku/router';
 
 export const post = createRouteHref({ path: '/posts/[slug]' });
-export const docs = createRouteHref({ path: '/docs/[...path]' });
+export const docs = createRouteHref({ path: '/docs/[...segments]' });
 export const home = createRouteHref({ path: '/' });
 ```
 
@@ -39,7 +39,9 @@ export default function Navigation() {
       <Link to={post({ params: { slug: 'hello world' }, hash: 'top' })}>
         Post
       </Link>
-      <Link to={docs({ params: { path: ['guides', 'routing'] } })}>Docs</Link>
+      <Link to={docs({ params: { segments: ['guides', 'routing'] } })}>
+        Docs
+      </Link>
     </nav>
   );
 }

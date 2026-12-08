@@ -17,9 +17,12 @@ describe('PageProps route constraint', () => {
     type Props = PageProps<'/made/up/[foo]'>;
     expectType<TypeEqual<Props['foo'], string>>(true);
     expectType<TypeEqual<Props['path'], `/made/up/${string}`>>(true);
-    expectType<TypeEqual<Props['query'], string>>(true);
+    // Static pages receive no query.
+    expectType<TypeEqual<Props['query'], string | undefined>>(true);
     const props: Props = { path: '/made/up/x', query: '', foo: 'x' };
+    const staticProps: Props = { path: '/made/up/x', foo: 'x' };
     expect(props.foo).toBe('x');
+    expect(staticProps.query).toBeUndefined();
   });
 });
 

@@ -90,6 +90,25 @@ const assertUniqueParamNames = (pathSpec: PathSpec, path: string) => {
   }
 };
 
+// Components receive these props next to their params, so a param with one
+// of these names would be overwritten.
+const RESERVED_PAGE_PARAM_NAMES = ['path', 'query', 'search'];
+const RESERVED_CHILDREN_PARAM_NAMES = ['children'];
+
+const assertNoReservedParamNames = (
+  pathSpec: PathSpec,
+  path: string,
+  reservedNames: readonly string[],
+) => {
+  for (const item of pathSpec) {
+    if (item.type !== 'literal' && reservedNames.includes(item.name!)) {
+      throw new Error(
+        `Param name "${item.name}" in ${path} is reserved, because the component also receives a \`${item.name}\` prop. Rename the param.`,
+      );
+    }
+  }
+};
+
 const eraseParamNames = (pathSpec: PathSpec) =>
   JSON.stringify(
     pathSpec.map((item) =>
@@ -696,6 +715,11 @@ export function createPages<
       : parsePathWithSlug(pagePathPattern);
     if (!page.exactPath) {
       assertUniqueParamNames(pathSpec, page.path);
+      assertNoReservedParamNames(
+        pathSpec,
+        page.path,
+        RESERVED_PAGE_PARAM_NAMES,
+      );
     }
     const { numSlugs, numWildcards } = countSlugsAndWildcards(pathSpec);
     const searchCodec = page.unstable_searchCodec;
@@ -764,6 +788,11 @@ export function createPages<
     }
     const pathPattern = pathnameToRoutePath(layout.path);
     assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
+    assertNoReservedParamNames(
+      parsePathWithSlug(pathPattern),
+      layout.path,
+      RESERVED_CHILDREN_PARAM_NAMES,
+    );
     if (layoutByPath.has(pathPattern)) {
       throw new Error(`Duplicated layout path: ${layout.path}`);
     }
@@ -885,6 +914,11 @@ export function createPages<
     }
     const slicePathSpec = parsePathWithSlug(slice.id);
     assertUniqueParamNames(slicePathSpec, slice.id);
+    assertNoReservedParamNames(
+      slicePathSpec,
+      slice.id,
+      RESERVED_CHILDREN_PARAM_NAMES,
+    );
     const { numSlugs } = countSlugsAndWildcards(slicePathSpec);
     const sourceFile = slice.unstable_sourceFile;
     const getEtag = slice.unstable_getEtag;
@@ -1123,7 +1157,8 @@ export function createPages<
           (options) =>
             ({
               ...getPropsMapping(options.routePath),
-              ...(options.query ? { query: options.query } : {}),
+              // Static pages are rendered without a request query.
+              ...(isStatic ? {} : { query: options.query ?? '' }),
               ...(searchCodec
                 ? {
                     search: parseSearchOrThrow(

@@ -333,9 +333,11 @@ export type PropsForPages<
 > = Prettify<
   Omit<
     RouteProps<ReplaceAll<NormalizePath<Path>, `[${string}]`, string>>,
-    'hash'
-  > &
-    (ExactPath extends true ? {} : SlugTypes<Path>) &
+    'hash' | 'query'
+  > & {
+    /** The request query without `?`. Dynamic pages only; static pages get none. */
+    query?: string;
+  } & (ExactPath extends true ? {} : SlugTypes<Path>) &
     SearchProps<Path>
 >;
 

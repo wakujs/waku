@@ -1907,7 +1907,7 @@ describe('createPages pages and layouts', () => {
     createPages(async ({ createPage }) => [
       createPage({
         render: 'static',
-        path: '/test/[...path]',
+        path: '/test/[...rest]',
         staticPaths: [['a', 'b']],
         component: TestPage,
       }),
@@ -1929,7 +1929,7 @@ describe('createPages pages and layouts', () => {
         ],
         pathPatternSpec: [
           { name: 'test', type: 'literal' },
-          { name: 'path', type: 'wildcard' },
+          { name: 'rest', type: 'wildcard' },
         ],
         isStatic: true,
         slices: [],
@@ -1942,7 +1942,7 @@ describe('createPages pages and layouts', () => {
     createPages(async ({ createPage }) => [
       createPage({
         render: 'dynamic',
-        path: '/test/[...path]',
+        path: '/test/[...rest]',
         component: TestPage,
       }),
     ]);
@@ -1951,7 +1951,7 @@ describe('createPages pages and layouts', () => {
       {
         type: 'route',
         elements: {
-          'page:/test/[...path]': {
+          'page:/test/[...rest]': {
             isStatic: false,
             renderer: expect.any(Function),
           },
@@ -1961,7 +1961,7 @@ describe('createPages pages and layouts', () => {
         noSsr: false,
         pathSpec: [
           { name: 'test', type: 'literal' },
-          { name: 'path', type: 'wildcard' },
+          { name: 'rest', type: 'wildcard' },
         ],
         isStatic: false,
         slices: [],
@@ -2153,7 +2153,7 @@ describe('createPages pages and layouts', () => {
     createPages(async ({ createPage }) => [
       createPage({
         render: 'static',
-        path: '/docs/[...path]',
+        path: '/docs/[...rest]',
         staticPaths: [['a', '..']],
         component: () => null,
       }),
@@ -2655,7 +2655,7 @@ describe('createPages pages and layouts', () => {
     createPages(async ({ createPage }) => [
       createPage({
         render: 'dynamic',
-        path: '/files/[...path]',
+        path: '/files/[...rest]',
         component: () => null,
         unstable_noSsr: true,
       }),
@@ -2725,6 +2725,81 @@ describe('createPages pages and layouts', () => {
     await expect(getConfigs).rejects.toThrowError(
       'Duplicated param name in path:',
     );
+  });
+
+  it.each([
+    {
+      kind: 'a page',
+      name: 'path',
+      register: ({ createPage }: CreatePagesFns) =>
+        createPage({
+          render: 'dynamic',
+          path: '/docs/[...path]',
+          component: () => null,
+        }),
+    },
+    {
+      kind: 'a page',
+      name: 'query',
+      register: ({ createPage }: CreatePagesFns) =>
+        createPage({
+          render: 'dynamic',
+          path: '/q/[query]',
+          component: () => null,
+        }),
+    },
+    {
+      kind: 'a page',
+      name: 'search',
+      register: ({ createPage }: CreatePagesFns) =>
+        createPage({
+          render: 'dynamic',
+          path: '/s/[search]',
+          component: () => null,
+        }),
+    },
+    {
+      kind: 'a layout',
+      name: 'children',
+      register: ({ createLayout }: CreatePagesFns) =>
+        createLayout({
+          render: 'dynamic',
+          path: '/[children]',
+          component: () => null,
+        }),
+    },
+    {
+      kind: 'a slice',
+      name: 'children',
+      register: ({ createSlice }: CreatePagesFns) =>
+        createSlice({
+          render: 'dynamic',
+          id: 'items/[children]',
+          component: () => null,
+        }),
+    },
+  ])('rejects a param named $name in $kind', async ({ name, register }) => {
+    createPages(async (fns) => [register(fns)]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(`Param name "${name}" in`);
+  });
+
+  it('allows reserved-looking names in an exact path and an API path', async () => {
+    createPages(async ({ createPage, createApi }) => [
+      createPage({
+        render: 'static',
+        path: '/docs/[path]',
+        exactPath: true,
+        component: () => null,
+      }),
+      createApi({
+        render: 'dynamic',
+        path: '/api/[query]',
+        handlers: { GET: async () => new Response() },
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs()).resolves.toHaveLength(2);
   });
 
   it('keeps repeated brackets in an exact path', async () => {
@@ -3055,6 +3130,32 @@ describe('createPages pages and layouts', () => {
       path: '/v[...rest]',
       children: expect.anything(),
     });
+  });
+
+  it('passes an empty query to a dynamic page without one, and none to a static page', async () => {
+    const received: Record<string, unknown>[] = [];
+    const Page = (props: Record<string, unknown>) => {
+      received.push(props);
+      return null;
+    };
+    createPages(async ({ createPage }) => [
+      createPage({ render: 'dynamic', path: '/dyn', component: Page }),
+      createPage({ render: 'static', path: '/stat', component: Page }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs()) as any[];
+    const renderProps = (path: string, query: string | undefined) => {
+      const id = `page:${path}`;
+      const config = configs.find((c) => c.elements?.[id]);
+      let node = config.elements[id].renderer({ routePath: path, query });
+      while (node && typeof node.type === 'function') {
+        node = node.type(node.props);
+      }
+      return received.pop();
+    };
+    expect(renderProps('/dyn', undefined)).toMatchObject({ query: '' });
+    expect(renderProps('/dyn', 'a=1')).toMatchObject({ query: 'a=1' });
+    expect(renderProps('/stat', undefined)).not.toHaveProperty('query');
   });
 
   it('registers layouts at one path in two groups', async () => {
