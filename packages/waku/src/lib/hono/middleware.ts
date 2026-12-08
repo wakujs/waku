@@ -1,7 +1,10 @@
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import { every } from 'hono/combine';
 import type { Hono } from 'hono/tiny';
 import type { ProcessRequest } from '../types.js';
+
+const hasPreparedHeaders = (c: Context) =>
+  !c.newResponse(null).headers.keys().next().done;
 
 export function rscMiddleware({
   processRequest,
@@ -12,7 +15,7 @@ export function rscMiddleware({
     const req = c.req.raw;
     const res = await processRequest(req);
     if (res) {
-      c.res = res;
+      c.res = hasPreparedHeaders(c) ? c.newResponse(res.body, res) : res;
       return;
     }
     await next();
