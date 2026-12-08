@@ -43,7 +43,7 @@ export default createServerEntryAdapter(
     for (const middlewareFn of middlewareFns) {
       app.use(middlewareFn({ app }));
     }
-    app.use(middlewareRunner(middlewareModules as never, { app }));
+    app.use(middlewareRunner(middlewareModules, { app }));
     app.use(rscMiddleware({ processRequest }));
     const buildOptions: BuildOptions = {
       distDir: config.distDir,

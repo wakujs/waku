@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import type { MiddlewareHandler } from 'hono';
 import { describe, expect, test } from 'vitest';
 import { middlewareRunner, rscMiddleware } from '../src/lib/hono/middleware.js';
 
@@ -50,6 +51,20 @@ describe('rscMiddleware', () => {
 });
 
 describe('middlewareRunner', () => {
+  test('accepts modules typed as import.meta.glob returns them', async () => {
+    const handler: MiddlewareHandler = async (c) => c.text('from middleware');
+    const modules: Record<string, () => Promise<unknown>> = {
+      '/src/middleware/text.ts': async () => ({ default: () => handler }),
+    };
+    const app = new Hono();
+    app.use(middlewareRunner(modules, { app }));
+    app.get('*', (c) => c.text('ok'));
+
+    const res = await app.request('http://example.com/');
+
+    expect(await res.text()).toBe('from middleware');
+  });
+
   test('preserves response returned by a middleware module', async () => {
     const app = new Hono();
     app.use(

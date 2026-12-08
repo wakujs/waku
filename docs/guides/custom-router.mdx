@@ -67,6 +67,8 @@ export default adapter(
 );
 ```
 
+To run `src/middleware` with a custom router, pass `middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}')` as the adapter's second argument; it isn't loaded automatically. See [Starting from the default template](/create-pages#starting-from-the-default-template).
+
 The `root` source renders the document and places the active route with `Children_UNSTABLE`. The `route` source renders the current route. Add other element sources under IDs you own and compose them with `Slot_UNSTABLE` when independently reusable content is useful.
 
 Each source uses Minimal's `Unstable_ElementSource`:

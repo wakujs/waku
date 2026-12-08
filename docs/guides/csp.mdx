@@ -64,13 +64,16 @@ const nonceInterceptor: HandlerInterceptor = (next) => {
 export default nonceInterceptor;
 ```
 
-With a custom `waku.server.tsx` using `createPages`, register the same logic through `createInterceptor`:
+With a custom `waku.server.tsx` using `createPages`, register the same logic through `createInterceptor`. A custom entry doesn't load `src/middleware` on its own, so pass the nonce middleware to the adapter too:
 
 ```ts
+// src/waku.server.tsx
 import { tryGetContext } from 'hono/context-storage';
+import { createPages } from 'waku';
+import adapter from 'waku/adapters/default';
 import { unstable_setNonce as setNonce } from 'waku/router/server';
 
-createPages(async ({ createPage, createInterceptor }) => {
+const pages = createPages(async ({ createPage, createInterceptor }) => {
   createInterceptor((next) => {
     const nonce = tryGetContext()?.get('secureHeadersNonce');
     if (typeof nonce === 'string') {
@@ -81,6 +84,10 @@ createPages(async ({ createPage, createInterceptor }) => {
   return [
     // ...pages...
   ];
+});
+
+export default adapter(pages, {
+  middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
 });
 ```
 
