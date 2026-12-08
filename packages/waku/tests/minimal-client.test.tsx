@@ -39,7 +39,6 @@ import {
   Children_UNSTABLE as Children,
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
-  unstable_isBuildIdMismatch as isBuildIdMismatch,
   unstable_shouldReloadForBuildIdMismatch as shouldReloadForBuildIdMismatch,
   useFetchRsc_UNSTABLE,
   useMergeElements_UNSTABLE,
@@ -999,15 +998,6 @@ describe('minimal/client build id mismatch', () => {
     expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
     expect(shouldReloadForBuildIdMismatch(error, true)).toBe(true);
     expect(shouldReloadForBuildIdMismatch(error)).toBe(false);
-  });
-
-  test('the deprecated predicate recognizes a mismatch without recording a reload', () => {
-    vi.stubEnv('WAKU_BUILD_ID', 'build-1');
-    const error = createBuildIdMismatchForTest();
-
-    expect(isBuildIdMismatch(error)).toBe(true);
-    expect(isBuildIdMismatch(error)).toBe(true);
-    expect(shouldReloadForBuildIdMismatch(error)).toBe(true);
   });
 
   test('a stale build id reloads every time without sessionStorage', async () => {

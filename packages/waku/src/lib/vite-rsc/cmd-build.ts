@@ -1,7 +1,6 @@
 import * as vite from 'vite';
 import { combinedPlugins } from '../vite-plugins/combined-plugins.js';
 import { loadConfig, loadDotEnv } from './loader.js';
-import { runPreviewServer } from './run-preview-server.js';
 
 loadDotEnv();
 
@@ -13,7 +12,5 @@ export async function runBuild() {
     configFile: false,
     plugins: [combinedPlugins(config)],
   });
-  globalThis.__WAKU_START_PREVIEW_SERVER__ = () =>
-    runPreviewServer(combinedPlugins(config));
   await builder.buildApp();
 }

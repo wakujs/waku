@@ -1,7 +1,7 @@
 import rsc from '@vitejs/plugin-rsc';
 import type { PluginOption } from 'vite';
 import type { Config } from '../../config.js';
-import { runPreviewServer } from '../vite-rsc/run-preview-server.js';
+import { runPreviewServer } from '../vite-rsc/preview.js';
 import { adapterAliasPlugin } from './adapter-alias.js';
 import { allowServerPlugin } from './allow-server.js';
 import { appEntriesPlugin } from './app-entries.js';

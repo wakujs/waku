@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import * as vite from 'vite';
 
 type PreviewServerMiddlewares = {
   use: (
@@ -16,10 +17,15 @@ export type PreviewServer = {
   close: () => Promise<void>;
 };
 
-export async function startPreviewServer(): Promise<PreviewServer> {
-  const start = globalThis.__WAKU_START_PREVIEW_SERVER__;
-  if (!start) {
-    throw new Error('Preview server is not available.');
-  }
-  return start();
+export async function runPreviewServer(
+  plugins: vite.PluginOption,
+): Promise<PreviewServer> {
+  const server = await vite.preview({ configFile: false, plugins: [plugins] });
+  return {
+    baseUrl: server.resolvedUrls!.local[0]!,
+    middlewares: {
+      use: (fn) => server.middlewares.use(fn),
+    },
+    close: () => server.close(),
+  };
 }
