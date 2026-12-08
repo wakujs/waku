@@ -3,6 +3,11 @@ import { ETAGS_ID } from '../utils-isomorphic/etags.js';
 import { getDigestIfRenderCancellation } from '../utils-isomorphic/render-cancellation.js';
 import { renderWithWeakPromises } from './weak-promise-stream.js';
 
+const HTML_HEADERS = {
+  'content-type': 'text/html; charset=utf-8',
+  'cache-control': 'private, no-store',
+};
+
 const validateRscElementIds = (elements: Record<string, unknown>) => {
   for (const id of Object.keys(elements)) {
     if (id.startsWith('_')) {
@@ -100,7 +105,7 @@ export function createRenderUtils({
       });
       return new Response(htmlResult.stream, {
         status: htmlResult.status || options.status || 200,
-        headers: { 'content-type': 'text/html; charset=utf-8' },
+        headers: HTML_HEADERS,
       });
     },
     async renderHtmlFallback(options) {
@@ -110,9 +115,7 @@ export function createRenderUtils({
         nonce: options?.nonce,
         extraScriptContent: options?.unstable_extraScriptContent,
       });
-      return new Response(html, {
-        headers: { 'content-type': 'text/html; charset=utf-8' },
-      });
+      return new Response(html, { headers: HTML_HEADERS });
     },
   };
 }
