@@ -142,6 +142,7 @@ describe('encodeRoutePath', () => {
     expect(() => encodeRoutePath('/foo/')).toThrow();
     expect(() => encodeRoutePath('/index.html')).toThrow();
     expect(() => encodeRoutePath('/foo/index.html')).toThrow();
+    expect(() => encodeRoutePath('/foo/..%2fbar')).toThrow();
   });
 });
 
@@ -164,6 +165,7 @@ describe('decodeRoutePath', () => {
       'R/foo/',
       'R/foo//',
       'R/foo/index.html',
+      'R/foo/..%2fbar',
       'R/_foo',
     ]) {
       expect(() => decodeRoutePath(rscPath), rscPath).toThrow();

@@ -90,8 +90,9 @@ const SLICE_PREFIX = 'S/';
 
 /**
  * Encodes a normalized pathname for an RSC request; query and hash are separate.
- * Throws for paths without a leading `/`, with a trailing `/`, or ending in
- * `/index.html`, except that `/` itself is allowed.
+ * Throws for paths without a leading `/`, with a trailing `/`, ending in
+ * `/index.html`, or with a `.` or `..` segment once percent-decoded, except
+ * that `/` itself is allowed.
  */
 export function encodeRoutePath(routePath: string): string {
   if (!routePath.startsWith('/')) {
@@ -102,6 +103,9 @@ export function encodeRoutePath(routePath: string): string {
   }
   if (routePath.endsWith('/index.html')) {
     throw new Error('Route path must not end with `/index.html`: ' + routePath);
+  }
+  if (hasDotSegment(routePath)) {
+    throw new Error('Route path must not have a dot segment: ' + routePath);
   }
   if (routePath === '/') {
     return ROUTE_PREFIX + '/_root';
