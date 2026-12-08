@@ -38,6 +38,34 @@ test.describe(`ssr-nonce-middleware`, () => {
     }
   });
 
+  test(
+    'SSR module preloads carry the response nonce',
+    { tag: '@prd' },
+    async ({ request }) => {
+      const url = `http://localhost:${port}/`;
+      expect((await request.get(url)).ok()).toBe(true);
+      const responses = await Promise.all(
+        Array.from({ length: 12 }, () => request.get(url)),
+      );
+      const nonces: string[] = [];
+      for (const response of responses) {
+        expect(response.status()).toBe(200);
+        const cspHeader = response.headers()['content-security-policy'];
+        const nonce = cspHeader?.match(/'nonce-([^']+)'/)?.[1];
+        expect(nonce).toBeTruthy();
+        nonces.push(nonce!);
+        const html = await response.text();
+        const preloads =
+          html.match(/<link\b[^>]*rel="modulepreload"[^>]*>/g) ?? [];
+        expect(preloads.length).toBeGreaterThan(0);
+        for (const preload of preloads) {
+          expect(preload).toContain(`nonce="${nonce}"`);
+        }
+      }
+      expect(new Set(nonces).size).toBe(responses.length);
+    },
+  );
+
   test('page renders correctly without CSP violations', async ({ page }) => {
     const cspViolations: string[] = [];
     page.on('console', (msg) => {
@@ -52,6 +80,9 @@ test.describe(`ssr-nonce-middleware`, () => {
     await expect(page.getByTestId('message')).toHaveText(
       'Hello from SSR with nonce via middleware!',
     );
+
+    await page.getByRole('button', { name: 'Count 0' }).click();
+    await expect(page.getByRole('button', { name: 'Count 1' })).toBeVisible();
 
     // No CSP violations should occur
     expect(cspViolations).toHaveLength(0);
