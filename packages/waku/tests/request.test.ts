@@ -363,20 +363,36 @@ describe('getInput server action request validation', () => {
     expect(input.type).toBe('call');
   });
 
-  it('rejects an HTTP origin when a reverse proxy reports an HTTPS request', async () => {
-    const request = makeRequest(
-      { origin: 'http://app.test', 'x-forwarded-proto': 'https' },
-      {},
-      'http',
-    );
+  for (const forwardedProto of ['https', 'https, http']) {
+    it(`rejects an HTTP origin when the outermost proxy reports HTTPS as "${forwardedProto}"`, async () => {
+      const request = makeRequest(
+        { origin: 'http://app.test', 'x-forwarded-proto': forwardedProto },
+        {},
+        'http',
+      );
 
-    await expect(getStatus(makeInput(request))).resolves.toBe(403);
-  });
+      await expect(getStatus(makeInput(request))).resolves.toBe(403);
+    });
+  }
 
-  it('accepts an HTTP origin when a reverse proxy reports an HTTP request', async () => {
+  for (const forwardedProto of ['http', 'http, https']) {
+    it(`accepts an HTTP origin when the outermost proxy reports HTTP as "${forwardedProto}"`, async () => {
+      const input = await makeInput(
+        makeRequest(
+          { origin: 'http://app.test', 'x-forwarded-proto': forwardedProto },
+          {},
+          'http',
+        ),
+      );
+
+      expect(input.type).toBe('call');
+    });
+  }
+
+  it('accepts an HTTPS origin when a reverse proxy reports an HTTPS request', async () => {
     const input = await makeInput(
       makeRequest(
-        { origin: 'http://app.test', 'x-forwarded-proto': 'http' },
+        { origin: 'https://app.test', 'x-forwarded-proto': 'https' },
         {},
         'http',
       ),
