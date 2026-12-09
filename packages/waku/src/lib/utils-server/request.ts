@@ -188,6 +188,13 @@ const validateSameOriginPost = (req: Request) => {
     ) {
       throw new Response('Forbidden', { status: 403 });
     }
+    const clientFacingProto = req.headers
+      .get('x-forwarded-proto')
+      ?.split(',')[0]
+      ?.trim();
+    if (originUrl.protocol === 'http:' && clientFacingProto === 'https') {
+      throw new Response('Forbidden', { status: 403 });
+    }
   } else if (req.headers.get('sec-fetch-site') === 'cross-site') {
     throw new Response('Forbidden', { status: 403 });
   }
