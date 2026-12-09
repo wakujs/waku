@@ -444,7 +444,6 @@ describe('defineRouter route resolver', () => {
       unstable_registerPrunableFile: vi.fn(),
     });
     expect(resolve).toHaveBeenCalledWith(path, '');
-    // static servers decode the URL before reading the file system
     expect(generateFile).toHaveBeenCalledWith(
       '/caf\u00e9+[x].txt/index.html',
       expect.anything(),

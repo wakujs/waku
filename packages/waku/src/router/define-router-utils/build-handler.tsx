@@ -3,7 +3,7 @@ import type {
   Unstable_HandleBuild as HandleBuild,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
-import { urlPathToFileName } from '../isomorphic-utils/path-spec.js';
+import { decodeFileName } from '../isomorphic-utils/path-spec.js';
 import {
   hasDotSegment,
   pathnameToRoutePath,
@@ -129,7 +129,7 @@ export function createBuildHandler({
             const response = await resolved(req);
             try {
               await utils.generateFile(
-                urlPathToFileName(routePath),
+                decodeFileName(routePath),
                 response.body || '',
               );
             } catch (error) {
@@ -203,14 +203,11 @@ export function createBuildHandler({
                 ids.forEach((id) => moduleIds.add(id)),
             },
           );
-          // static servers decode the URL before reading the file system
           const htmlPath =
             routePath === '/404'
               ? '404.html'
-              : urlPathToFileName(routePath) + '/index.html';
-          const rscFileName = urlPathToFileName(
-            utils.rscPathToFileName(rscPath),
-          );
+              : decodeFileName(routePath) + '/index.html';
+          const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
           if (resolved.noSsr) {
             await utils.generateFile(rscFileName, stream);
             await utils.generateDefaultHtml(htmlPath);

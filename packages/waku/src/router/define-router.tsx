@@ -24,7 +24,7 @@ import type {
   StaticRouterDefinition,
 } from './define-router-utils/route-entries.js';
 import type { NavigationHref } from './isomorphic-utils/build-route-href.js';
-import { normalizeUrlPath } from './isomorphic-utils/path-spec.js';
+import { reencodeRoutePath } from './isomorphic-utils/path-spec.js';
 import { pathnameToRoutePath } from './isomorphic-utils/route-path.js';
 
 export { getRequest, getRscPath, getRscParams, setNonce };
@@ -203,7 +203,7 @@ export function defineRouter(fns: RouterOptions): Handlers & {
     // a URL may encode the same path differently from the build
     const staticRouterDefinition =
       staticRouterDefinitionByRoutePath.get(pathname) ??
-      staticRouterDefinitionByRoutePath.get(normalizeUrlPath(pathname) ?? '');
+      staticRouterDefinitionByRoutePath.get(reencodeRoutePath(pathname) ?? '');
     if (!staticRouterDefinition) {
       return fns.resolve(pathname, query);
     }

@@ -62,12 +62,8 @@ const getPathMappingWithoutGroups: typeof getPathMapping = (
 };
 export const getPathMappingWithoutGroupsForTest = getPathMappingWithoutGroups;
 
-// A staticPaths value is read like an href segment: percent-escapes are
-// decoded, and other text, such as spaces or non-ASCII, is kept as is.
+// Read a value like an href segment: decode escapes and keep other text.
 const decodeStaticPathValue = (value: string) => {
-  if (typeof value !== 'string') {
-    return value;
-  }
   try {
     return decodeURIComponent(value);
   } catch {

@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { removeBase } from '../src/lib/utils-isomorphic/path.js';
 import {
+  decodeFileName,
   getPathMapping,
-  literalPathSpecToUrlPath,
-  normalizeUrlPath,
+  literalPathSpecToRoutePath,
   parsePathWithSlug,
   pathSpecToRegExpSource,
-  urlPathToFileName,
+  reencodeRoutePath,
 } from '../src/router/isomorphic-utils/path-spec.js';
 import { addBase } from '../src/router/isomorphic-utils/route-path.js';
 
@@ -319,11 +319,11 @@ describe('URL path decoding', () => {
 
   test('encodes literal paths and maps URL paths to file names', () => {
     expect(
-      literalPathSpecToUrlPath(parsePathWithSlug('/s/caf\u00e9/a b/100%25')),
+      literalPathSpecToRoutePath(parsePathWithSlug('/s/caf\u00e9/a b/100%25')),
     ).toBe('/s/caf%C3%A9/a%20b/100%2525');
-    expect(urlPathToFileName('/s/caf%C3%A9/a%20b/100%2525')).toBe(
+    expect(decodeFileName('/s/caf%C3%A9/a%20b/100%2525')).toBe(
       '/s/caf\u00e9/a b/100%25',
     );
-    expect(normalizeUrlPath('/s/$x/caf%c3%a9')).toBe('/s/%24x/caf%C3%A9');
+    expect(reencodeRoutePath('/s/$x/caf%c3%a9')).toBe('/s/%24x/caf%C3%A9');
   });
 });
