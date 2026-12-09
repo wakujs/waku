@@ -99,7 +99,7 @@ export const PostTitle = () => {
 };
 ```
 
-Named params are strings and catch-alls are string arrays. Page components already receive params through props; this hook is useful for shared Client Components.
+Named params are strings and catch-alls are string arrays. Params are decoded everywhere: page, layout and slice props, API handler params, and this hook all receive `'café'` for `/posts/caf%C3%A9`, while `path` and `useRouter().path` keep the URL's encoded form. Page components already receive params through props; this hook is useful for shared Client Components.
 
 ## Search Params
 

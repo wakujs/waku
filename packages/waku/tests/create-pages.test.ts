@@ -2394,6 +2394,30 @@ describe('createPages pages and layouts', () => {
     expect(Array.from(await getConfigs())).toHaveLength(7);
   });
 
+  it('passes decoded params to a dynamic page', async () => {
+    const received: Record<string, unknown>[] = [];
+    const Page = (props: Record<string, unknown>) => {
+      received.push(props);
+      return null;
+    };
+    createPages(async ({ createPage }) => [
+      createPage({ render: 'dynamic', path: '/d/[slug]', component: Page }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const [config] = Array.from(await getConfigs()) as any[];
+    let node = config.elements['page:/d/[slug]'].renderer({
+      routePath: '/d/caf%C3%A9',
+      query: undefined,
+    });
+    while (node && typeof node.type === 'function') {
+      node = node.type(node.props);
+    }
+    expect(received.pop()).toMatchObject({
+      slug: 'caf\u00e9',
+      path: '/d/caf%C3%A9',
+    });
+  });
+
   it('fails if static paths do not match the slug pattern', async () => {
     createPages(async ({ createPage }) => [
       createPage({
@@ -2491,7 +2515,7 @@ describe('createPages pages and layouts', () => {
     ]);
   });
 
-  it('creates a static page with slugs containing spaces (converts to hyphens)', async () => {
+  it('keeps spaces in static slugs', async () => {
     const TestPage = vi.fn();
     createPages(async ({ createPage }) => [
       createPage({
@@ -2506,7 +2530,7 @@ describe('createPages pages and layouts', () => {
       {
         type: 'route',
         elements: {
-          'page:/pokemon/Mr.-Mime': {
+          'page:/pokemon/Mr. Mime': {
             isStatic: true,
             renderer: expect.any(Function),
           },
@@ -2516,7 +2540,7 @@ describe('createPages pages and layouts', () => {
         noSsr: false,
         pathSpec: [
           { name: 'pokemon', type: 'literal' },
-          { name: 'Mr.-Mime', type: 'literal' },
+          { name: 'Mr. Mime', type: 'literal' },
         ],
         pathPatternSpec: [
           { name: 'pokemon', type: 'literal' },
@@ -2550,7 +2574,7 @@ describe('createPages pages and layouts', () => {
       {
         type: 'route',
         elements: {
-          'page:/pokemon/Type:-Null': {
+          'page:/pokemon/Type: Null': {
             isStatic: true,
             renderer: expect.any(Function),
           },
@@ -2560,7 +2584,7 @@ describe('createPages pages and layouts', () => {
         noSsr: false,
         pathSpec: [
           { name: 'pokemon', type: 'literal' },
-          { name: 'Type:-Null', type: 'literal' },
+          { name: 'Type: Null', type: 'literal' },
         ],
         pathPatternSpec: [
           { name: 'pokemon', type: 'literal' },

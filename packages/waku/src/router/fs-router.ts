@@ -85,10 +85,8 @@ export function fsRouter(
     }) => {
       const pagesDirPrefix = pagesDir + '/';
       for (const file of Object.keys(modules).sort()) {
-        // Use WHATWG URL encoding for the file path (different from RFC2396-based encoding)
-        const srcPath = new URL(file, 'http://localhost:3000').pathname.slice(
-          1,
-        );
+        // A file name is route text: requests match it after URL decoding.
+        const srcPath = file.replace(/^\.?\//, '');
         if (!srcPath.startsWith(pagesDirPrefix)) {
           continue;
         }

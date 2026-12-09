@@ -3,6 +3,7 @@ import type {
   Unstable_HandleBuild as HandleBuild,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
+import { urlPathToFileName } from '../isomorphic-utils/path-spec.js';
 import {
   hasDotSegment,
   pathnameToRoutePath,
@@ -127,7 +128,10 @@ export function createBuildHandler({
             claimFiles(routePath);
             const response = await resolved(req);
             try {
-              await utils.generateFile(routePath, response.body || '');
+              await utils.generateFile(
+                urlPathToFileName(routePath),
+                response.body || '',
+              );
             } catch (error) {
               if (
                 error instanceof Error &&
@@ -199,14 +203,20 @@ export function createBuildHandler({
                 ids.forEach((id) => moduleIds.add(id)),
             },
           );
+          // static servers decode the URL before reading the file system
           const htmlPath =
-            routePath === '/404' ? '404.html' : routePath + '/index.html';
+            routePath === '/404'
+              ? '404.html'
+              : urlPathToFileName(routePath) + '/index.html';
+          const rscFileName = urlPathToFileName(
+            utils.rscPathToFileName(rscPath),
+          );
           if (resolved.noSsr) {
-            await utils.generateFile(utils.rscPathToFileName(rscPath), stream);
+            await utils.generateFile(rscFileName, stream);
             await utils.generateDefaultHtml(htmlPath);
           } else {
             const [payload, htmlPayload] = stream.tee();
-            await utils.generateFile(utils.rscPathToFileName(rscPath), payload);
+            await utils.generateFile(rscFileName, payload);
             htmlTasks.push(() =>
               runHandled(req, async () => {
                 const response = await utils.renderHtml(

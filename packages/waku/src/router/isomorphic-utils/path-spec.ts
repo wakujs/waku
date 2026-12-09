@@ -95,6 +95,66 @@ const matchSpecSegment = (
   return true;
 };
 
+/**
+ * Decodes each segment of a URL path once, so `%2F` stays inside its segment.
+ * Returns null for malformed percent-encoding.
+ */
+export function decodePathSegments(
+  segments: readonly string[],
+): string[] | null {
+  try {
+    return segments.map((segment) => decodeURIComponent(segment));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The URL path of a route whose segments are all literal: each literal is
+ * text, encoded here as a path segment.
+ */
+export function literalPathSpecToUrlPath(pathSpec: PathSpec): string {
+  return (
+    '/' +
+    pathSpec
+      .map((item) => {
+        if (item.type !== 'literal') {
+          throw new Error('Path spec is not literal');
+        }
+        return encodeURIComponent(item.name);
+      })
+      .join('/')
+  );
+}
+
+/**
+ * Re-encodes each segment of a URL path the way `literalPathSpecToUrlPath`
+ * does, so two encodings of the same path compare equal. Returns null for
+ * malformed percent-encoding.
+ */
+export function normalizeUrlPath(urlPath: string): string | null {
+  const segments = decodePathSegments(urlPath.split('/'));
+  return (
+    segments && segments.map((segment) => encodeURIComponent(segment)).join('/')
+  );
+}
+
+/**
+ * The file name a static server looks up for a URL path: it decodes the URL
+ * before reading the file system.
+ */
+export function urlPathToFileName(urlPath: string): string {
+  const segments = decodePathSegments(urlPath.split('/'));
+  if (!segments) {
+    throw new Error('Malformed URL path: ' + urlPath);
+  }
+  return segments.join('/');
+}
+
+/**
+ * Matches a URL path against a path spec. Each segment of `pathname` is decoded
+ * once before matching, so literals compare as text and params are decoded.
+ */
 export function getPathMapping(
   pathSpec: PathSpec,
   pathname: string,
@@ -102,8 +162,12 @@ export function getPathMapping(
   if (!pathname.startsWith('/')) {
     return null;
   }
-  const actual = pathname === '/' ? [] : pathname.slice(1).split('/');
-  if (actual.includes('')) {
+  const encoded = pathname === '/' ? [] : pathname.slice(1).split('/');
+  if (encoded.includes('')) {
+    return null;
+  }
+  const actual = decodePathSegments(encoded);
+  if (!actual) {
     return null;
   }
   if (pathSpec.length > actual.length) {

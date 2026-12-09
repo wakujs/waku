@@ -62,14 +62,10 @@ const getPathMappingWithoutGroups: typeof getPathMapping = (
 };
 export const getPathMappingWithoutGroupsForTest = getPathMappingWithoutGroups;
 
-const sanitizeSlug = (slug: string) => slug.replace(/ /g, '-');
-
 const normalizeStaticPaths = (
   staticPaths: readonly (string | readonly string[])[],
 ): string[][] =>
-  staticPaths.map((item) =>
-    (Array.isArray(item) ? item : [item]).map(sanitizeSlug),
-  );
+  staticPaths.map((item) => (Array.isArray(item) ? [...item] : [item]));
 
 const assertStaticPathArity = (
   staticSegments: readonly string[],

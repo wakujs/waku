@@ -1,6 +1,7 @@
 // Import the public API directly; the server barrel would cycle through createPages.
 import { defineRouter } from '../define-router.js';
 import {
+  literalPathSpecToUrlPath,
   pathSpecAsString,
   pathSpecToRegExpSource,
 } from '../isomorphic-utils/path-spec.js';
@@ -36,10 +37,16 @@ export function createConfiguredRouter(fns: {
         const isLiteral = config.pathSpec.every(
           (part) => part.type === 'literal',
         );
-        const pathname = pathSpecAsString(config.pathSpec);
-        if (isLiteral && fns.unstable_skipBuild?.(pathname)) {
+        if (
+          isLiteral &&
+          fns.unstable_skipBuild?.(pathSpecAsString(config.pathSpec))
+        ) {
           continue;
         }
+        // a literal route is built at its URL: segments are text, encoded here
+        const pathname = isLiteral
+          ? literalPathSpecToUrlPath(config.pathSpec)
+          : pathSpecAsString(config.pathSpec);
         if (config.type === 'api') {
           if (isLiteral && config.isStatic) {
             targets.push({

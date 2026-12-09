@@ -440,7 +440,7 @@ test.describe('fs-router', () => {
   test('static-nested encoded path with trailing slash', async ({ page }) => {
     await page.goto(`http://localhost:${port}/static-nested/encoded%20path/`);
     await expect(
-      page.getByRole('heading', { name: 'Nested / encoded%20path' }),
+      page.getByRole('heading', { name: 'Nested / encoded path' }),
     ).toBeVisible();
   });
 
@@ -562,24 +562,24 @@ test.describe('fs-router', () => {
     await waitForHydration(page);
     await page.locator("a[href='/nested/encoded%20path']").click();
     await expect(
-      page.getByRole('heading', { name: 'Nested / encoded%20path' }),
+      page.getByRole('heading', { name: 'Nested / encoded path' }),
     ).toBeVisible();
     await page.reload();
     await expect(
-      page.getByRole('heading', { name: 'Nested / encoded%20path' }),
+      page.getByRole('heading', { name: 'Nested / encoded path' }),
     ).toBeVisible();
   });
 
   test('encoded path - space - static', async ({ page }) => {
     await page.goto(`http://localhost:${port}`);
     await waitForHydration(page);
-    await page.locator("a[href='/static-nested/encoded%20path']").click();
+    await page.locator("a[href='/static-nested/encoded path']").click();
     await expect(
-      page.getByRole('heading', { name: 'Nested / encoded%20path' }),
+      page.getByRole('heading', { name: 'Nested / encoded path' }),
     ).toBeVisible();
     await page.reload();
     await expect(
-      page.getByRole('heading', { name: 'Nested / encoded%20path' }),
+      page.getByRole('heading', { name: 'Nested / encoded path' }),
     ).toBeVisible();
   });
 
@@ -591,13 +591,13 @@ test.describe('fs-router', () => {
       .click();
     await expect(
       page.getByRole('heading', {
-        name: 'Nested / encoded%E6%B8%AC%E8%A9%A6path',
+        name: 'Nested / encoded測試path',
       }),
     ).toBeVisible();
     await page.reload();
     await expect(
       page.getByRole('heading', {
-        name: 'Nested / encoded%E6%B8%AC%E8%A9%A6path',
+        name: 'Nested / encoded測試path',
       }),
     ).toBeVisible();
   });
@@ -605,18 +605,16 @@ test.describe('fs-router', () => {
   test('encoded path - unicode - static', async ({ page }) => {
     await page.goto(`http://localhost:${port}`);
     await waitForHydration(page);
-    await page
-      .locator("a[href='/static-nested/encoded%E6%B8%AC%E8%A9%A6path']")
-      .click();
+    await page.locator("a[href='/static-nested/encoded測試path']").click();
     await expect(
       page.getByRole('heading', {
-        name: 'Nested / encoded%E6%B8%AC%E8%A9%A6path',
+        name: 'Nested / encoded測試path',
       }),
     ).toBeVisible();
     await page.reload();
     await expect(
       page.getByRole('heading', {
-        name: 'Nested / encoded%E6%B8%AC%E8%A9%A6path',
+        name: 'Nested / encoded測試path',
       }),
     ).toBeVisible();
   });
