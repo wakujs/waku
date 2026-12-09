@@ -12,8 +12,22 @@ export function pathnameToCurrentRoutePath(pathname: string) {
   );
 }
 
+// Rendered app-relative hrefs escape spaces and non-ASCII the way the
+// browser does when it requests them, so the HTML stays ASCII. The rest of
+// the href, including existing escapes, is kept as written.
+const encodePathHref = (href: string) => {
+  if (!/^[/?#]/.test(href) || href.startsWith('//')) {
+    return href;
+  }
+  try {
+    return href.replace(/[^\x21-\x7e]+/g, encodeURI);
+  } catch {
+    return href; // a lone surrogate cannot be encoded
+  }
+};
+
 export function resolveRouteHref(to: NavigationHref): string {
-  return addBase(to, import.meta.env.WAKU_CONFIG_BASE_PATH);
+  return encodePathHref(addBase(to, import.meta.env.WAKU_CONFIG_BASE_PATH));
 }
 
 export function parseRoute(url: URL): RouteProps {

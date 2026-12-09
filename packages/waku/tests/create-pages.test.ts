@@ -2515,6 +2515,42 @@ describe('createPages pages and layouts', () => {
     ]);
   });
 
+  it('reads staticPaths values like hrefs', async () => {
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/blog/[slug]',
+        staticPaths: ['caf%C3%A9', 'a b', '100%25'],
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = (await getConfigs()) as { pathSpec: { name: string }[] }[];
+    expect(configs.map((config) => config.pathSpec[1]!.name)).toEqual([
+      'caf\u00e9',
+      'a b',
+      '100%',
+    ]);
+  });
+
+  it.each(['100%', '%E0%A4%A'])(
+    'fails for the staticPaths value %j, which is not a valid href segment',
+    async (value) => {
+      createPages(async ({ createPage }) => [
+        createPage({
+          render: 'static',
+          path: '/blog/[slug]',
+          staticPaths: [value],
+          component: () => null,
+        }),
+      ]);
+      const { getConfigs } = injectedFunctions();
+      await expect(getConfigs).rejects.toThrowError(
+        `Invalid staticPaths value: ${JSON.stringify(value)}`,
+      );
+    },
+  );
+
   it('keeps spaces in static slugs', async () => {
     const TestPage = vi.fn();
     createPages(async ({ createPage }) => [

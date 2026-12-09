@@ -1,0 +1,27 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resolveRouteHref } from '../src/router/client-core-utils/route-url.js';
+
+describe('resolveRouteHref', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('escapes spaces and non-ASCII and keeps the rest as written', () => {
+    vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
+    expect(resolveRouteHref('/blog/a b')).toBe('/blog/a%20b');
+    expect(resolveRouteHref('/blog/café?q=é#é')).toBe(
+      '/blog/caf%C3%A9?q=%C3%A9#%C3%A9',
+    );
+    expect(resolveRouteHref('/blog/caf%C3%A9')).toBe('/blog/caf%C3%A9');
+    expect(resolveRouteHref('/.//other.example/x')).toBe('/.//other.example/x');
+    expect(resolveRouteHref('?q=é')).toBe('?q=%C3%A9');
+    expect(resolveRouteHref('https://example.com/café')).toBe(
+      'https://example.com/café',
+    );
+  });
+
+  it('escapes after adding the base path', () => {
+    vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/app/');
+    expect(resolveRouteHref('/a b')).toBe('/app/a%20b');
+  });
+});

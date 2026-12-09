@@ -62,6 +62,19 @@ const getPathMappingWithoutGroups: typeof getPathMapping = (
 };
 export const getPathMappingWithoutGroupsForTest = getPathMappingWithoutGroups;
 
+// A staticPaths value is read like an href segment: percent-escapes are
+// decoded, and other text, such as spaces or non-ASCII, is kept as is.
+const decodeStaticPathValue = (value: string) => {
+  if (typeof value !== 'string') {
+    return value;
+  }
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw new Error(`Invalid staticPaths value: ${JSON.stringify(value)}`);
+  }
+};
+
 const normalizeStaticPaths = (
   staticPaths: readonly (string | readonly string[])[],
 ): string[][] =>
@@ -137,9 +150,9 @@ const forEachConcreteStaticPath = (
   fn: (concrete: ReturnType<typeof expandStaticRoutePath>) => void,
 ) => {
   const { numSlugs, numWildcards } = countSlugsAndWildcards(pathSpec);
-  for (const staticSegments of normalizeStaticPaths(staticPathsInput)) {
-    assertStaticPathArity(staticSegments, numSlugs, numWildcards);
-    fn(expandStaticRoutePath(pathSpec, staticSegments, hasRouteGroups));
+  for (const rawSegments of normalizeStaticPaths(staticPathsInput)) {
+    assertStaticPathArity(rawSegments, numSlugs, numWildcards);
+    fn(expandStaticRoutePath(pathSpec, rawSegments, hasRouteGroups));
   }
 };
 
@@ -1348,18 +1361,19 @@ export function createPages<
 }
 
 const assertStaticPathSegment = (
+  rawSlug: string,
   slug: string,
   segment: string,
   hasRouteGroups: boolean,
 ) => {
   if (
-    typeof slug !== 'string' ||
+    typeof rawSlug !== 'string' ||
     slug === '' ||
     /[/\\?#]|\p{Cc}/u.test(slug) ||
     hasDotSegment(segment) ||
     (hasRouteGroups && segment.startsWith('('))
   ) {
-    throw new Error(`Invalid staticPaths value: ${JSON.stringify(slug)}`);
+    throw new Error(`Invalid staticPaths value: ${JSON.stringify(rawSlug)}`);
   }
 };
 
@@ -1372,7 +1386,7 @@ const assertStaticRoutePath = (pathname: string) => {
 
 const expandStaticRoutePath = (
   pathSpec: PathSpec,
-  staticSegments: readonly string[],
+  rawSegments: readonly string[],
   hasRouteGroups: boolean,
 ) => {
   const mapping: Record<string, string | string[]> = {};
@@ -1383,19 +1397,23 @@ const expandStaticRoutePath = (
       case 'literal':
         pathItems.push(spec.name!);
         break;
-      case 'wildcard':
-        mapping[spec.name!] = staticSegments.slice(slugIndex);
-        staticSegments.slice(slugIndex++).forEach((slug) => {
-          assertStaticPathSegment(slug, slug, hasRouteGroups);
-          pathItems.push(slug);
+      case 'wildcard': {
+        const slugs = rawSegments.slice(slugIndex++).map((raw) => {
+          const slug = decodeStaticPathValue(raw);
+          assertStaticPathSegment(raw, slug, slug, hasRouteGroups);
+          return slug;
         });
+        mapping[spec.name!] = slugs;
+        pathItems.push(...slugs);
         break;
+      }
       case 'group': {
-        const slug = staticSegments[slugIndex++]!;
+        const raw = rawSegments[slugIndex++]!;
+        const slug = decodeStaticPathValue(raw);
         const prefix = spec.prefix ?? '';
         const suffix = spec.suffix ?? '';
         const segment = `${prefix}${slug}${suffix}`;
-        assertStaticPathSegment(slug, segment, hasRouteGroups);
+        assertStaticPathSegment(raw, slug, segment, hasRouteGroups);
         pathItems.push(segment);
         mapping[spec.name!] = slug;
         break;

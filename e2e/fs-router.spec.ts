@@ -573,7 +573,7 @@ test.describe('fs-router', () => {
   test('encoded path - space - static', async ({ page }) => {
     await page.goto(`http://localhost:${port}`);
     await waitForHydration(page);
-    await page.locator("a[href='/static-nested/encoded path']").click();
+    await page.locator("a[href='/static-nested/encoded%20path']").click();
     await expect(
       page.getByRole('heading', { name: 'Nested / encoded path' }),
     ).toBeVisible();
@@ -605,7 +605,9 @@ test.describe('fs-router', () => {
   test('encoded path - unicode - static', async ({ page }) => {
     await page.goto(`http://localhost:${port}`);
     await waitForHydration(page);
-    await page.locator("a[href='/static-nested/encoded測試path']").click();
+    await page
+      .locator("a[href='/static-nested/encoded%E6%B8%AC%E8%A9%A6path']")
+      .click();
     await expect(
       page.getByRole('heading', {
         name: 'Nested / encoded測試path',
