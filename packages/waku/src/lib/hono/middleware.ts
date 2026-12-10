@@ -47,30 +47,36 @@ export function rscMiddleware({
 }
 
 type MiddlewareModule = {
-  default: (opts: { app: Hono }) => MiddlewareHandler;
+  default: (options: { app: Hono }) => MiddlewareHandler;
 };
 
 /**
- * Runs `src/middleware`-style modules: each default-exports a function that
- * returns a Hono middleware. Accepts `import.meta.glob(...)` as is.
+ * Runs `src/middleware`-style modules as one Hono middleware, in the order of
+ * `middlewareModules`. Each module default-exports a function that receives
+ * `options` and returns a Hono middleware. The modules are imported once, on
+ * the first request.
+ *
+ * @param middlewareModules Module loaders, such as
+ *   `import.meta.glob('/src/middleware/*')`.
+ * @param options Passed to each module's default export.
  */
 export function middlewareRunner(
   middlewareModules: Record<string, () => Promise<MiddlewareModule>>,
-  opts: { app: Hono },
+  options: { app: Hono },
 ): MiddlewareHandler;
 export function middlewareRunner(
   middlewareModules: Record<string, () => Promise<unknown>>,
-  opts: { app: Hono },
+  options: { app: Hono },
 ): MiddlewareHandler;
 export function middlewareRunner(
   middlewareModules: Record<string, () => Promise<unknown>>,
-  opts: { app: Hono },
+  options: { app: Hono },
 ): MiddlewareHandler {
   let handlerPromise: Promise<MiddlewareHandler> | undefined;
   return async (c, next) => {
     handlerPromise ??= Promise.all(
       Object.values(middlewareModules).map((m) =>
-        m().then((mod) => (mod as MiddlewareModule).default(opts)),
+        m().then((mod) => (mod as MiddlewareModule).default(options)),
       ),
     ).then((handlers) => every(...handlers));
     const handler = await handlerPromise;
