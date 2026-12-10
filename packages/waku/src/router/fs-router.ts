@@ -33,6 +33,19 @@ declare global {
   }
 }
 
+// Resolve `.` and `..` segments as a URL would, keeping the text as written.
+const resolveDotSegments = (file: string) => {
+  const segments: string[] = [];
+  for (const segment of file.split('/')) {
+    if (segment === '..') {
+      segments.pop();
+    } else if (segment && segment !== '.') {
+      segments.push(segment);
+    }
+  }
+  return segments.join('/');
+};
+
 export function fsRouter(
   /**
    * A mapping from a file path to a route module, e.g.
@@ -85,10 +98,8 @@ export function fsRouter(
     }) => {
       const pagesDirPrefix = pagesDir + '/';
       for (const file of Object.keys(modules).sort()) {
-        // Use WHATWG URL encoding for the file path (different from RFC2396-based encoding)
-        const srcPath = new URL(file, 'http://localhost:3000').pathname.slice(
-          1,
-        );
+        // A file name is route text, which Waku encodes for the URL.
+        const srcPath = resolveDotSegments(file);
         if (!srcPath.startsWith(pagesDirPrefix)) {
           continue;
         }

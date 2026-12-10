@@ -23,6 +23,26 @@ describe('PageProps route constraint', () => {
   });
 });
 
+describe('PropsForPages path', () => {
+  it('types the path as the URL pathname', () => {
+    expectType<TypeEqual<PropsForPages<'/about'>['path'], '/about'>>(true);
+    expectType<
+      TypeEqual<
+        PropsForPages<'/blog/[slug]/edit'>['path'],
+        `/blog/${string}/edit`
+      >
+    >(true);
+    expectType<TypeEqual<PropsForPages<'/caf\u00e9'>['path'], string>>(true);
+    expectType<TypeEqual<PropsForPages<'/a b/[slug]'>['path'], string>>(true);
+    expectType<
+      TypeEqual<
+        PropsForPages<'/products/[caf\u00e9]/edit'>['path'],
+        `/products/${string}/edit`
+      >
+    >(true);
+  });
+});
+
 describe('PageExactPath', () => {
   type Config = {
     pages:
