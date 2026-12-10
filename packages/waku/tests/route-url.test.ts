@@ -20,11 +20,21 @@ describe('resolveRouteHref', () => {
     );
   });
 
-  it('drops the tabs, newlines and trailing spaces the browser drops', () => {
+  it('drops the characters the browser drops', () => {
     vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
     expect(resolveRouteHref('/ab\n')).toBe('/ab');
     expect(resolveRouteHref('/a\tb?q=1\r\n#x ')).toBe('/ab?q=1#x');
     expect(resolveRouteHref('/a b \n')).toBe('/a%20b');
+    expect(resolveRouteHref('/about\f')).toBe('/about');
+    expect(resolveRouteHref('/a b\u0000 ')).toBe('/a%20b');
+  });
+
+  it('escapes a long run of spaces in linear time', () => {
+    vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
+    const spaces = ' '.repeat(200_000);
+    expect(resolveRouteHref('/x?q=' + spaces + 'x')).toBe(
+      '/x?q=' + '%20'.repeat(200_000) + 'x',
+    );
   });
 
   it('replaces a lone surrogate instead of throwing', () => {
