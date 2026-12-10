@@ -12,11 +12,13 @@ export function pathnameToCurrentRoutePath(pathname: string) {
   );
 }
 
-// Escape spaces and non-ASCII as the browser would, keeping the rest as written.
-// With the `u` flag, the surrogate range matches only lone surrogates.
+// Clean and escape the href as the browser would, keeping the rest as written.
 const encodeHref = (href: string) =>
   /^[/?#]/.test(href) && !href.startsWith('//')
     ? href
+        // the browser drops tabs, newlines and trailing spaces
+        .replace(/[ \t\n\r]+$|[\t\n\r]/g, '')
+        // with the `u` flag, the surrogate range matches only lone surrogates
         .replace(/[\ud800-\udfff]/gu, '\ufffd')
         .replace(/[^\x21-\x7e]+/g, encodeURI)
     : href;

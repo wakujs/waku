@@ -20,6 +20,13 @@ describe('resolveRouteHref', () => {
     );
   });
 
+  it('drops the tabs, newlines and trailing spaces the browser drops', () => {
+    vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
+    expect(resolveRouteHref('/ab\n')).toBe('/ab');
+    expect(resolveRouteHref('/a\tb?q=1\r\n#x ')).toBe('/ab?q=1#x');
+    expect(resolveRouteHref('/a b \n')).toBe('/a%20b');
+  });
+
   it('replaces a lone surrogate instead of throwing', () => {
     vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
     expect(resolveRouteHref('/x\ud800')).toBe('/x%EF%BF%BD');
