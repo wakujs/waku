@@ -3,7 +3,7 @@ import type {
   Unstable_HandleBuild as HandleBuild,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
-import { decodeFileName, encodePath } from '../isomorphic-utils/path-spec.js';
+import { decodeFileName } from '../isomorphic-utils/path-spec.js';
 import {
   hasDotSegment,
   pathnameToRoutePath,
@@ -108,10 +108,12 @@ export function createBuildHandler({
       },
     );
     // a static file server reads a file for any spelling of its name, so only
-    // the spelling a browser sends keeps the names of two paths apart
+    // the spelling the URL parser writes keeps the names of two paths apart
     const getFileName = (routePath: string) => {
       const fileName = decodeFileName(routePath);
-      if (encodePath(fileName) !== routePath) {
+      const url = new URL('http://localhost');
+      url.pathname = fileName.replace(/%/g, '%25');
+      if (url.pathname !== routePath) {
         throw new Error(
           'Build path must be spelled as a browser sends it: ' + routePath,
         );
@@ -196,7 +198,11 @@ export function createBuildHandler({
           }
           const rscPath = encodeRoutePath(routePath);
           const fileName = getFileName(routePath);
-          const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
+          // an adapter names the file after the decoded path, the one static
+          // file servers look up
+          const rscFileName = utils.rscPathToFileName(
+            decodeURIComponent(rscPath),
+          );
           const htmlPath =
             routePath === '/404' ? '404.html' : fileName + '/index.html';
           claimFiles(routePath, [fileName, htmlPath, rscFileName]);
@@ -276,10 +282,13 @@ export function createBuildHandler({
           throw new Error('Unsupported build element ID: ' + id);
         }
         const rscPath = encodeSliceId(id.slice('slice:'.length));
-        const fileName = utils.rscPathToFileName(rscPath);
-        const sliceFileName = decodeFileName(fileName);
+        const sliceFileName = utils.rscPathToFileName(
+          decodeURIComponent(rscPath),
+        );
         claimFiles(id, [sliceFileName]);
-        const req = new Request(new URL(fileName, 'http://localhost:3000'));
+        const req = new Request(
+          new URL(sliceFileName, 'http://localhost:3000'),
+        );
         return runHandled(req, async () => {
           const entries = await routeEntries.getEntriesForElement(
             id,

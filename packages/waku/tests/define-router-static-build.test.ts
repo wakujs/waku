@@ -588,6 +588,55 @@ describe('define-router handleBuild', () => {
     }
   });
 
+  it('builds a path in the spelling the URL parser writes', async () => {
+    const generateFile = vi.fn();
+    const router = defineRouter({
+      resolve: async () => async () => new Response(),
+      getBuildPaths: async () => ['/custom^report'],
+    });
+    await router.handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: async () => new Response(''),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile,
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    expect(generateFile).toHaveBeenCalledWith('/custom^report', '');
+  });
+
+  it('writes RSC files under the names an adapter returns', async () => {
+    const generateFile = vi.fn();
+    const router = defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { immutable: true, render: () => 'route' },
+        },
+      }),
+      getBuildPaths: async () => ['/caf%C3%A9'],
+      getBuildElementIds: async () => [
+        {
+          id: 'slice:caf\u00e9',
+          source: { immutable: true, render: () => 'slice' },
+        },
+      ],
+    });
+    await router.handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: async () => new Response(''),
+      rscPathToFileName: (rscPath: string) => `payload/50% ${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile,
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    const fileNames = generateFile.mock.calls.map(([fileName]) => fileName);
+    expect(fileNames).toContain('payload/50% R/caf\u00e9.txt');
+    expect(fileNames).toContain('payload/50% S/caf\u00e9.txt');
+  });
+
   it('fails for a build path whose file name would change directories', async () => {
     const router = defineRouter({
       resolve: async () => ({
@@ -1100,9 +1149,7 @@ describe('define-router handleBuild', () => {
       generateDefaultHtml: vi.fn(),
       unstable_registerPrunableFile: vi.fn(),
     });
-    expect(new Set(skipBuild.mock.calls.flat())).toEqual(
-      new Set(['/caf%C3%A9']),
-    );
+    expect(skipBuild).toHaveBeenCalledExactlyOnceWith('/caf%C3%A9');
     expect(generateFile).not.toHaveBeenCalled();
   });
 
