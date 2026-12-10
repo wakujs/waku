@@ -642,7 +642,7 @@ const pages: ReturnType<typeof createPages> = createPages(
         <>
           <h2>Docs</h2>
           <h3>Version: {version}</h3>
-          <Link to={'/docs/caf\u00e9 au lait/read'}>Caf\u00e9 au lait</Link>
+          <Link to={'/docs/caf\u00e9 au lait/read'}>{'Caf\u00e9 au lait'}</Link>
         </>
       ),
     }),
