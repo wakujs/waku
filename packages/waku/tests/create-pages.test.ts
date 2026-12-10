@@ -2134,6 +2134,8 @@ describe('createPages pages and layouts', () => {
     '..%2Fdashboard',
     '.\t.',
     'a\nb',
+    'encoded%20path',
+    '100%',
   ])('fails for the staticPaths value %j', async (value) => {
     createPages(async ({ createPage }) => [
       createPage({
@@ -2375,12 +2377,12 @@ describe('createPages pages and layouts', () => {
     ).toBe(true);
   });
 
-  it('accepts staticPaths values with dots, parentheses and percent signs inside a segment', async () => {
+  it('accepts staticPaths values with dots and parentheses inside a segment', async () => {
     createPages(async ({ createPage }) => [
       createPage({
         render: 'static',
         path: '/blog/[slug]',
-        staticPaths: ['v1.0.0', '..a', 'a(b)', 'encoded%20path', 'bar.json'],
+        staticPaths: ['v1.0.0', '..a', 'a(b)', 'bar.json'],
         component: () => null,
       }),
       createPage({
@@ -2391,7 +2393,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    expect(Array.from(await getConfigs())).toHaveLength(7);
+    expect(Array.from(await getConfigs())).toHaveLength(6);
   });
 
   it('passes decoded params to a dynamic page', async () => {
@@ -2515,33 +2517,50 @@ describe('createPages pages and layouts', () => {
     ]);
   });
 
-  it('keeps staticPaths values as text', async () => {
-    createPages(async ({ createPage, createSlice }) => [
-      createPage({
-        render: 'static',
-        path: '/blog/[slug]',
-        staticPaths: ['caf%C3%A9', '100%'],
-        component: () => null,
-      }),
-      createSlice({
-        render: 'static',
-        id: 'post/[slug]',
-        staticPaths: ['caf%C3%A9'],
-        component: () => null,
-      }),
-    ]);
+  it.each<[string, (fns: CreatePagesFns) => unknown]>([
+    [
+      'a page path',
+      ({ createPage }) =>
+        createPage({
+          render: 'dynamic',
+          path: '/caf%C3%A9',
+          component: () => null,
+        }),
+    ],
+    [
+      'a layout path',
+      ({ createLayout }) =>
+        createLayout({
+          render: 'static',
+          path: '/caf%C3%A9',
+          component: () => null,
+        }),
+    ],
+    [
+      'an api path',
+      ({ createApi }) =>
+        createApi({
+          render: 'dynamic',
+          path: '/caf%C3%A9',
+          handlers: { GET: async () => new Response() },
+        }),
+    ],
+    [
+      'a slice id',
+      ({ createSlice }) =>
+        createSlice({
+          render: 'static',
+          id: 'caf%C3%A9',
+          component: () => null,
+        }),
+    ],
+  ])('fails for %s containing "%"', async (_, declare) => {
+    createPages(async (fns) => {
+      declare(fns);
+      return [];
+    });
     const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    expect(
-      configs
-        .filter((config) => config.type === 'route')
-        .map((config) => config.pathSpec[1].name),
-    ).toEqual(['caf%C3%A9', '100%']);
-    expect(
-      configs
-        .filter((config) => config.type === 'slice')
-        .map((config) => config.id),
-    ).toEqual(['post/caf%C3%A9']);
+    await expect(getConfigs).rejects.toThrowError('cannot contain "%"');
   });
 
   it('keeps spaces in static slugs', async () => {

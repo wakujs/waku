@@ -271,7 +271,7 @@ export function createBuildHandler({
           const stream = await utils.renderRsc(entries.elements, {
             etags: entries.etags,
           });
-          await utils.generateFile(fileName, stream);
+          await utils.generateFile(decodeFileName(fileName), stream);
           staticElementIds.push(id);
         });
       });

@@ -1,3 +1,4 @@
+import { encodePath } from './path-spec.js';
 import {
   hasDotSegment,
   isRoutePath,
@@ -180,27 +181,35 @@ export function parseActionLocation(
 }
 
 /**
- * Encodes one independently requested slice. Throws for an ID that a URL, a
- * proxy or a build would resolve to another path: one that starts with `/`,
- * has a `.` or `..` segment once percent-decoded, or contains `//`, `?`, `#`,
- * `\` or a control character.
+ * Encodes one independently requested slice, percent-encoding the ID the way
+ * a browser encodes a URL path. Throws for an ID that a URL, a proxy or a
+ * build would resolve to another path: one that starts with `/`, has a `.` or
+ * `..` segment, or contains `//`, `?`, `#`, `%`, `\` or a control character.
  */
 export function encodeSliceId(sliceId: string): string {
   if (
     sliceId.startsWith('/') ||
     sliceId.includes('//') ||
-    /[?#\\]|\p{Cc}/u.test(sliceId) ||
+    /[?#%\\]|\p{Cc}/u.test(sliceId) ||
     hasDotSegment(sliceId)
   ) {
     throw new Error('Invalid slice id: ' + sliceId);
   }
-  return SLICE_PREFIX + sliceId;
+  return SLICE_PREFIX + encodePath(sliceId);
 }
 
-/** Returns the slice ID of an RSC input, or `null` for another request kind. */
+/**
+ * Returns the slice ID of an RSC input, or `null` for another request kind and
+ * for an input that `encodeSliceId` does not produce.
+ */
 export function decodeSliceId(rscPath: string): string | null {
   if (!rscPath.startsWith(SLICE_PREFIX)) {
     return null;
   }
-  return rscPath.slice(SLICE_PREFIX.length);
+  try {
+    const sliceId = decodeURIComponent(rscPath.slice(SLICE_PREFIX.length));
+    return encodeSliceId(sliceId) === rscPath ? sliceId : null;
+  } catch {
+    return null;
+  }
 }

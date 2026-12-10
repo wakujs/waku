@@ -11,6 +11,7 @@ import {
 } from '../src/router/isomorphic-utils/route-path.js';
 import {
   decodeRoutePath,
+  decodeSliceId,
   encodeRequestedRoutePath,
   encodeRoutePath,
   encodeSliceId,
@@ -177,7 +178,20 @@ describe('encodeSliceId', () => {
   test('encodes a slice id', () => {
     expect(encodeSliceId('sidebar')).toBe('S/sidebar');
     expect(encodeSliceId('tooltip/a..b')).toBe('S/tooltip/a..b');
-    expect(encodeSliceId('tooltip/a%2Fb')).toBe('S/tooltip/a%2Fb');
+    expect(encodeSliceId('tooltip/caf\u00e9 1')).toBe(
+      'S/tooltip/caf%C3%A9%201',
+    );
+  });
+
+  test('decodes only the spelling encodeSliceId produces', () => {
+    expect(decodeSliceId('S/tooltip/caf%C3%A9%201')).toBe(
+      'tooltip/caf\u00e9 1',
+    );
+    expect(decodeSliceId('S/%73ecret')).toBe(null);
+    expect(decodeSliceId('S/tooltip/caf%c3%a9')).toBe(null);
+    expect(decodeSliceId('S/a%2Fb')).toBe(null);
+    expect(decodeSliceId('S/%E0%A4%A')).toBe(null);
+    expect(decodeSliceId('R/foo')).toBe(null);
   });
 
   test('throws on an id that a URL, a proxy or a build would resolve to another path', () => {
@@ -193,6 +207,7 @@ describe('encodeSliceId', () => {
       'a\\..\\x',
       'a?x',
       'a#x',
+      'a%2Fb',
       'a\nx',
     ]) {
       expect(() => encodeSliceId(sliceId), sliceId).toThrow();
