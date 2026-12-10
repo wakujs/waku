@@ -260,6 +260,7 @@ export function createBuildHandler({
         }
         const rscPath = encodeSliceId(id.slice('slice:'.length));
         const fileName = utils.rscPathToFileName(rscPath);
+        claimFiles(id, [decodeFileName(fileName)]);
         const req = new Request(new URL(fileName, 'http://localhost:3000'));
         return runHandled(req, async () => {
           const entries = await routeEntries.getEntriesForElement(

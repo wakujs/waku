@@ -524,6 +524,35 @@ describe('define-router handleBuild', () => {
     },
   );
 
+  it('fails for a static handler and a slice that write the same file', async () => {
+    const router = defineRouter({
+      resolve: async () => null,
+      getBuildPaths: async () => [
+        {
+          pathname: '/dist/S/caf%C3%A9.txt',
+          routerDefinition: async () => new Response(),
+        },
+      ],
+      getBuildElementIds: async () => [
+        {
+          id: 'slice:caf\u00e9',
+          source: { immutable: true, render: () => 'slice' },
+        },
+      ],
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Duplicated build path: slice:caf\u00e9');
+  });
+
   it('fails for a build path whose file name would change directories', async () => {
     const router = defineRouter({
       resolve: async () => ({
