@@ -4,6 +4,7 @@ import type {
   PagePath,
 } from '../create-pages-utils/inferred-path-types.js';
 import {
+  encodeParam,
   encodePath,
   getPathMapping,
   parseExactPath,
@@ -67,7 +68,7 @@ export function buildRouteHref(
         throw new Error(`Missing catch-all param "${item.name}" for "${path}"`);
       }
       for (const part of value) {
-        segments.push(encodeURIComponent(part));
+        segments.push(encodeParam(part));
       }
     } else {
       const value = item.name ? params?.[item.name] : undefined;
@@ -76,7 +77,7 @@ export function buildRouteHref(
       }
       const prefix = encodePath(item.prefix ?? '');
       const suffix = encodePath(item.suffix ?? '');
-      segments.push(prefix + encodeURIComponent(value) + suffix);
+      segments.push(prefix + encodeParam(value) + suffix);
     }
   }
   if (segments.some(hasDotSegment)) {

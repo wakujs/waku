@@ -25,6 +25,21 @@ describe('resolveRouteHref', () => {
     expect(resolveRouteHref('/x\ud800')).toBe('/x%EF%BF%BD');
   });
 
+  it('works without String.prototype.toWellFormed', () => {
+    vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
+    const descriptor = Object.getOwnPropertyDescriptor(
+      String.prototype,
+      'toWellFormed',
+    )!;
+    Reflect.deleteProperty(String.prototype, 'toWellFormed');
+    try {
+      expect(resolveRouteHref('/about')).toBe('/about');
+      expect(resolveRouteHref('/caf\u00e9\ud800')).toBe('/caf%C3%A9%EF%BF%BD');
+    } finally {
+      Object.defineProperty(String.prototype, 'toWellFormed', descriptor);
+    }
+  });
+
   it('escapes after adding the base path', () => {
     vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/app/');
     expect(resolveRouteHref('/a b')).toBe('/app/a%20b');

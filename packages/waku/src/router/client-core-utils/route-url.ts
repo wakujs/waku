@@ -13,9 +13,12 @@ export function pathnameToCurrentRoutePath(pathname: string) {
 }
 
 // Escape spaces and non-ASCII as the browser would, keeping the rest as written.
+// With the `u` flag, the surrogate range matches only lone surrogates.
 const encodeHref = (href: string) =>
   /^[/?#]/.test(href) && !href.startsWith('//')
-    ? href.toWellFormed().replace(/[^\x21-\x7e]+/g, encodeURI)
+    ? href
+        .replace(/[\ud800-\udfff]/gu, '\ufffd')
+        .replace(/[^\x21-\x7e]+/g, encodeURI)
     : href;
 
 export function resolveRouteHref(to: NavigationHref): string {

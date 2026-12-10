@@ -47,6 +47,15 @@ describe('route href construction', () => {
     );
   });
 
+  test('spells params like the static paths they reach', () => {
+    const author = unstable_createRouteHref({ path: '/authors/@[name]' });
+    expect(author({ params: { name: 'a@b+c' } })).toBe('/authors/@a@b+c');
+    expect(author({ params: { name: 'a\\b' } })).toBe('/authors/@a%5Cb');
+    expect(docs({ params: { path: ['a:b', 'caf\u00e9'] } })).toBe(
+      '/docs/a:b/caf%C3%A9',
+    );
+  });
+
   test('fills a prefixed slug', () => {
     const profile = unstable_createRouteHref({ path: '/@[name]' });
     expect(profile({ params: { name: 'foo' } })).toBe('/@foo');

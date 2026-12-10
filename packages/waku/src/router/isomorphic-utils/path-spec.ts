@@ -67,6 +67,11 @@ export function encodePath(text: string): string {
   return text.replace(/[\p{Cc} "#%<>?`{}]|\P{ASCII}+/gu, encodeURIComponent);
 }
 
+// A param value spelled as path text, with the separators in it escaped.
+export function encodeParam(text: string): string {
+  return encodePath(text).replace(/[/\\]/g, encodeURIComponent);
+}
+
 const decodeParam = (segment: string) => {
   try {
     return decodeURIComponent(segment);
