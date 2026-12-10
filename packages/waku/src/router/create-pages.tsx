@@ -77,11 +77,11 @@ const assertStaticPathArity = (
   }
 };
 
-// An href cannot spell a literal `%`: it always reads one as an escape.
-const assertNoPercent = (path: string) => {
-  if (path.includes('%')) {
+// An href always reads `%` as an escape, and clients disagree on escaping `^`.
+const assertSpelledText = (path: string) => {
+  if (/[%^]/.test(path)) {
     throw new Error(
-      `Invalid path: ${path}. A path cannot contain "%"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
+      `Invalid path: ${path}. A path cannot contain "%" or "^"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
     );
   }
 };
@@ -684,7 +684,7 @@ export function createPages<
         { render: 'static' | 'dynamic' }
       >;
     }
-    assertNoPercent(page.path);
+    assertSpelledText(page.path);
     const pagePathPattern = pathnameToRoutePath(page.path);
     const pathKey = pathnameToRoutePath(getGrouplessPath(page.path));
     const unnamedPattern = eraseParamNames(
@@ -768,7 +768,7 @@ export function createPages<
     if (!layout.component) {
       return;
     }
-    assertNoPercent(layout.path);
+    assertSpelledText(layout.path);
     const pathPattern = pathnameToRoutePath(layout.path);
     assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
     if (layoutByPath.has(pathPattern)) {
@@ -807,7 +807,7 @@ export function createPages<
         return;
       }
     }
-    assertNoPercent(options.path);
+    assertSpelledText(options.path);
     const apiPathPattern = pathnameToRoutePath(options.path);
     const pathSpec = parsePathWithSlug(apiPathPattern);
     const unnamedPattern = eraseParamNames(pathSpec);
@@ -891,7 +891,7 @@ export function createPages<
     if (!slice.component) {
       return;
     }
-    assertNoPercent(slice.id);
+    assertSpelledText(slice.id);
     const slicePathSpec = parsePathWithSlug(slice.id);
     assertUniqueParamNames(slicePathSpec, slice.id);
     const { numSlugs } = countSlugsAndWildcards(slicePathSpec);
@@ -1368,7 +1368,7 @@ const assertStaticPathSegment = (
   if (
     typeof slug !== 'string' ||
     slug === '' ||
-    /[/\\?#%]|\p{Cc}/u.test(slug) ||
+    /[/\\?#%^]|\p{Cc}/u.test(slug) ||
     hasDotSegment(segment) ||
     (hasRouteGroups && segment.startsWith('('))
   ) {

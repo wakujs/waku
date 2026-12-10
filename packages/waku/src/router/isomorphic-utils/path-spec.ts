@@ -67,11 +67,18 @@ export function encodePath(text: string): string {
   return text.replace(/[\p{Cc} "#%<>?`{}]|\P{ASCII}+/gu, encodeURIComponent);
 }
 
-// Static file servers decode a URL before reading the file system.
+// Static file servers decode a URL before reading the file system. A segment
+// that decodes to a separator or a dot segment would change the directories.
 export function decodeFileName(fileName: string): string {
   return fileName
     .split('/')
-    .map((segment) => decodeURIComponent(segment))
+    .map((segment) => {
+      const decoded = decodeURIComponent(segment);
+      if (/[/\\]/.test(decoded) || decoded === '.' || decoded === '..') {
+        throw new Error('Invalid file name: ' + fileName);
+      }
+      return decoded;
+    })
     .join('/');
 }
 

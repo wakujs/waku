@@ -334,6 +334,9 @@ describe('URL path matching', () => {
     expect(decodeFileName('/s/caf%C3%A9/a%20b/100%25')).toBe(
       '/s/caf\u00e9/a b/100%',
     );
+    for (const fileName of ['/posts%2F%2Fa', '/a%5Cb', '/a/%2e%2e', '/a/%2E']) {
+      expect(() => decodeFileName(fileName), fileName).toThrow();
+    }
     expect(pathSpecToRegExpSource(parsePathWithSlug('/\u4e2d\u6587'))).toBe(
       '^/%E4%B8%AD%E6%96%87$',
     );
