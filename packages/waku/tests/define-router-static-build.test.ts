@@ -553,6 +553,35 @@ describe('define-router handleBuild', () => {
     ).rejects.toThrowError('Duplicated build path: slice:caf\u00e9');
   });
 
+  it('warns for prerendered routes whose files differ only in letter case', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const router = defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { immutable: true, render: () => 'route' },
+        },
+      }),
+      getBuildPaths: async () => ['/caf%C3%A9', '/caf%C3%89'],
+    });
+    try {
+      await router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      });
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('only in letter case'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('fails for a build path whose file name would change directories', async () => {
     const router = defineRouter({
       resolve: async () => ({

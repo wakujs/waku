@@ -108,7 +108,9 @@ export function createBuildHandler({
       },
     );
     const claimedFileNames = new Set<string>();
+    const claimedFileNameByLowerCase = new Map<string, string>();
     const claimFiles = (routePath: string, fileNames: string[]) => {
+      let caseOnlyConflict: string | undefined;
       for (const fileName of fileNames) {
         // file names resolve against the public directory either way
         const name = fileName.replace(/^\/+/, '');
@@ -116,6 +118,16 @@ export function createBuildHandler({
           throw new Error('Duplicated build path: ' + routePath);
         }
         claimedFileNames.add(name);
+        const lowerCase = name.toLowerCase();
+        caseOnlyConflict ??= claimedFileNameByLowerCase.get(lowerCase);
+        if (!claimedFileNameByLowerCase.has(lowerCase)) {
+          claimedFileNameByLowerCase.set(lowerCase, name);
+        }
+      }
+      if (caseOnlyConflict !== undefined) {
+        console.warn(
+          `Build path ${routePath} writes a file that differs from ${caseOnlyConflict} only in letter case, so a case-insensitive file system (the default on macOS and Windows) keeps only one of them.`,
+        );
       }
     };
     for (const { url, target } of buildTargets) {
