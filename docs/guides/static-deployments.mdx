@@ -142,7 +142,7 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
 });
 ```
 
-A custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Starting from the default template](/create-pages#starting-from-the-default-template).
+A static deployment runs middleware only in `waku dev`, and a custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Middleware](/#middleware).
 
 Use the adapter for your platform:
 
