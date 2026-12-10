@@ -289,6 +289,13 @@ describe('addBase', () => {
 });
 
 describe('URL path matching', () => {
+  test('spells a lone surrogate in a literal as the browser does', () => {
+    const pathSpec = parsePathWithSlug('/blog/invalid\ud800');
+    expect(getPathMapping(pathSpec, '/blog/about')).toBe(null);
+    expect(getPathMapping(pathSpec, '/blog/invalid%EF%BF%BD')).toEqual({});
+    expect(encodePath('/x\udc00\ud83d\ude00')).toBe('/x%EF%BF%BD%F0%9F%98%80');
+  });
+
   test('matches literals only in the spelling a browser sends', () => {
     expect(getPathMapping(parsePathWithSlug('/admin'), '/admin')).toEqual({});
     expect(getPathMapping(parsePathWithSlug('/admin'), '/%61dmin')).toBe(null);
