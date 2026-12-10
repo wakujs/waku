@@ -24,18 +24,9 @@ export function createConfiguredRouter(fns: {
   unstable_interceptors?: HandlerInterceptor[];
 }) {
   const registry = createConfigRegistry(fns.getConfigs);
-  // the build and pruning must agree, so each path asks the callback once
-  const skipByPathname = new Map<string, boolean>();
-  const isSkipped = (pathSpec: PathSpec) => {
-    if (!pathSpec.every((part) => part.type === 'literal')) {
-      return false;
-    }
-    const pathname = encodePath(pathSpecAsString(pathSpec));
-    if (!skipByPathname.has(pathname)) {
-      skipByPathname.set(pathname, !!fns.unstable_skipBuild?.(pathname));
-    }
-    return skipByPathname.get(pathname)!;
-  };
+  const isSkipped = (pathSpec: PathSpec) =>
+    pathSpec.every((part) => part.type === 'literal') &&
+    !!fns.unstable_skipBuild?.(encodePath(pathSpecAsString(pathSpec)));
   const resolver = createRouteResolver(registry);
   const router = defineRouter({
     resolve: resolver.resolve,

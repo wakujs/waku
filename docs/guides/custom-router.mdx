@@ -138,7 +138,7 @@ The request body can be read only once. If resolution needs to inspect it before
 
 ## Build Paths
 
-The optional `getBuildPaths` returns pathname strings, without queries or fragments. These use the same `resolve` callback as runtime requests. A path that writes a static file must be spelled as a browser sends it (`/caf%C3%A9`, not `/caf%c3%a9`), because a static file server reads the file for any spelling of its name.
+The optional `getBuildPaths` returns pathname strings, without queries or fragments. These use the same `resolve` callback as runtime requests. Spell a path that writes a static file as a browser sends it (`/caf%C3%A9`, not `/caf%c3%a9`): a static file server reads the file for any spelling of its name, so another spelling can stand in for a different route's file, such as `/%5Froot` for the RSC file of `/`.
 
 - Routes with only immutable sources emit RSC and HTML files.
 - Mutable routes cache only their immutable sources; mutable content is rendered at runtime.

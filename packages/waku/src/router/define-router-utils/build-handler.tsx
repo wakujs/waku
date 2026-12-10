@@ -107,19 +107,6 @@ export function createBuildHandler({
         return { url, target: typeof target === 'string' ? undefined : target };
       },
     );
-    // a static file server reads a file for any spelling of its name, so only
-    // the spelling the URL parser writes keeps the names of two paths apart
-    const getFileName = (routePath: string) => {
-      const fileName = decodeFileName(routePath);
-      const url = new URL('http://localhost');
-      url.pathname = fileName.replace(/%/g, '%25');
-      if (url.pathname !== routePath) {
-        throw new Error(
-          'Build path must be spelled as a browser sends it: ' + routePath,
-        );
-      }
-      return fileName;
-    };
     const claimedFileNames = new Set<string>();
     const claimedFileNameByFolded = new Map<string, string>();
     const claimFiles = (routePath: string, fileNames: string[]) => {
@@ -155,7 +142,7 @@ export function createBuildHandler({
             throw new Error('Build path did not resolve: ' + routePath);
           }
           if (typeof resolved === 'function') {
-            const fileName = getFileName(routePath);
+            const fileName = decodeFileName(routePath);
             claimFiles(routePath, [fileName]);
             const response = await resolved(req);
             try {
@@ -197,7 +184,7 @@ export function createBuildHandler({
             return;
           }
           const rscPath = encodeRoutePath(routePath);
-          const fileName = getFileName(routePath);
+          const fileName = decodeFileName(routePath);
           // an adapter names the file after the decoded path, the one static
           // file servers look up
           const rscFileName = utils.rscPathToFileName(

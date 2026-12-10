@@ -64,12 +64,7 @@ export function pathSpecAsString(pathSpec: PathSpec) {
 
 // The spelling a browser sends for path text, with `%` escaped too.
 export function encodePath(text: string): string {
-  return (
-    text
-      // with the `u` flag, the surrogate range matches only lone surrogates
-      .replace(/[\ud800-\udfff]/gu, '\ufffd')
-      .replace(/[\p{Cc} "#%<>?`{}]|\P{ASCII}+/gu, encodeURIComponent)
-  );
+  return text.replace(/[\p{Cc} "#%<>?`{}]|\P{ASCII}+/gu, encodeURIComponent);
 }
 
 // A param value spelled as path text, with the separators in it escaped.
