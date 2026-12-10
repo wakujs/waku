@@ -460,7 +460,13 @@ describe('define-router handleBuild', () => {
     ).rejects.toThrowError('Duplicated build path: /blog/caf%C3%A9');
   });
 
-  it('fails for two prerendered routes whose escapes differ only in case', async () => {
+  it.each([
+    [
+      'escapes that differ only in case',
+      ['/blog/caf%C3%A9', '/blog/caf%c3%a9'],
+    ],
+    ['RSC payloads that decode to one file', ['/', '/%5Froot']],
+  ])('fails for two prerendered routes with %s', async (_, buildPaths) => {
     const router = defineRouter({
       resolve: async () => ({
         elements: {
@@ -468,7 +474,7 @@ describe('define-router handleBuild', () => {
           route: { immutable: true, render: () => 'route' },
         },
       }),
-      getBuildPaths: async () => ['/blog/caf%C3%A9', '/blog/caf%c3%a9'],
+      getBuildPaths: async () => buildPaths,
     });
     await expect(
       router.handleBuild({
@@ -480,7 +486,7 @@ describe('define-router handleBuild', () => {
         generateDefaultHtml: vi.fn(),
         unstable_registerPrunableFile: vi.fn(),
       }),
-    ).rejects.toThrowError('Duplicated build path: /blog/caf%c3%a9');
+    ).rejects.toThrowError('Duplicated build path: ' + buildPaths[1]);
   });
 
   it('builds two targets for one path when neither is prerendered', async () => {

@@ -108,12 +108,13 @@ export function createBuildHandler({
       },
     );
     const claimedFileNames = new Set<string>();
-    const claimFiles = (routePath: string) => {
-      const fileName = decodeFileName(routePath);
-      if (claimedFileNames.has(fileName)) {
-        throw new Error('Duplicated build path: ' + routePath);
+    const claimFiles = (routePath: string, fileNames: string[]) => {
+      for (const fileName of fileNames) {
+        if (claimedFileNames.has(fileName)) {
+          throw new Error('Duplicated build path: ' + routePath);
+        }
+        claimedFileNames.add(fileName);
       }
-      claimedFileNames.add(fileName);
     };
     for (const { url, target } of buildTargets) {
       const routePath = url.pathname;
@@ -126,7 +127,7 @@ export function createBuildHandler({
             throw new Error('Build path did not resolve: ' + routePath);
           }
           if (typeof resolved === 'function') {
-            claimFiles(routePath);
+            claimFiles(routePath, [decodeFileName(routePath)]);
             const response = await resolved(req);
             try {
               await utils.generateFile(
@@ -154,20 +155,6 @@ export function createBuildHandler({
             Object.values(resolved.elements).every(
               (source) => source.immutable,
             );
-          // only a prerendered route takes over the runtime `resolve`, as its
-          // emitted files would on a static host
-          if (prerender) {
-            claimFiles(routePath);
-            staticRouterDefinitionByRoutePath[routePath] = {
-              elements: Object.fromEntries(
-                Object.entries(resolved.elements).map(([id, { cacheKey }]) => [
-                  id,
-                  cacheKey === undefined ? {} : { cacheKey },
-                ]),
-              ),
-              ...(resolved.noSsr && { noSsr: true }),
-            };
-          }
           if (!prerender) {
             await Promise.all(
               Object.entries(resolved.elements).map(async ([id, source]) => {
@@ -184,6 +171,19 @@ export function createBuildHandler({
             return;
           }
           const rscPath = encodeRoutePath(routePath);
+          const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
+          claimFiles(routePath, [decodeFileName(routePath), rscFileName]);
+          // only a prerendered route takes over the runtime `resolve`, as its
+          // emitted files would on a static host
+          staticRouterDefinitionByRoutePath[routePath] = {
+            elements: Object.fromEntries(
+              Object.entries(resolved.elements).map(([id, { cacheKey }]) => [
+                id,
+                cacheKey === undefined ? {} : { cacheKey },
+              ]),
+            ),
+            ...(resolved.noSsr && { noSsr: true }),
+          };
           const entries = await routeEntries.getEntriesForRoute(
             rscPath,
             undefined,
@@ -208,7 +208,6 @@ export function createBuildHandler({
             routePath === '/404'
               ? '404.html'
               : decodeFileName(routePath) + '/index.html';
-          const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
           if (resolved.noSsr) {
             await utils.generateFile(rscFileName, stream);
             await utils.generateDefaultHtml(htmlPath);
