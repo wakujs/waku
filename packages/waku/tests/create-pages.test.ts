@@ -2557,6 +2557,16 @@ describe('createPages pages and layouts', () => {
       'path',
     ],
     [
+      'an api path with "%" in parentheses',
+      ({ createApi }) =>
+        createApi({
+          render: 'dynamic',
+          path: '/(50%)/data',
+          handlers: { GET: async () => new Response() },
+        }),
+      'path',
+    ],
+    [
       'a page path with "|"',
       ({ createPage }) =>
         createPage({ render: 'dynamic', path: '/a|b', component: () => null }),

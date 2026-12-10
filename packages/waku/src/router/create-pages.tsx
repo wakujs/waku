@@ -812,7 +812,7 @@ export function createPages<
         return;
       }
     }
-    assertSpelledText(getGrouplessPath(options.path), 'path');
+    assertSpelledText(options.path, 'path');
     const apiPathPattern = pathnameToRoutePath(options.path);
     const pathSpec = parsePathWithSlug(apiPathPattern);
     const unnamedPattern = eraseParamNames(pathSpec);
