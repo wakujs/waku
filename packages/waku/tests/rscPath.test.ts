@@ -209,6 +209,7 @@ describe('encodeSliceId', () => {
       'a#x',
       'a%2Fb',
       'a^b',
+      'a|b',
       'a\nx',
     ]) {
       expect(() => encodeSliceId(sliceId), sliceId).toThrow();

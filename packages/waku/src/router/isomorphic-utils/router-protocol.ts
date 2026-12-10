@@ -184,13 +184,14 @@ export function parseActionLocation(
  * Encodes one independently requested slice, percent-encoding the ID the way
  * a browser encodes a URL path. Throws for an ID that a URL, a proxy or a
  * build would resolve to another path: one that starts with `/`, has a `.` or
- * `..` segment, or contains `//`, `?`, `#`, `%`, `^`, `\` or a control character.
+ * `..` segment, or contains `//`, `?`, `#`, `%`, `^`, `|`, `\` or a control
+ * character.
  */
 export function encodeSliceId(sliceId: string): string {
   if (
     sliceId.startsWith('/') ||
     sliceId.includes('//') ||
-    /[?#%^\\]|\p{Cc}/u.test(sliceId) ||
+    /[?#%^|\\]|\p{Cc}/u.test(sliceId) ||
     hasDotSegment(sliceId)
   ) {
     throw new Error('Invalid slice id: ' + sliceId);

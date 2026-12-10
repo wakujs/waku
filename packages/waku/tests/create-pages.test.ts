@@ -2137,6 +2137,7 @@ describe('createPages pages and layouts', () => {
     'encoded%20path',
     '100%',
     'a^b',
+    'a|b',
   ])('fails for the staticPaths value %j', async (value) => {
     createPages(async ({ createPage }) => [
       createPage({
@@ -2556,6 +2557,12 @@ describe('createPages pages and layouts', () => {
       'path',
     ],
     [
+      'a page path with "|"',
+      ({ createPage }) =>
+        createPage({ render: 'dynamic', path: '/a|b', component: () => null }),
+      'path',
+    ],
+    [
       'a slice id with "%"',
       ({ createSlice }) =>
         createSlice({
@@ -2572,7 +2579,7 @@ describe('createPages pages and layouts', () => {
     });
     const { getConfigs } = injectedFunctions();
     await expect(getConfigs).rejects.toThrowError(
-      `A ${label} cannot contain "%" or "^"`,
+      `A ${label} cannot contain "%", "^" or "|"`,
     );
   });
 
@@ -2593,6 +2600,22 @@ describe('createPages pages and layouts', () => {
       );
     },
   );
+
+  it('accepts route group names outside the route text rule', async () => {
+    createPages(async ({ createPage, createLayout }) => [
+      createLayout({ render: 'static', path: '/(50%)', component: () => null }),
+      createPage({
+        render: 'static',
+        path: '/(50%)/about',
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs());
+    expect(configs.map((config) => config.pathSpec)).toContainEqual([
+      { type: 'literal', name: 'about' },
+    ]);
+  });
 
   it('keeps spaces in static slugs', async () => {
     const TestPage = vi.fn();

@@ -77,11 +77,11 @@ const assertStaticPathArity = (
   }
 };
 
-// An href always reads `%` as an escape, and clients disagree on escaping `^`.
+// An href always reads `%` as an escape, and clients disagree on escaping `^` and `|`.
 const assertSpelledText = (text: string, label: 'path' | 'slice ID') => {
-  if (/[%^]/.test(text)) {
+  if (/[%^|]/.test(text)) {
     throw new Error(
-      `Invalid ${label}: ${text}. A ${label} cannot contain "%" or "^"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
+      `Invalid ${label}: ${text}. A ${label} cannot contain "%", "^" or "|"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
     );
   }
   if (/[?#\\]|\p{Cc}/u.test(text)) {
@@ -689,7 +689,7 @@ export function createPages<
         { render: 'static' | 'dynamic' }
       >;
     }
-    assertSpelledText(page.path, 'path');
+    assertSpelledText(getGrouplessPath(page.path), 'path');
     const pagePathPattern = pathnameToRoutePath(page.path);
     const pathKey = pathnameToRoutePath(getGrouplessPath(page.path));
     const unnamedPattern = eraseParamNames(
@@ -773,7 +773,7 @@ export function createPages<
     if (!layout.component) {
       return;
     }
-    assertSpelledText(layout.path, 'path');
+    assertSpelledText(getGrouplessPath(layout.path), 'path');
     const pathPattern = pathnameToRoutePath(layout.path);
     assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
     if (layoutByPath.has(pathPattern)) {
@@ -812,7 +812,7 @@ export function createPages<
         return;
       }
     }
-    assertSpelledText(options.path, 'path');
+    assertSpelledText(getGrouplessPath(options.path), 'path');
     const apiPathPattern = pathnameToRoutePath(options.path);
     const pathSpec = parsePathWithSlug(apiPathPattern);
     const unnamedPattern = eraseParamNames(pathSpec);
@@ -1373,7 +1373,7 @@ const assertStaticPathSegment = (
   if (
     typeof slug !== 'string' ||
     slug === '' ||
-    /[/\\?#%^]|\p{Cc}/u.test(slug) ||
+    /[/\\?#%^|]|\p{Cc}/u.test(slug) ||
     hasDotSegment(segment) ||
     (hasRouteGroups && segment.startsWith('('))
   ) {
