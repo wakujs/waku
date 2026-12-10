@@ -33,6 +33,19 @@ declare global {
   }
 }
 
+// Resolve `.` and `..` segments as a URL would, keeping the text as written.
+const resolveDotSegments = (file: string) => {
+  const segments: string[] = [];
+  for (const segment of file.split('/')) {
+    if (segment === '..') {
+      segments.pop();
+    } else if (segment && segment !== '.') {
+      segments.push(segment);
+    }
+  }
+  return segments.join('/');
+};
+
 export function fsRouter(
   /**
    * A mapping from a file path to a route module, e.g.
@@ -86,7 +99,7 @@ export function fsRouter(
       const pagesDirPrefix = pagesDir + '/';
       for (const file of Object.keys(modules).sort()) {
         // A file name is route text: requests match it after URL decoding.
-        const srcPath = file.replace(/^\.?\//, '');
+        const srcPath = resolveDotSegments(file);
         if (!srcPath.startsWith(pagesDirPrefix)) {
           continue;
         }
