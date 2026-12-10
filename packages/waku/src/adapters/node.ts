@@ -20,6 +20,8 @@ export default createServerEntryAdapter(
   (
     { processRequest, processBuild, config, isBuild },
     options?: {
+      /** Match the client build's asset directory. Defaults to `assets`. */
+      assetsDir?: string;
       bodyLimit?: Parameters<typeof bodyLimit>[0] | false;
       middlewareFns?: ((opts: { app: Hono }) => MiddlewareHandler)[];
       middlewareModules?: Record<string, () => Promise<unknown>>;
@@ -32,11 +34,23 @@ export default createServerEntryAdapter(
     } = options || {};
     const app = new Hono();
     if (isBuild) {
+      const assetsPrefix = `${config.basePath}${options?.assetsDir || 'assets'}/`;
       app.use(
         `${config.basePath}*`,
         serveStatic({
           root: path.join(config.distDir, DIST_PUBLIC),
           rewriteRequestPath: (path) => path.slice(config.basePath.length - 1),
+          onFound: (_path, c) => {
+            if (
+              c.req.path.startsWith(assetsPrefix) &&
+              !c.res.headers.get('content-type')?.startsWith('text/html')
+            ) {
+              c.res.headers.set(
+                'cache-control',
+                'public, immutable, max-age=31536000',
+              );
+            }
+          },
         }),
       );
     }
