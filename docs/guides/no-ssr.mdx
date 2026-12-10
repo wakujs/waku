@@ -87,7 +87,7 @@ export default adapter({
 });
 ```
 
-A custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}')` in the adapter options. See [Starting from the default template](/create-pages#starting-from-the-default-template).
+A custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Starting from the default template](/create-pages#starting-from-the-default-template).
 
 You can also make this conditional:
 

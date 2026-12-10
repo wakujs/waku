@@ -111,7 +111,7 @@ export default createServerEntryAdapter(
 );
 ```
 
-`middlewareRunner(...)` runs the modules passed as `middlewareModules`, passing each module's default export the `{ app }` Hono instance. In the default setup (no `src/waku.server.tsx`), Waku calls the adapter as `adapter(fsRouter(...), { middlewareModules: import.meta.glob('/src/middleware/*') })`; an app with its own entry passes them itself. To use your adapter in the default setup, set `unstable_adapter` in `waku.config.ts` to its module specifier. `rscMiddleware(...)` delegates the final request handling to Waku and passes requests Waku leaves unhandled, including URLs outside the base path, to the next Hono handler. Request context such as `getRequest` is established by the app's handlers around each render, so the adapter does not install it.
+`middlewareRunner(...)` runs the modules passed as `middlewareModules`, passing each module's default export the `{ app }` Hono instance. In the default setup (no `src/waku.server.tsx`), Waku calls the adapter as `adapter(fsRouter(...), { middlewareModules })` with the `src/middleware` modules, leaving out `*.test.*` and `*.spec.*` files; an app with its own entry passes them itself. To use your adapter in the default setup, set `unstable_adapter` in `waku.config.ts` to its module specifier. `rscMiddleware(...)` delegates the final request handling to Waku and passes requests Waku leaves unhandled, including URLs outside the base path, to the next Hono handler. Request context such as `getRequest` is established by the app's handlers around each render, so the adapter does not install it.
 
 `waku/internals` is intentionally internal. It is useful for adapter authors, but it is not a stable application API.
 

@@ -1060,7 +1060,10 @@ import { fsRouter } from 'waku';
 import adapter from 'waku/adapters/default';
 
 export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
-  middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
+  middlewareModules: import.meta.glob([
+    './middleware/*.{ts,tsx}',
+    '!./middleware/*.{test,spec}.{ts,tsx}',
+  ]),
 });
 ```
 

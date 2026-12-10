@@ -56,8 +56,8 @@ type MiddlewareModule = {
  * `options` and returns a Hono middleware. The modules are imported once, on
  * the first request.
  *
- * @param middlewareModules Module loaders, such as
- *   `import.meta.glob('/src/middleware/*')`.
+ * @param middlewareModules Module loaders, such as the record
+ *   `import.meta.glob(...)` returns.
  * @param options Passed to each module's default export.
  */
 export function middlewareRunner(

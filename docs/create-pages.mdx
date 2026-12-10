@@ -78,7 +78,10 @@ The default template has no `src/waku.server.tsx`: Waku builds the server entry 
 
   ```ts
   export default adapter(pages, {
-    middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
+    middlewareModules: import.meta.glob([
+      './middleware/*.{ts,tsx}',
+      '!./middleware/*.{test,spec}.{ts,tsx}',
+    ]),
   });
   ```
 
