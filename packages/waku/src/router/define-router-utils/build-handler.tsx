@@ -138,7 +138,7 @@ export function createBuildHandler({
       }
       if (similarFileName !== undefined) {
         console.warn(
-          `Build path ${routePath} writes a file that differs from ${similarFileName} only in letter case or Unicode normalization, so the default file systems on macOS and Windows keep only one of them.`,
+          `Build path ${routePath} writes a file that differs from ${similarFileName} only in letter case or Unicode normalization, so the default file system on macOS, or on Windows for letter case, keeps only one of them.`,
         );
       }
     };
@@ -195,8 +195,8 @@ export function createBuildHandler({
             return;
           }
           const rscPath = encodeRoutePath(routePath);
-          const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
           const fileName = getFileName(routePath);
+          const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
           const htmlPath =
             routePath === '/404' ? '404.html' : fileName + '/index.html';
           claimFiles(routePath, [fileName, htmlPath, rscFileName]);

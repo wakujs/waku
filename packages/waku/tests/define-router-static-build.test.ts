@@ -608,7 +608,7 @@ describe('define-router handleBuild', () => {
         generateDefaultHtml: vi.fn(),
         unstable_registerPrunableFile: vi.fn(),
       }),
-    ).rejects.toThrowError(/Invalid file name: .*posts%2F%2Fa/);
+    ).rejects.toThrowError('Invalid file name: /posts%2F%2Fa');
   });
 
   it('builds two targets for one path when neither is prerendered', async () => {
