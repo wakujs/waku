@@ -20,6 +20,11 @@ describe('resolveRouteHref', () => {
     );
   });
 
+  it('replaces a lone surrogate instead of throwing', () => {
+    vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
+    expect(resolveRouteHref('/x\ud800')).toBe('/x%EF%BF%BD');
+  });
+
   it('escapes after adding the base path', () => {
     vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/app/');
     expect(resolveRouteHref('/a b')).toBe('/app/a%20b');

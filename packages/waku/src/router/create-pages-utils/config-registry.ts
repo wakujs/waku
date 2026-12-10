@@ -1,7 +1,4 @@
-import {
-  decodePathSegments,
-  getPathMapping,
-} from '../isomorphic-utils/path-spec.js';
+import { getPathMapping } from '../isomorphic-utils/path-spec.js';
 import type { PathSpec } from '../isomorphic-utils/path-spec.js';
 import type { RuntimeConfig, SliceConfig } from './config.js';
 import { assertNonReservedSlotId } from './element-ids.js';
@@ -65,13 +62,11 @@ export function createConfigRegistry(
     | { sliceConfig: SliceConfig; params?: Record<string, string | string[]> }
     | undefined => {
     const slicePath = '/' + sliceId;
-    // a static slice is registered under its id as text
-    const decodedId = decodePathSegments(sliceId.split('/'))?.join('/');
     for (const item of getAll()) {
       if (item.type !== 'slice') {
         continue;
       }
-      if (item.id === sliceId || item.id === decodedId) {
+      if (item.id === sliceId) {
         return { sliceConfig: item };
       }
       if (item.pathSpec) {

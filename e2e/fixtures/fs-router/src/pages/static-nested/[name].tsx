@@ -9,7 +9,7 @@ const Page = ({ name }: PageProps<'/nested/[name]'>) => (
 export const getConfig = () => {
   return {
     render: 'static',
-    staticPaths: ['encoded path', 'encoded%E6%B8%AC%E8%A9%A6path'],
+    staticPaths: ['encoded path', 'encoded\u6e2c\u8a66path'],
   } as const;
 };
 

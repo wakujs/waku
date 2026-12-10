@@ -99,7 +99,7 @@ export const PostTitle = () => {
 };
 ```
 
-Named params are strings and catch-alls are string arrays. Params are decoded everywhere: page, layout and slice props, API handler params, and this hook all receive `'café'` for `/posts/caf%C3%A9`, while `path` and `useRouter().path` keep the URL's encoded form. For a static page, typed hrefs follow the spelling of its `staticPaths` value (`'café'` or `'caf%C3%A9'`); `<Link>` renders either one percent-encoded. Page components already receive params through props; this hook is useful for shared Client Components.
+Named params are strings and catch-alls are string arrays. Params are decoded everywhere: page, layout and slice props, API handler params, and this hook all receive `'café'` for `/posts/caf%C3%A9`, while `path` and `useRouter().path` keep the URL's encoded form. Fixed path segments match only the spelling a browser sends for them: `/caf%C3%A9` reaches `/café`, but `/%61dmin` does not reach `/admin`. Page components already receive params through props; this hook is useful for shared Client Components.
 
 ## Search Params
 

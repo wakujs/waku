@@ -55,7 +55,7 @@ const HomeLayout = ({ children }: { children: ReactNode }) => (
         </Link>
       </li>
       <li>
-        <Link to="/static-nested/encoded%E6%B8%AC%E8%A9%A6path">
+        <Link to={'/static-nested/encoded\u6e2c\u8a66path'}>
           Nested / Static Encoded Unicode Path
           <Pending />
         </Link>

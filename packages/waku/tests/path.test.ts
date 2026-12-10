@@ -2,11 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { removeBase } from '../src/lib/utils-isomorphic/path.js';
 import {
   decodeFileName,
+  encodePath,
   getPathMapping,
-  literalPathSpecToRoutePath,
   parsePathWithSlug,
   pathSpecToRegExpSource,
-  reencodeRoutePath,
 } from '../src/router/isomorphic-utils/path-spec.js';
 import { addBase } from '../src/router/isomorphic-utils/route-path.js';
 
@@ -289,20 +288,28 @@ describe('addBase', () => {
   });
 });
 
-describe('URL path decoding', () => {
-  test('decodes each segment once before matching', () => {
+describe('URL path matching', () => {
+  test('matches literals only in the spelling a browser sends', () => {
+    expect(getPathMapping(parsePathWithSlug('/admin'), '/admin')).toEqual({});
+    expect(getPathMapping(parsePathWithSlug('/admin'), '/%61dmin')).toBe(null);
+    expect(getPathMapping(parsePathWithSlug('/a@b'), '/a%40b')).toBe(null);
+    const cafe = parsePathWithSlug('/caf\u00e9');
+    expect(getPathMapping(cafe, '/caf%C3%A9')).toEqual({});
+    expect(getPathMapping(cafe, '/caf%c3%a9')).toBe(null);
+    expect(
+      getPathMapping(parsePathWithSlug('/caf%C3%A9'), '/caf%25C3%25A9'),
+    ).toEqual({});
+  });
+
+  test('decodes params once', () => {
     const slug = parsePathWithSlug('/blog/[slug]');
     expect(getPathMapping(slug, '/blog/caf%C3%A9')).toEqual({
       slug: 'caf\u00e9',
     });
-    expect(getPathMapping(slug, '/blog/100%2525')).toEqual({ slug: '100%25' });
-    expect(getPathMapping(slug, '/blog/a%2Fb')).toEqual({ slug: 'a/b' });
+    expect(getPathMapping(slug, '/blog/a%252Fb')).toEqual({ slug: 'a%2Fb' });
     expect(getPathMapping(parsePathWithSlug('/[...rest]'), '/a/b%20c')).toEqual(
       { rest: ['a', 'b c'] },
     );
-    expect(
-      getPathMapping(parsePathWithSlug('/caf\u00e9'), '/caf%C3%A9'),
-    ).toEqual({});
     expect(
       getPathMapping(
         parsePathWithSlug('/post-[id].html'),
@@ -315,15 +322,20 @@ describe('URL path decoding', () => {
     expect(
       getPathMapping(parsePathWithSlug('/blog/[slug]'), '/blog/%E0%A4%A'),
     ).toBe(null);
+    expect(getPathMapping(parsePathWithSlug('/[...rest]'), '/a/%E0%A4%A')).toBe(
+      null,
+    );
   });
 
-  test('encodes literal paths and maps URL paths to file names', () => {
-    expect(
-      literalPathSpecToRoutePath(parsePathWithSlug('/s/caf\u00e9/a b/100%25')),
-    ).toBe('/s/caf%C3%A9/a%20b/100%2525');
-    expect(decodeFileName('/s/caf%C3%A9/a%20b/100%2525')).toBe(
-      '/s/caf\u00e9/a b/100%25',
+  test('encodes path text and decodes file names', () => {
+    expect(encodePath('/s/caf\u00e9/a b/100%/$[x]')).toBe(
+      '/s/caf%C3%A9/a%20b/100%25/$[x]',
     );
-    expect(reencodeRoutePath('/s/$x/caf%c3%a9')).toBe('/s/%24x/caf%C3%A9');
+    expect(decodeFileName('/s/caf%C3%A9/a%20b/100%25')).toBe(
+      '/s/caf\u00e9/a b/100%',
+    );
+    expect(pathSpecToRegExpSource(parsePathWithSlug('/\u4e2d\u6587'))).toBe(
+      '^/%E4%B8%AD%E6%96%87$',
+    );
   });
 });

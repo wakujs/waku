@@ -62,70 +62,54 @@ export function pathSpecAsString(pathSpec: PathSpec) {
   );
 }
 
+// The spelling a browser sends for path text, with `%` escaped too.
+export function encodePath(text: string): string {
+  return text.replace(/[\p{Cc} "#%<>?`{}]|\P{ASCII}+/gu, encodeURIComponent);
+}
+
+// Static file servers decode a URL before reading the file system.
+export function decodeFileName(fileName: string): string {
+  return fileName
+    .split('/')
+    .map((segment) => decodeURIComponent(segment))
+    .join('/');
+}
+
+const decodeParam = (segment: string) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+};
+
 const matchSpecSegment = (
   spec: Exclude<PathSpecItem, { type: 'wildcard' }>,
   segment: string | undefined,
   mapping: Record<string, string | string[]>,
 ): boolean => {
   if (spec.type === 'literal') {
-    return spec.name === segment;
+    return encodePath(spec.name) === segment;
   }
   if (segment === undefined) {
     return false;
   }
-  const prefix = spec.prefix ?? '';
-  const suffix = spec.suffix ?? '';
-  if (prefix || suffix) {
-    if (!segment.startsWith(prefix) || !segment.endsWith(suffix)) {
-      return false;
-    }
-    const value = segment.slice(
-      prefix.length,
-      suffix ? -suffix.length : undefined,
-    );
-    if (!value) {
-      return false;
-    }
-    if (spec.name) {
-      mapping[spec.name] = value;
-    }
-  } else if (spec.name) {
-    mapping[spec.name] = segment;
+  const prefix = encodePath(spec.prefix ?? '');
+  const suffix = encodePath(spec.suffix ?? '');
+  if (!segment.startsWith(prefix) || !segment.endsWith(suffix)) {
+    return false;
+  }
+  const value = decodeParam(
+    segment.slice(prefix.length, suffix ? -suffix.length : undefined),
+  );
+  if (!value) {
+    return false;
+  }
+  if (spec.name) {
+    mapping[spec.name] = value;
   }
   return true;
 };
-
-// Decoding per segment keeps `%2F` inside its segment.
-export function decodePathSegments(
-  segments: readonly string[],
-): string[] | null {
-  try {
-    return segments.map((segment) => decodeURIComponent(segment));
-  } catch {
-    return null;
-  }
-}
-
-export function literalPathSpecToRoutePath(pathSpec: PathSpec): string {
-  return '/' + pathSpec.map((item) => encodeURIComponent(item.name!)).join('/');
-}
-
-// Two encodings of the same path compare equal once encoded again.
-export function reencodeRoutePath(routePath: string): string | null {
-  const segments = decodePathSegments(routePath.split('/'));
-  return (
-    segments && segments.map((segment) => encodeURIComponent(segment)).join('/')
-  );
-}
-
-// Static file servers decode a URL before reading the file system.
-export function decodeFileName(fileName: string): string {
-  const segments = decodePathSegments(fileName.split('/'));
-  if (!segments) {
-    throw new Error('Malformed file name: ' + fileName);
-  }
-  return segments.join('/');
-}
 
 export function getPathMapping(
   pathSpec: PathSpec,
@@ -134,13 +118,8 @@ export function getPathMapping(
   if (!pathname.startsWith('/')) {
     return null;
   }
-  const encoded = pathname === '/' ? [] : pathname.slice(1).split('/');
-  if (encoded.includes('')) {
-    return null;
-  }
-  // literals compare as text, and params are decoded
-  const actual = decodePathSegments(encoded);
-  if (!actual) {
+  const actual = pathname === '/' ? [] : pathname.slice(1).split('/');
+  if (actual.includes('')) {
     return null;
   }
   if (pathSpec.length > actual.length) {
@@ -201,12 +180,20 @@ export function getPathMapping(
       return null;
     }
   }
+  const values: string[] = [];
+  for (const segment of actual.slice(
+    wildcardStartIndex,
+    wildcardEndIndex + 1,
+  )) {
+    const value = decodeParam(segment);
+    if (value === null) {
+      return null;
+    }
+    values.push(value);
+  }
   const wildcardName = pathSpec[wildcardStartIndex]!.name;
   if (wildcardName) {
-    mapping[wildcardName] = actual.slice(
-      wildcardStartIndex,
-      wildcardEndIndex + 1,
-    );
+    mapping[wildcardName] = values;
   }
   return mapping;
 }
@@ -216,10 +203,10 @@ const escapeRegExp = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 export function pathSpecToRegExpSource(pathSpec: PathSpec) {
   const parts = pathSpec.map((item) => {
     if (item.type === 'literal') {
-      return escapeRegExp(item.name);
+      return escapeRegExp(encodePath(item.name));
     } else if (item.type === 'group') {
-      const prefix = escapeRegExp(item.prefix ?? '');
-      const suffix = escapeRegExp(item.suffix ?? '');
+      const prefix = escapeRegExp(encodePath(item.prefix ?? ''));
+      const suffix = escapeRegExp(encodePath(item.suffix ?? ''));
       return `${prefix}([^/]+)${suffix}`;
     } else {
       return `(.*)`;

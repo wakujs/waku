@@ -107,12 +107,13 @@ export function createBuildHandler({
         return { url, target: typeof target === 'string' ? undefined : target };
       },
     );
-    const routePathsWithFiles = new Set<string>();
+    const claimedFileNames = new Set<string>();
     const claimFiles = (routePath: string) => {
-      if (routePathsWithFiles.has(routePath)) {
+      const fileName = decodeFileName(routePath);
+      if (claimedFileNames.has(fileName)) {
         throw new Error('Duplicated build path: ' + routePath);
       }
-      routePathsWithFiles.add(routePath);
+      claimedFileNames.add(fileName);
     };
     for (const { url, target } of buildTargets) {
       const routePath = url.pathname;
