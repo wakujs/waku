@@ -99,7 +99,7 @@ export const PostTitle = () => {
 };
 ```
 
-Named params are strings and catch-alls are string arrays. Page components already receive params through props; this hook is useful for shared Client Components.
+Named params are strings and catch-alls are string arrays. A param can contain `/` when the URL has `%2F`, so check it before using it as a file path. Params are decoded everywhere: page, layout and slice props, API handler params, and this hook all receive `'café'` for `/posts/caf%C3%A9`, while `path` and `useRouter().path` keep the URL's encoded form. Fixed path segments match only the spelling a browser sends for them: `/caf%C3%A9` reaches `/café`, but `/%61dmin` does not reach `/admin`. A prerendered page is a file, though, so `waku start` and static hosts may also serve it for other spellings, depending on how they decode the URL. Page components already receive params through props; this hook is useful for shared Client Components.
 
 ## Search Params
 

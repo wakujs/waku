@@ -3,6 +3,7 @@ import type {
   Unstable_HandleBuild as HandleBuild,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
+import { decodeFileName } from '../isomorphic-utils/path-spec.js';
 import {
   hasDotSegment,
   pathnameToRoutePath,
@@ -106,12 +107,29 @@ export function createBuildHandler({
         return { url, target: typeof target === 'string' ? undefined : target };
       },
     );
-    const routePathsWithFiles = new Set<string>();
-    const claimFiles = (routePath: string) => {
-      if (routePathsWithFiles.has(routePath)) {
-        throw new Error('Duplicated build path: ' + routePath);
+    const claimedFileNames = new Set<string>();
+    const claimedFileNameByFolded = new Map<string, string>();
+    const claimFiles = (routePath: string, fileNames: string[]) => {
+      let similarFileName: string | undefined;
+      for (const fileName of fileNames) {
+        // file names resolve against the public directory either way
+        const name = fileName.replace(/^\/+/, '');
+        if (claimedFileNames.has(name)) {
+          throw new Error('Duplicated build path: ' + routePath);
+        }
+        claimedFileNames.add(name);
+        // macOS and Windows file names ignore case, and macOS also normalization
+        const folded = name.normalize().toLowerCase();
+        similarFileName ??= claimedFileNameByFolded.get(folded);
+        if (!claimedFileNameByFolded.has(folded)) {
+          claimedFileNameByFolded.set(folded, name);
+        }
       }
-      routePathsWithFiles.add(routePath);
+      if (similarFileName !== undefined) {
+        console.warn(
+          `Build path ${routePath} writes a file that differs from ${similarFileName} only in letter case or Unicode normalization, so the default file system on macOS, or on Windows for letter case, keeps only one of them.`,
+        );
+      }
     };
     for (const { url, target } of buildTargets) {
       const routePath = url.pathname;
@@ -124,10 +142,11 @@ export function createBuildHandler({
             throw new Error('Build path did not resolve: ' + routePath);
           }
           if (typeof resolved === 'function') {
-            claimFiles(routePath);
+            const fileName = decodeFileName(routePath);
+            claimFiles(routePath, [fileName]);
             const response = await resolved(req);
             try {
-              await utils.generateFile(routePath, response.body || '');
+              await utils.generateFile(fileName, response.body || '');
             } catch (error) {
               if (
                 error instanceof Error &&
@@ -149,20 +168,6 @@ export function createBuildHandler({
             Object.values(resolved.elements).every(
               (source) => source.immutable,
             );
-          // only a prerendered route takes over the runtime `resolve`, as its
-          // emitted files would on a static host
-          if (prerender) {
-            claimFiles(routePath);
-            staticRouterDefinitionByRoutePath[routePath] = {
-              elements: Object.fromEntries(
-                Object.entries(resolved.elements).map(([id, { cacheKey }]) => [
-                  id,
-                  cacheKey === undefined ? {} : { cacheKey },
-                ]),
-              ),
-              ...(resolved.noSsr && { noSsr: true }),
-            };
-          }
           if (!prerender) {
             await Promise.all(
               Object.entries(resolved.elements).map(async ([id, source]) => {
@@ -179,6 +184,26 @@ export function createBuildHandler({
             return;
           }
           const rscPath = encodeRoutePath(routePath);
+          const fileName = decodeFileName(routePath);
+          // an adapter names the file after the decoded path, the one static
+          // file servers look up
+          const rscFileName = utils.rscPathToFileName(
+            decodeURIComponent(rscPath),
+          );
+          const htmlPath =
+            routePath === '/404' ? '404.html' : fileName + '/index.html';
+          claimFiles(routePath, [fileName, htmlPath, rscFileName]);
+          // only a prerendered route takes over the runtime `resolve`, as its
+          // emitted files would on a static host
+          staticRouterDefinitionByRoutePath[routePath] = {
+            elements: Object.fromEntries(
+              Object.entries(resolved.elements).map(([id, { cacheKey }]) => [
+                id,
+                cacheKey === undefined ? {} : { cacheKey },
+              ]),
+            ),
+            ...(resolved.noSsr && { noSsr: true }),
+          };
           const entries = await routeEntries.getEntriesForRoute(
             rscPath,
             undefined,
@@ -199,14 +224,12 @@ export function createBuildHandler({
                 ids.forEach((id) => moduleIds.add(id)),
             },
           );
-          const htmlPath =
-            routePath === '/404' ? '404.html' : routePath + '/index.html';
           if (resolved.noSsr) {
-            await utils.generateFile(utils.rscPathToFileName(rscPath), stream);
+            await utils.generateFile(rscFileName, stream);
             await utils.generateDefaultHtml(htmlPath);
           } else {
             const [payload, htmlPayload] = stream.tee();
-            await utils.generateFile(utils.rscPathToFileName(rscPath), payload);
+            await utils.generateFile(rscFileName, payload);
             htmlTasks.push(() =>
               runHandled(req, async () => {
                 const response = await utils.renderHtml(
@@ -246,8 +269,13 @@ export function createBuildHandler({
           throw new Error('Unsupported build element ID: ' + id);
         }
         const rscPath = encodeSliceId(id.slice('slice:'.length));
-        const fileName = utils.rscPathToFileName(rscPath);
-        const req = new Request(new URL(fileName, 'http://localhost:3000'));
+        const sliceFileName = utils.rscPathToFileName(
+          decodeURIComponent(rscPath),
+        );
+        claimFiles(id, [sliceFileName]);
+        const req = new Request(
+          new URL(sliceFileName, 'http://localhost:3000'),
+        );
         return runHandled(req, async () => {
           const entries = await routeEntries.getEntriesForElement(
             id,
@@ -263,7 +291,7 @@ export function createBuildHandler({
           const stream = await utils.renderRsc(entries.elements, {
             etags: entries.etags,
           });
-          await utils.generateFile(fileName, stream);
+          await utils.generateFile(sliceFileName, stream);
           staticElementIds.push(id);
         });
       });

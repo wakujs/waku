@@ -62,35 +62,67 @@ export function pathSpecAsString(pathSpec: PathSpec) {
   );
 }
 
+// The spelling a browser sends for path text, with `%` escaped too.
+export function encodePath(text: string): string {
+  return text.replace(/[\p{Cc} "#%<>?`{}]|\P{ASCII}+/gu, encodeURIComponent);
+}
+
+// A param value spelled as path text, with the separators in it escaped.
+export function encodeParam(text: string): string {
+  return encodePath(text).replace(/[/\\]/g, encodeURIComponent);
+}
+
+const decodeParam = (segment: string) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+};
+
+// Static file servers decode the URL, so each segment must decode to a safe file name.
+export function decodeFileName(fileName: string): string {
+  return fileName
+    .split('/')
+    .map((segment) => {
+      const decoded = decodeParam(segment);
+      if (
+        decoded === null ||
+        /[/\\]|\p{Cc}/u.test(decoded) ||
+        decoded === '.' ||
+        decoded === '..'
+      ) {
+        throw new Error('Invalid file name: ' + fileName);
+      }
+      return decoded;
+    })
+    .join('/');
+}
+
 const matchSpecSegment = (
   spec: Exclude<PathSpecItem, { type: 'wildcard' }>,
   segment: string | undefined,
   mapping: Record<string, string | string[]>,
 ): boolean => {
   if (spec.type === 'literal') {
-    return spec.name === segment;
+    return encodePath(spec.name) === segment;
   }
   if (segment === undefined) {
     return false;
   }
-  const prefix = spec.prefix ?? '';
-  const suffix = spec.suffix ?? '';
-  if (prefix || suffix) {
-    if (!segment.startsWith(prefix) || !segment.endsWith(suffix)) {
-      return false;
-    }
-    const value = segment.slice(
-      prefix.length,
-      suffix ? -suffix.length : undefined,
-    );
-    if (!value) {
-      return false;
-    }
-    if (spec.name) {
-      mapping[spec.name] = value;
-    }
-  } else if (spec.name) {
-    mapping[spec.name] = segment;
+  const prefix = encodePath(spec.prefix ?? '');
+  const suffix = encodePath(spec.suffix ?? '');
+  if (!segment.startsWith(prefix) || !segment.endsWith(suffix)) {
+    return false;
+  }
+  const value = decodeParam(
+    segment.slice(prefix.length, suffix ? -suffix.length : undefined),
+  );
+  if (!value) {
+    return false;
+  }
+  if (spec.name) {
+    mapping[spec.name] = value;
   }
   return true;
 };
@@ -164,12 +196,20 @@ export function getPathMapping(
       return null;
     }
   }
+  const values: string[] = [];
+  for (const segment of actual.slice(
+    wildcardStartIndex,
+    wildcardEndIndex + 1,
+  )) {
+    const value = decodeParam(segment);
+    if (value === null) {
+      return null;
+    }
+    values.push(value);
+  }
   const wildcardName = pathSpec[wildcardStartIndex]!.name;
   if (wildcardName) {
-    mapping[wildcardName] = actual.slice(
-      wildcardStartIndex,
-      wildcardEndIndex + 1,
-    );
+    mapping[wildcardName] = values;
   }
   return mapping;
 }
@@ -179,10 +219,10 @@ const escapeRegExp = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 export function pathSpecToRegExpSource(pathSpec: PathSpec) {
   const parts = pathSpec.map((item) => {
     if (item.type === 'literal') {
-      return escapeRegExp(item.name);
+      return escapeRegExp(encodePath(item.name));
     } else if (item.type === 'group') {
-      const prefix = escapeRegExp(item.prefix ?? '');
-      const suffix = escapeRegExp(item.suffix ?? '');
+      const prefix = escapeRegExp(encodePath(item.prefix ?? ''));
+      const suffix = escapeRegExp(encodePath(item.suffix ?? ''));
       return `${prefix}([^/]+)${suffix}`;
     } else {
       return `(.*)`;

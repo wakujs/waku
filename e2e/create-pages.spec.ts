@@ -245,7 +245,7 @@ test.describe(`create-pages`, () => {
   test("nested/cat's pajamas", async ({ page }) => {
     await page.goto(`http://localhost:${port}/nested/cat's%20pajamas`);
     await expect(
-      page.getByRole('heading', { name: "Dynamic: cat's%20pajamas" }),
+      page.getByRole('heading', { name: "Dynamic: cat's pajamas" }),
     ).toBeVisible();
   });
 
@@ -1034,6 +1034,18 @@ test.describe(`create-pages`, () => {
     ).toBeVisible();
   });
 
+  test('static slug with a space and non-ASCII text', async ({ page }) => {
+    await page.goto(`http://localhost:${port}/docs/v1.0.0/read`);
+    await waitForHydration(page);
+    await page.getByRole('link', { name: 'Caf\u00e9 au lait' }).click();
+    const heading = page.getByRole('heading', {
+      name: 'Version: caf\u00e9 au lait',
+    });
+    await expect(heading).toBeVisible();
+    await page.reload();
+    await expect(heading).toBeVisible();
+  });
+
   test('slugs with spaces and dots', async ({ page }) => {
     await page.goto(`http://localhost:${port}/docs/Mr.-Mime/read`);
     await expect(
@@ -1121,6 +1133,18 @@ test.describe(`create-pages STATIC`, { tag: '@prd' }, () => {
     await expect(
       page.getByRole('heading', { name: 'Version: v2.1.5' }),
     ).toBeVisible();
+  });
+
+  test('static slug with a space and non-ASCII text', async ({ page }) => {
+    await page.goto(`http://localhost:${port}/docs/v1.0.0/read`);
+    await waitForHydration(page);
+    await page.getByRole('link', { name: 'Caf\u00e9 au lait' }).click();
+    const heading = page.getByRole('heading', {
+      name: 'Version: caf\u00e9 au lait',
+    });
+    await expect(heading).toBeVisible();
+    await page.reload();
+    await expect(heading).toBeVisible();
   });
 
   test('slugs with spaces and dots', async ({ page }) => {
