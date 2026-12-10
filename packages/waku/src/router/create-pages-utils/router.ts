@@ -37,15 +37,12 @@ export function createConfiguredRouter(fns: {
         const isLiteral = config.pathSpec.every(
           (part) => part.type === 'literal',
         );
-        if (
-          isLiteral &&
-          fns.unstable_skipBuild?.(pathSpecAsString(config.pathSpec))
-        ) {
-          continue;
-        }
         const pathname = isLiteral
           ? encodePath(pathSpecAsString(config.pathSpec))
           : pathSpecAsString(config.pathSpec);
+        if (isLiteral && fns.unstable_skipBuild?.(pathname)) {
+          continue;
+        }
         if (config.type === 'api') {
           if (isLiteral && config.isStatic) {
             targets.push({

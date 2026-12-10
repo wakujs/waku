@@ -995,6 +995,35 @@ describe('define-router handleBuild', () => {
     );
   });
 
+  it('passes the URL pathname to unstable_skipBuild', async () => {
+    const skipBuild = vi.fn((routePath: string) => routePath === '/caf%C3%A9');
+    const generateFile = vi.fn();
+    const { handleBuild } = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'route' as const,
+          pathSpec: [{ type: 'literal' as const, name: 'caf\u00e9' }],
+          isStatic: true,
+          rootElement: { isStatic: true, renderer: () => null },
+          routeElement: { isStatic: true, renderer: () => null },
+          elements: {},
+        },
+      ],
+      unstable_skipBuild: skipBuild,
+    });
+    await handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: vi.fn().mockResolvedValue(new Response('<!doctype html>')),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile,
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    expect(skipBuild).toHaveBeenCalledExactlyOnceWith('/caf%C3%A9');
+    expect(generateFile).not.toHaveBeenCalled();
+  });
+
   it('emits files and metadata for static routes, apis, slices, 404, and noSsr', async () => {
     const generated = new Set<string>();
     const savedMetadata = new Map<string, string>();
