@@ -2576,6 +2576,24 @@ describe('createPages pages and layouts', () => {
     );
   });
 
+  it.each(['/a?b', '/a#b', '/a\\b', '/a\nb', '/a\u0000b/[slug]'])(
+    'fails for the page path %j',
+    async (path) => {
+      createPages(async ({ createPage }) => {
+        createPage({
+          render: 'dynamic',
+          path: path as never,
+          component: () => null,
+        });
+        return [];
+      });
+      const { getConfigs } = injectedFunctions();
+      await expect(getConfigs).rejects.toThrowError(
+        'A path cannot contain "?", "#", "\\" or a control character',
+      );
+    },
+  );
+
   it('keeps spaces in static slugs', async () => {
     const TestPage = vi.fn();
     createPages(async ({ createPage }) => [

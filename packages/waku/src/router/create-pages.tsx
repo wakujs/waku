@@ -84,6 +84,11 @@ const assertSpelledText = (text: string, label: 'path' | 'slice ID') => {
       `Invalid ${label}: ${text}. A ${label} cannot contain "%" or "^"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
     );
   }
+  if (/[?#\\]|\p{Cc}/u.test(text)) {
+    throw new Error(
+      `Invalid ${label}: ${text}. A ${label} cannot contain "?", "#", "\\" or a control character.`,
+    );
+  }
 };
 
 const assertUniqueParamNames = (pathSpec: PathSpec, path: string) => {

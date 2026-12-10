@@ -340,6 +340,8 @@ describe('URL path matching', () => {
       '/a/%2e%2e',
       '/a/%2E',
       '/blog/%ZZ',
+      '/blog/%00',
+      '/blog/%0A',
     ]) {
       expect(() => decodeFileName(fileName), fileName).toThrow(
         'Invalid file name: ' + fileName,

@@ -260,7 +260,8 @@ export function createBuildHandler({
         }
         const rscPath = encodeSliceId(id.slice('slice:'.length));
         const fileName = utils.rscPathToFileName(rscPath);
-        claimFiles(id, [decodeFileName(fileName)]);
+        const sliceFileName = decodeFileName(fileName);
+        claimFiles(id, [sliceFileName]);
         const req = new Request(new URL(fileName, 'http://localhost:3000'));
         return runHandled(req, async () => {
           const entries = await routeEntries.getEntriesForElement(
@@ -277,7 +278,7 @@ export function createBuildHandler({
           const stream = await utils.renderRsc(entries.elements, {
             etags: entries.etags,
           });
-          await utils.generateFile(decodeFileName(fileName), stream);
+          await utils.generateFile(sliceFileName, stream);
           staticElementIds.push(id);
         });
       });
