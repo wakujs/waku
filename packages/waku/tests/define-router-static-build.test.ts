@@ -461,19 +461,20 @@ describe('define-router handleBuild', () => {
   });
 
   it.each([
-    [
-      'escapes that differ only in case',
-      ['/blog/caf%C3%A9', '/blog/caf%c3%a9'],
-    ],
-    ['RSC payloads that decode to one file', ['/', '/%5Froot']],
-  ])('fails for two prerendered routes with %s', async (_, buildPaths) => {
+    ['escapes in lowercase', ['/blog/caf%c3%a9']],
+    ['an escape that hides an RSC name', ['/%5Froot']],
+    ['an escaped dot', ['/a/index%2Ehtml']],
+  ])('fails for a prerendered build path with %s', async (_, buildPaths) => {
     const router = defineRouter({
-      resolve: async () => ({
-        elements: {
-          root: { immutable: true, render: () => 'root' },
-          route: { immutable: true, render: () => 'route' },
-        },
-      }),
+      resolve: async (routePath) =>
+        routePath === '/a/index%2Ehtml'
+          ? async () => new Response()
+          : {
+              elements: {
+                root: { immutable: true, render: () => 'root' },
+                route: { immutable: true, render: () => 'route' },
+              },
+            },
       getBuildPaths: async () => buildPaths,
     });
     await expect(
@@ -486,13 +487,12 @@ describe('define-router handleBuild', () => {
         generateDefaultHtml: vi.fn(),
         unstable_registerPrunableFile: vi.fn(),
       }),
-    ).rejects.toThrowError('Duplicated build path: ' + buildPaths[1]);
+    ).rejects.toThrowError(
+      'Build path must be spelled as a browser sends it: ' + buildPaths[0],
+    );
   });
 
-  it.each([
-    ['/a', '/a/index%2Ehtml'],
-    ['/404', '/404.html'],
-  ])(
+  it.each([['/404', '/404.html']])(
     'fails for a prerendered route %s and a static handler %s that write the same HTML file',
     async (routePath, handlerPath) => {
       const router = defineRouter({

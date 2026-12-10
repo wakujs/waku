@@ -3,7 +3,7 @@ import type {
   Unstable_HandleBuild as HandleBuild,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
-import { decodeFileName } from '../isomorphic-utils/path-spec.js';
+import { decodeFileName, encodePath } from '../isomorphic-utils/path-spec.js';
 import {
   hasDotSegment,
   pathnameToRoutePath,
@@ -107,6 +107,17 @@ export function createBuildHandler({
         return { url, target: typeof target === 'string' ? undefined : target };
       },
     );
+    // a static file server reads a file for any spelling of its name, so only
+    // the spelling a browser sends keeps the names of two paths apart
+    const getFileName = (routePath: string) => {
+      const fileName = decodeFileName(routePath);
+      if (encodePath(fileName) !== routePath) {
+        throw new Error(
+          'Build path must be spelled as a browser sends it: ' + routePath,
+        );
+      }
+      return fileName;
+    };
     const claimedFileNames = new Set<string>();
     const claimedFileNameByFolded = new Map<string, string>();
     const claimFiles = (routePath: string, fileNames: string[]) => {
@@ -142,7 +153,7 @@ export function createBuildHandler({
             throw new Error('Build path did not resolve: ' + routePath);
           }
           if (typeof resolved === 'function') {
-            const fileName = decodeFileName(routePath);
+            const fileName = getFileName(routePath);
             claimFiles(routePath, [fileName]);
             const response = await resolved(req);
             try {
@@ -185,7 +196,7 @@ export function createBuildHandler({
           }
           const rscPath = encodeRoutePath(routePath);
           const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
-          const fileName = decodeFileName(routePath);
+          const fileName = getFileName(routePath);
           const htmlPath =
             routePath === '/404' ? '404.html' : fileName + '/index.html';
           claimFiles(routePath, [fileName, htmlPath, rscFileName]);
