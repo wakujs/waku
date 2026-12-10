@@ -38,6 +38,15 @@ describe('route href construction', () => {
     expect(post({ params: { slug: 'a b/c' } })).toBe('/posts/a%20b%2Fc');
   });
 
+  test('encodes literal text as a browser would', () => {
+    const menu = unstable_createRouteHref({
+      path: '/caf\u00e9 menu/\u00e9[item]',
+    });
+    expect(menu({ params: { item: 'a b' } })).toBe(
+      '/caf%C3%A9%20menu/%C3%A9a%20b',
+    );
+  });
+
   test('fills a prefixed slug', () => {
     const profile = unstable_createRouteHref({ path: '/@[name]' });
     expect(profile({ params: { name: 'foo' } })).toBe('/@foo');

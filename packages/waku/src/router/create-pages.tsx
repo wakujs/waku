@@ -78,10 +78,10 @@ const assertStaticPathArity = (
 };
 
 // An href always reads `%` as an escape, and clients disagree on escaping `^`.
-const assertSpelledText = (path: string) => {
-  if (/[%^]/.test(path)) {
+const assertSpelledText = (text: string, label: 'path' | 'slice ID') => {
+  if (/[%^]/.test(text)) {
     throw new Error(
-      `Invalid path: ${path}. A path cannot contain "%" or "^"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
+      `Invalid ${label}: ${text}. A ${label} cannot contain "%" or "^"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
     );
   }
 };
@@ -684,7 +684,7 @@ export function createPages<
         { render: 'static' | 'dynamic' }
       >;
     }
-    assertSpelledText(page.path);
+    assertSpelledText(page.path, 'path');
     const pagePathPattern = pathnameToRoutePath(page.path);
     const pathKey = pathnameToRoutePath(getGrouplessPath(page.path));
     const unnamedPattern = eraseParamNames(
@@ -768,7 +768,7 @@ export function createPages<
     if (!layout.component) {
       return;
     }
-    assertSpelledText(layout.path);
+    assertSpelledText(layout.path, 'path');
     const pathPattern = pathnameToRoutePath(layout.path);
     assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
     if (layoutByPath.has(pathPattern)) {
@@ -807,7 +807,7 @@ export function createPages<
         return;
       }
     }
-    assertSpelledText(options.path);
+    assertSpelledText(options.path, 'path');
     const apiPathPattern = pathnameToRoutePath(options.path);
     const pathSpec = parsePathWithSlug(apiPathPattern);
     const unnamedPattern = eraseParamNames(pathSpec);
@@ -891,7 +891,7 @@ export function createPages<
     if (!slice.component) {
       return;
     }
-    assertSpelledText(slice.id);
+    assertSpelledText(slice.id, 'slice ID');
     const slicePathSpec = parsePathWithSlug(slice.id);
     assertUniqueParamNames(slicePathSpec, slice.id);
     const { numSlugs } = countSlugsAndWildcards(slicePathSpec);

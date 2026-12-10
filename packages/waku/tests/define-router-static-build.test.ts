@@ -997,6 +997,12 @@ describe('define-router handleBuild', () => {
           isStatic: true,
           renderer: async () => 'SLICE',
         },
+        {
+          type: 'slice' as const,
+          id: 'caf\u00e9',
+          isStatic: true,
+          renderer: async () => 'SLICE',
+        },
       ],
       unstable_skipBuild: (routePath) => routePath === '/skipme',
     });
@@ -1024,6 +1030,7 @@ describe('define-router handleBuild', () => {
     );
     expect(generated.has('/data.txt')).toBe(true);
     expect(generated.has(`dist/${encodeSliceId('sb')}.txt`)).toBe(true);
+    expect(generated.has('dist/S/caf\u00e9.txt')).toBe(true);
 
     const cachedElements = JSON.parse(
       savedMetadata.get('defineRouter:cachedElements')!,
@@ -1037,8 +1044,8 @@ describe('define-router handleBuild', () => {
       ).sort(),
     ).toEqual(['/404', '/foo', '/nossr']);
     expect(
-      JSON.parse(savedMetadata.get('defineRouter:staticElementIds')!),
-    ).toEqual(['slice:sb']);
+      JSON.parse(savedMetadata.get('defineRouter:staticElementIds')!).sort(),
+    ).toEqual(['slice:caf\u00e9', 'slice:sb']);
     expect(savedMetadata.has('defineRouter:moduleIdsByPrefetchRegExp')).toBe(
       true,
     );

@@ -98,7 +98,7 @@ export function fsRouter(
     }) => {
       const pagesDirPrefix = pagesDir + '/';
       for (const file of Object.keys(modules).sort()) {
-        // A file name is route text: requests match it after URL decoding.
+        // A file name is route text, which Waku encodes for the URL.
         const srcPath = resolveDotSegments(file);
         if (!srcPath.startsWith(pagesDirPrefix)) {
           continue;

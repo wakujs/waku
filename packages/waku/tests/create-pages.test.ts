@@ -2518,7 +2518,7 @@ describe('createPages pages and layouts', () => {
     ]);
   });
 
-  it.each<[string, (fns: CreatePagesFns) => unknown]>([
+  it.each<[string, (fns: CreatePagesFns) => unknown, string]>([
     [
       'a page path with "%"',
       ({ createPage }) =>
@@ -2527,6 +2527,7 @@ describe('createPages pages and layouts', () => {
           path: '/caf%C3%A9',
           component: () => null,
         }),
+      'path',
     ],
     [
       'a layout path with "%"',
@@ -2536,6 +2537,7 @@ describe('createPages pages and layouts', () => {
           path: '/caf%C3%A9',
           component: () => null,
         }),
+      'path',
     ],
     [
       'an api path with "%"',
@@ -2545,11 +2547,13 @@ describe('createPages pages and layouts', () => {
           path: '/caf%C3%A9',
           handlers: { GET: async () => new Response() },
         }),
+      'path',
     ],
     [
       'a page path with "^"',
       ({ createPage }) =>
         createPage({ render: 'dynamic', path: '/a^b', component: () => null }),
+      'path',
     ],
     [
       'a slice id with "%"',
@@ -2559,14 +2563,17 @@ describe('createPages pages and layouts', () => {
           id: 'caf%C3%A9',
           component: () => null,
         }),
+      'slice ID',
     ],
-  ])('fails for %s', async (_, declare) => {
+  ])('fails for %s', async (_, declare, label) => {
     createPages(async (fns) => {
       declare(fns);
       return [];
     });
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError('cannot contain "%" or "^"');
+    await expect(getConfigs).rejects.toThrowError(
+      `A ${label} cannot contain "%" or "^"`,
+    );
   });
 
   it('keeps spaces in static slugs', async () => {
