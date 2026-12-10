@@ -403,6 +403,8 @@ export const AboutPage = ({ foo }: PageProps<'/about/[foo]'>) => {
 };
 ```
 
+The `path` prop is the URL pathname, so a page at `/café` receives `/caf%C3%A9`, and `PageProps` types such a path as `string`.
+
 The route patterns passed to `PageProps`, `useParams_UNSTABLE`, and href factories are not checked against this manual route table. Do not add the following augmentation:
 
 ```tsx

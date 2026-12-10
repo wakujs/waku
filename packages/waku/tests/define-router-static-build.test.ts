@@ -489,6 +489,41 @@ describe('define-router handleBuild', () => {
     ).rejects.toThrowError('Duplicated build path: ' + buildPaths[1]);
   });
 
+  it.each([
+    ['/a', '/a/index%2Ehtml'],
+    ['/404', '/404.html'],
+  ])(
+    'fails for a prerendered route %s and a static handler %s that write the same HTML file',
+    async (routePath, handlerPath) => {
+      const router = defineRouter({
+        resolve: async () => ({
+          elements: {
+            root: { immutable: true, render: () => 'root' },
+            route: { immutable: true, render: () => 'route' },
+          },
+        }),
+        getBuildPaths: async () => [
+          routePath,
+          {
+            pathname: handlerPath,
+            routerDefinition: async () => new Response(),
+          },
+        ],
+      });
+      await expect(
+        router.handleBuild({
+          renderRsc: () => Promise.resolve(makeStream()),
+          renderHtml: async () => new Response(''),
+          rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+          saveBuildMetadata: vi.fn(),
+          generateFile: vi.fn(),
+          generateDefaultHtml: vi.fn(),
+          unstable_registerPrunableFile: vi.fn(),
+        }),
+      ).rejects.toThrowError('Duplicated build path');
+    },
+  );
+
   it('fails for a build path whose file name would change directories', async () => {
     const router = defineRouter({
       resolve: async () => ({

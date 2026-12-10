@@ -110,10 +110,12 @@ export function createBuildHandler({
     const claimedFileNames = new Set<string>();
     const claimFiles = (routePath: string, fileNames: string[]) => {
       for (const fileName of fileNames) {
-        if (claimedFileNames.has(fileName)) {
+        // file names resolve against the public directory either way
+        const name = fileName.replace(/^\/+/, '');
+        if (claimedFileNames.has(name)) {
           throw new Error('Duplicated build path: ' + routePath);
         }
-        claimedFileNames.add(fileName);
+        claimedFileNames.add(name);
       }
     };
     for (const { url, target } of buildTargets) {
@@ -172,7 +174,15 @@ export function createBuildHandler({
           }
           const rscPath = encodeRoutePath(routePath);
           const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
-          claimFiles(routePath, [decodeFileName(routePath), rscFileName]);
+          const htmlPath =
+            routePath === '/404'
+              ? '404.html'
+              : decodeFileName(routePath) + '/index.html';
+          claimFiles(routePath, [
+            decodeFileName(routePath),
+            htmlPath,
+            rscFileName,
+          ]);
           // only a prerendered route takes over the runtime `resolve`, as its
           // emitted files would on a static host
           staticRouterDefinitionByRoutePath[routePath] = {
@@ -204,10 +214,6 @@ export function createBuildHandler({
                 ids.forEach((id) => moduleIds.add(id)),
             },
           );
-          const htmlPath =
-            routePath === '/404'
-              ? '404.html'
-              : decodeFileName(routePath) + '/index.html';
           if (resolved.noSsr) {
             await utils.generateFile(rscFileName, stream);
             await utils.generateDefaultHtml(htmlPath);
