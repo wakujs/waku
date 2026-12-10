@@ -5,6 +5,7 @@ import {
   pathSpecAsString,
   pathSpecToRegExpSource,
 } from '../isomorphic-utils/path-spec.js';
+import type { PathSpec } from '../isomorphic-utils/path-spec.js';
 import { getSliceSlotId } from '../isomorphic-utils/router-protocol.js';
 import { createConfigRegistry } from './config-registry.js';
 import type { HandlerInterceptor, RuntimeConfig } from './config.js';
@@ -23,6 +24,9 @@ export function createConfiguredRouter(fns: {
   unstable_interceptors?: HandlerInterceptor[];
 }) {
   const registry = createConfigRegistry(fns.getConfigs);
+  const isSkipped = (pathSpec: PathSpec) =>
+    pathSpec.every((part) => part.type === 'literal') &&
+    !!fns.unstable_skipBuild?.(encodePath(pathSpecAsString(pathSpec)));
   const resolver = createRouteResolver(registry);
   const router = defineRouter({
     resolve: resolver.resolve,
@@ -31,7 +35,7 @@ export function createConfiguredRouter(fns: {
     getBuildPaths: async () => {
       const targets: BuildPath[] = [];
       for (const config of registry.getAll()) {
-        if (config.type === 'slice') {
+        if (config.type === 'slice' || isSkipped(config.pathSpec)) {
           continue;
         }
         const isLiteral = config.pathSpec.every(
@@ -40,9 +44,6 @@ export function createConfiguredRouter(fns: {
         const pathname = isLiteral
           ? encodePath(pathSpecAsString(config.pathSpec))
           : pathSpecAsString(config.pathSpec);
-        if (isLiteral && fns.unstable_skipBuild?.(pathname)) {
-          continue;
-        }
         if (config.type === 'api') {
           if (isLiteral && config.isStatic) {
             targets.push({
@@ -93,18 +94,24 @@ export function createConfiguredRouter(fns: {
         }
       };
       for (const config of registry.getAll()) {
+        // a skipped route has no build output, so it renders at runtime
+        const isBuilt = config.type === 'slice' || !isSkipped(config.pathSpec);
         if (config.type === 'route') {
-          record(config.rootElement.sourceFile, config.rootElement.isStatic);
+          record(
+            config.rootElement.sourceFile,
+            isBuilt && config.rootElement.isStatic,
+          );
           for (const [id, element] of Object.entries(config.elements)) {
             // a page module also holds its route's config, which only the
             // build output of an all-static route can stand in for
             record(
               element.sourceFile,
-              id.startsWith('page:') ? config.isStatic : element.isStatic,
+              isBuilt &&
+                (id.startsWith('page:') ? config.isStatic : element.isStatic),
             );
           }
         } else {
-          record(config.sourceFile, config.isStatic);
+          record(config.sourceFile, isBuilt && config.isStatic);
         }
       }
       return Array.from(isStaticBySourceFile)

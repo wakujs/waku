@@ -108,9 +108,9 @@ export function createBuildHandler({
       },
     );
     const claimedFileNames = new Set<string>();
-    const claimedFileNameByLowerCase = new Map<string, string>();
+    const claimedFileNameByFolded = new Map<string, string>();
     const claimFiles = (routePath: string, fileNames: string[]) => {
-      let caseOnlyConflict: string | undefined;
+      let similarFileName: string | undefined;
       for (const fileName of fileNames) {
         // file names resolve against the public directory either way
         const name = fileName.replace(/^\/+/, '');
@@ -118,15 +118,16 @@ export function createBuildHandler({
           throw new Error('Duplicated build path: ' + routePath);
         }
         claimedFileNames.add(name);
-        const lowerCase = name.toLowerCase();
-        caseOnlyConflict ??= claimedFileNameByLowerCase.get(lowerCase);
-        if (!claimedFileNameByLowerCase.has(lowerCase)) {
-          claimedFileNameByLowerCase.set(lowerCase, name);
+        // macOS and Windows file names ignore case, and macOS also normalization
+        const folded = name.normalize().toLowerCase();
+        similarFileName ??= claimedFileNameByFolded.get(folded);
+        if (!claimedFileNameByFolded.has(folded)) {
+          claimedFileNameByFolded.set(folded, name);
         }
       }
-      if (caseOnlyConflict !== undefined) {
+      if (similarFileName !== undefined) {
         console.warn(
-          `Build path ${routePath} writes a file that differs from ${caseOnlyConflict} only in letter case, so a case-insensitive file system (the default on macOS and Windows) keeps only one of them.`,
+          `Build path ${routePath} writes a file that differs from ${similarFileName} only in letter case or Unicode normalization, so the default file systems on macOS and Windows keep only one of them.`,
         );
       }
     };

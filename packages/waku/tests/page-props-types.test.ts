@@ -34,6 +34,12 @@ describe('PropsForPages path', () => {
     >(true);
     expectType<TypeEqual<PropsForPages<'/caf\u00e9'>['path'], string>>(true);
     expectType<TypeEqual<PropsForPages<'/a b/[slug]'>['path'], string>>(true);
+    expectType<
+      TypeEqual<
+        PropsForPages<'/products/[caf\u00e9]/edit'>['path'],
+        `/products/${string}/edit`
+      >
+    >(true);
   });
 });
 

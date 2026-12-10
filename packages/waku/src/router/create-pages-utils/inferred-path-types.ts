@@ -348,7 +348,7 @@ type IsSpelledAsUrl<Path extends string> = string extends Path
 
 // The `path` prop is the URL pathname, which spells `/a b` as `/a%20b`.
 type PathProp<Path extends string> = Path extends unknown
-  ? IsSpelledAsUrl<Path> extends true
+  ? IsSpelledAsUrl<ReplaceAll<Path, `[${string}]`, ''>> extends true
     ? ReplaceAll<Path, `[${string}]`, string>
     : string
   : never;

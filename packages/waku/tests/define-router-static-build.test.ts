@@ -553,7 +553,7 @@ describe('define-router handleBuild', () => {
     ).rejects.toThrowError('Duplicated build path: slice:caf\u00e9');
   });
 
-  it('warns for prerendered routes whose files differ only in letter case', async () => {
+  it('warns for prerendered routes whose files differ only in letter case or normalization', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const router = defineRouter({
       resolve: async () => ({
@@ -562,7 +562,12 @@ describe('define-router handleBuild', () => {
           route: { immutable: true, render: () => 'route' },
         },
       }),
-      getBuildPaths: async () => ['/caf%C3%A9', '/caf%C3%89'],
+      getBuildPaths: async () => [
+        '/caf%C3%A9',
+        '/caf%C3%89',
+        '/cafe%CC%81-nfd',
+        '/caf%C3%A9-nfd',
+      ],
     });
     try {
       await router.handleBuild({
@@ -574,8 +579,9 @@ describe('define-router handleBuild', () => {
         generateDefaultHtml: vi.fn(),
         unstable_registerPrunableFile: vi.fn(),
       });
-      expect(warn).toHaveBeenCalledExactlyOnceWith(
-        expect.stringContaining('only in letter case'),
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('only in letter case or Unicode normalization'),
       );
     } finally {
       warn.mockRestore();
@@ -1024,6 +1030,51 @@ describe('define-router handleBuild', () => {
     );
   });
 
+  it('keeps the source files of a route that unstable_skipBuild skips', async () => {
+    const registerPrunableFile = vi.fn();
+    const { handleBuild } = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'route' as const,
+          pathSpec: [{ type: 'literal' as const, name: 'caf\u00e9' }],
+          isStatic: true,
+          rootElement: {
+            isStatic: true,
+            renderer: () => null,
+            sourceFile: 'root.tsx',
+          },
+          routeElement: { isStatic: true, renderer: () => null },
+          elements: {
+            'page:/caf\u00e9': {
+              isStatic: true,
+              renderer: () => null,
+              sourceFile: 'pages/caf\u00e9.tsx',
+            },
+          },
+        },
+        {
+          type: 'api' as const,
+          pathSpec: [{ type: 'literal' as const, name: 'data.json' }],
+          isStatic: true,
+          handler: async () => new Response(),
+          sourceFile: 'pages/_api/data.json.ts',
+        },
+      ],
+      unstable_skipBuild: (routePath) =>
+        routePath === '/caf%C3%A9' || routePath === '/data.json',
+    });
+    await handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: vi.fn().mockResolvedValue(new Response('<!doctype html>')),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile: vi.fn(),
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: registerPrunableFile,
+    });
+    expect(registerPrunableFile).not.toHaveBeenCalled();
+  });
+
   it('passes the URL pathname to unstable_skipBuild', async () => {
     const skipBuild = vi.fn((routePath: string) => routePath === '/caf%C3%A9');
     const generateFile = vi.fn();
@@ -1049,7 +1100,9 @@ describe('define-router handleBuild', () => {
       generateDefaultHtml: vi.fn(),
       unstable_registerPrunableFile: vi.fn(),
     });
-    expect(skipBuild).toHaveBeenCalledExactlyOnceWith('/caf%C3%A9');
+    expect(new Set(skipBuild.mock.calls.flat())).toEqual(
+      new Set(['/caf%C3%A9']),
+    );
     expect(generateFile).not.toHaveBeenCalled();
   });
 
