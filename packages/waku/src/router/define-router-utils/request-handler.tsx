@@ -372,8 +372,7 @@ export function createRequestHandler({
           if (typeof resolved === 'function') {
             const url = new URL(req.url);
             url.pathname = pathname;
-            // FIXME: Pass req directly once @hono/node-server forwards duplex.
-            return resolved(new Request(url, new Request(req)));
+            return resolved(new Request(url, req));
           }
           if (resolved?.noSsr) {
             const nonce = getNonce();
