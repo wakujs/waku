@@ -129,13 +129,11 @@ export function createBuildHandler({
             throw new Error('Build path did not resolve: ' + routePath);
           }
           if (typeof resolved === 'function') {
-            claimFiles(routePath, [decodeFileName(routePath)]);
+            const fileName = decodeFileName(routePath);
+            claimFiles(routePath, [fileName]);
             const response = await resolved(req);
             try {
-              await utils.generateFile(
-                decodeFileName(routePath),
-                response.body || '',
-              );
+              await utils.generateFile(fileName, response.body || '');
             } catch (error) {
               if (
                 error instanceof Error &&
@@ -174,15 +172,10 @@ export function createBuildHandler({
           }
           const rscPath = encodeRoutePath(routePath);
           const rscFileName = decodeFileName(utils.rscPathToFileName(rscPath));
+          const fileName = decodeFileName(routePath);
           const htmlPath =
-            routePath === '/404'
-              ? '404.html'
-              : decodeFileName(routePath) + '/index.html';
-          claimFiles(routePath, [
-            decodeFileName(routePath),
-            htmlPath,
-            rscFileName,
-          ]);
+            routePath === '/404' ? '404.html' : fileName + '/index.html';
+          claimFiles(routePath, [fileName, htmlPath, rscFileName]);
           // only a prerendered route takes over the runtime `resolve`, as its
           // emitted files would on a static host
           staticRouterDefinitionByRoutePath[routePath] = {

@@ -80,9 +80,7 @@ const decodeParam = (segment: string) => {
   }
 };
 
-// Static file servers decode a URL before reading the file system. A segment
-// that decodes to a separator, a dot segment or a control character is not a
-// safe file name.
+// Static file servers decode the URL, so each segment must decode to a safe file name.
 export function decodeFileName(fileName: string): string {
   return fileName
     .split('/')
