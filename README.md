@@ -1052,17 +1052,7 @@ const logger = (): MiddlewareHandler => {
 export default logger;
 ```
 
-If you provide a custom `./src/waku.server.tsx`, `./src/middleware` is not loaded automatically. Pass the modules through the adapter options with `middlewareModules`, or pass functions with `middlewareFns`:
-
-```ts
-// ./src/waku.server.tsx
-import { fsRouter } from 'waku';
-import adapter from 'waku/adapters/default';
-
-export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
-  middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
-});
-```
+With your own `./src/waku.server.tsx`, `./src/middleware` is not loaded automatically; see the [Middleware guide](/guides/middleware).
 
 ## Interceptors
 

@@ -1,0 +1,45 @@
+---
+slug: middleware
+title: Middleware
+description: Run Hono middleware before Waku handles a request, in the default setup or with your own server entry.
+category: Runtime and Middleware
+order: 5
+---
+
+## Default Setup
+
+Without a `src/waku.server.tsx`, Waku loads each file directly in `src/middleware` as [Hono middleware](https://hono.dev/docs/guides/middleware), except `*.test.*` and `*.spec.*` files. Each file default-exports a function that receives `{ app }` and returns a `MiddlewareHandler`.
+
+```ts
+// ./src/middleware/logger.ts
+import type { MiddlewareHandler } from 'hono';
+
+const logger = (): MiddlewareHandler => {
+  return async (c, next) => {
+    console.log(c.req.method, c.req.path);
+    await next();
+  };
+};
+
+export default logger;
+```
+
+In production, statically generated pages are served before middleware runs, so middleware applies only to dynamic routes. A [static deployment](/guides/static-deployments) runs middleware only in `waku dev`.
+
+## With Your Own Server Entry
+
+A custom `src/waku.server.tsx` does not load `src/middleware` on its own, and skips it without a warning. Pass the modules in the adapter options:
+
+```ts
+// ./src/waku.server.tsx
+import { fsRouter } from 'waku';
+import adapter from 'waku/adapters/default';
+
+export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
+  middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
+});
+```
+
+If you keep tests in `src/middleware`, add `'!./middleware/*.{test,spec}.{ts,tsx}'` to the glob, as the default setup does.
+
+To pass middleware without files, use `middlewareFns`, a list of functions in the same shape as a module's default export. They run before `middlewareModules`.

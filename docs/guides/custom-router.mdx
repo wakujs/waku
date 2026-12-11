@@ -67,7 +67,7 @@ export default adapter(
 );
 ```
 
-To run `src/middleware` with a custom router, pass `middlewareModules` in the adapter's second argument, as in [Middleware](/#middleware); it isn't loaded automatically.
+To run `src/middleware` with a custom router, pass `middlewareModules` in the adapter's second argument, as in [Middleware](/guides/middleware); it isn't loaded automatically.
 
 The `root` source renders the document and places the active route with `Children_UNSTABLE`. The `route` source renders the current route. Add other element sources under IDs you own and compose them with `Slot_UNSTABLE` when independently reusable content is useful.
 
