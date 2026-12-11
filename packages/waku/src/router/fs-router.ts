@@ -136,11 +136,7 @@ export function fsRouter(
             ? pathItems.slice(0, -1)
             : pathItems
           ).join('/');
-        if (pathItems.at(-1) === '[path]') {
-          throw new Error(
-            'Page file cannot be named [path]. This will conflict with the path prop of the page component.',
-          );
-        } else if (pathItems.at(0) === apiDir) {
+        if (pathItems.at(0) === apiDir) {
           // Strip the apiDir prefix from the path (e.g., _api/hello.txt -> hello.txt)
           const apiPath = '/' + pathItems.slice(1).join('/');
           if (config?.render === 'static') {

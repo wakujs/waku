@@ -100,7 +100,7 @@ const assertUniqueParamNames = (pathSpec: PathSpec, path: string) => {
   }
 };
 
-const RESERVED_PAGE_PARAM_NAMES = ['path', 'query', 'search'];
+const RESERVED_PAGE_PARAM_NAMES = ['path', 'query', 'search', 'children'];
 const RESERVED_CHILDREN_PARAM_NAMES = ['children'];
 
 const assertNoReservedParamNames = (
@@ -797,9 +797,10 @@ export function createPages<
     }
     assertSpelledText(getGrouplessPath(layout.path), 'path');
     const pathPattern = pathnameToRoutePath(layout.path);
-    assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
+    const layoutPathSpec = parsePathWithSlug(pathPattern);
+    assertUniqueParamNames(layoutPathSpec, layout.path);
     assertNoReservedParamNames(
-      parsePathWithSlug(pathPattern),
+      layoutPathSpec,
       layout.path,
       RESERVED_CHILDREN_PARAM_NAMES,
     );

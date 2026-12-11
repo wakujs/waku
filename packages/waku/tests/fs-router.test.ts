@@ -51,3 +51,48 @@ describe('fsRouter', () => {
     },
   );
 });
+
+describe('fsRouter param names', () => {
+  const utils = {
+    renderRsc: vi.fn(async () => makeStream()),
+    renderHtml: vi.fn(),
+    renderHtmlFallback: vi.fn(),
+    loadBuildMetadata: vi.fn(),
+  };
+
+  it('rejects a page param named path', async () => {
+    const router = fsRouter({
+      './pages/[path].tsx': async () => ({
+        default: About,
+        getConfig: async () => ({ render: 'dynamic' as const }),
+      }),
+    });
+    await expect(
+      router.handleRequest(
+        {
+          type: 'http',
+          pathname: '/x',
+          req: new Request('http://localhost/x'),
+        },
+        utils,
+      ),
+    ).rejects.toThrowError('Param name "path" in /[path]');
+  });
+
+  it('serves an API route with a param named path', async () => {
+    const router = fsRouter({
+      './pages/_api/files/[path].ts': async () => ({
+        GET: async () => new Response('file'),
+      }),
+    });
+    const response = await router.handleRequest(
+      {
+        type: 'http',
+        pathname: '/files/x',
+        req: new Request('http://localhost/files/x'),
+      },
+      utils,
+    );
+    expect(await (response as Response).text()).toBe('file');
+  });
+});

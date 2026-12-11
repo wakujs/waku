@@ -2875,6 +2875,16 @@ describe('createPages pages and layouts', () => {
         }),
     },
     {
+      kind: 'a page',
+      name: 'children',
+      register: ({ createPage }: CreatePagesFns) =>
+        createPage({
+          render: 'dynamic',
+          path: '/[children]',
+          component: () => null,
+        }),
+    },
+    {
       kind: 'a layout',
       name: 'children',
       register: ({ createLayout }: CreatePagesFns) =>

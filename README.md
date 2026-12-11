@@ -221,7 +221,7 @@ export const getConfig = async () => {
 
 ### Pages
 
-Pages render a single route, segment route, or catch-all route based on the file system path (conventions below). All page components automatically receive two props related to the rendered route: `path` (string) and `query` (string). These names, and `search`, can't be used as segment names.
+Pages render a single route, segment route, or catch-all route based on the file system path (conventions below). All page components automatically receive two props related to the rendered route: `path` (string) and `query` (string). A page's params can't be named `path`, `query`, `search` or `children`, and a layout's or slice's can't be named `children`.
 
 #### Single routes
 
