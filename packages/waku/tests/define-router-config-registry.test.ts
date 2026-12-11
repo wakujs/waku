@@ -137,6 +137,35 @@ describe('config registry queries', () => {
     });
   });
 
+  it.each([true, false])(
+    'preserves exact and dynamic-first precedence (exact first: %s)',
+    async (exactFirst) => {
+      const dynamic = Array.from({ length: 64 }, (_, i) => ({
+        ...api('unused'),
+        pathSpec: parsePathWithSlug(`/[prefix]/r${i}/[id]`),
+      }));
+      const exact = {
+        ...route('unused'),
+        pathSpec: parsePathWithSlug('/common/r32/123'),
+      };
+      const registry = createConfigRegistry(async () =>
+        exactFirst ? [exact, ...dynamic] : [...dynamic, exact],
+      );
+      await registry.initialize();
+      expect(registry.findPathConfig('/common/r32/123')).toEqual(
+        exactFirst
+          ? { config: exact, params: {} }
+          : { config: dynamic[32], params: { prefix: 'common', id: '123' } },
+      );
+      expect(registry.findPathConfig('/other/r63/456')).toEqual({
+        config: dynamic[63],
+        params: { prefix: 'other', id: '456' },
+      });
+      expect(registry.findPathConfig('/common/r64/123')).toBeUndefined();
+      expect(registry.findPathConfig('/common/r32/123/')).toBeUndefined();
+    },
+  );
+
   it('retains slice matching order and direct IDs even when parsing fails', async () => {
     const pattern = slice('pattern', {
       pathSpec: parsePathWithSlug('/docs/[...parts]'),
