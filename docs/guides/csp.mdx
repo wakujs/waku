@@ -87,10 +87,7 @@ const pages = createPages(async ({ createPage, createInterceptor }) => {
 });
 
 export default adapter(pages, {
-  middlewareModules: import.meta.glob([
-    './middleware/*.{ts,tsx}',
-    '!./middleware/*.{test,spec}.{ts,tsx}',
-  ]),
+  middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
 });
 ```
 

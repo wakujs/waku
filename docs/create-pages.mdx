@@ -78,12 +78,11 @@ The default template has no `src/waku.server.tsx`: Waku builds the server entry 
 
   ```ts
   export default adapter(pages, {
-    middlewareModules: import.meta.glob([
-      './middleware/*.{ts,tsx}',
-      '!./middleware/*.{test,spec}.{ts,tsx}',
-    ]),
+    middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
   });
   ```
+
+  The default setup also skips `*.test.*` and `*.spec.*` files there. If you keep tests in `src/middleware`, add `'!./middleware/*.{test,spec}.{ts,tsx}'` to the glob.
 
 - `src/pages.gen.ts` holds route types generated from `src/pages`, and `createPages` doesn't regenerate it. Delete it, together with `src/pages` if you no longer use the file-system router; otherwise its stale routes conflict with your own `RouteConfig`.
 
