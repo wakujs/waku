@@ -127,12 +127,12 @@ const matchSpecSegment = (
   return true;
 };
 
-export function getPathSegments(pathname: string): string[] | null {
+export function getPathSegments(pathname: string): readonly string[] | null {
   if (!pathname.startsWith('/')) {
     return null;
   }
-  const actual = pathname === '/' ? [] : pathname.slice(1).split('/');
-  return actual.includes('') ? null : actual;
+  const segments = pathname === '/' ? [] : pathname.slice(1).split('/');
+  return segments.includes('') ? null : segments;
 }
 
 export function getPathMapping(

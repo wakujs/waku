@@ -103,6 +103,7 @@ describe('config registry queries', () => {
     expect(registry.findSliceConfig('sb')?.sliceConfig.id).toBe('sb');
     expect(registry.findSliceConfig('missing')).toBeUndefined();
   });
+
   it('returns the matching configuration and its parameters in registration order', async () => {
     const dynamicApi = {
       ...api('unused'),
@@ -126,6 +127,14 @@ describe('config registry queries', () => {
       params: { rest: ['api', 'pre-'] },
     });
     expect(registry.findPathConfig('/api//pre-123')).toBeUndefined();
+    expect(registry.findPathConfig('/')).toEqual({
+      config: fallbackRoute,
+      params: { rest: [] },
+    });
+    expect(registry.findPathConfig('/api/pre-a%2Fb')).toEqual({
+      config: dynamicApi,
+      params: { id: 'a%2Fb' },
+    });
   });
 
   it('retains slice matching order and direct IDs even when parsing fails', async () => {
@@ -142,5 +151,10 @@ describe('config registry queries', () => {
     });
     expect(registry.findSliceConfig('odd//id')).toEqual({ sliceConfig: odd });
     expect(registry.findSliceConfig('docs//a')).toBeUndefined();
+    const exactFirst = createConfigRegistry(async () => [exact, pattern]);
+    await exactFirst.initialize();
+    expect(exactFirst.findSliceConfig('docs/a/b')).toEqual({
+      sliceConfig: exact,
+    });
   });
 });

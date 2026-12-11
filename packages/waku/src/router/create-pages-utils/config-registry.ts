@@ -76,7 +76,7 @@ export function createConfigRegistry(
   ):
     | { sliceConfig: SliceConfig; params?: Record<string, string | string[]> }
     | undefined => {
-    let segments: string[] | null | undefined;
+    let segments: readonly string[] | null | undefined;
     for (const item of getAll()) {
       if (item.type !== 'slice') {
         continue;
