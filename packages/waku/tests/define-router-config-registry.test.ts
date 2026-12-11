@@ -133,7 +133,7 @@ describe('config registry queries', () => {
     });
     expect(registry.findPathConfig('/api/pre-a%2Fb')).toEqual({
       config: dynamicApi,
-      params: { id: 'a%2Fb' },
+      params: { id: 'a/b' },
     });
   });
 
@@ -180,6 +180,10 @@ describe('config registry queries', () => {
     });
     expect(registry.findSliceConfig('odd//id')).toEqual({ sliceConfig: odd });
     expect(registry.findSliceConfig('docs//a')).toBeUndefined();
+    expect(registry.findSliceConfig('docs/日本語/100%')).toEqual({
+      sliceConfig: pattern,
+      params: { parts: ['日本語', '100%'] },
+    });
     const exactFirst = createConfigRegistry(async () => [exact, pattern]);
     await exactFirst.initialize();
     expect(exactFirst.findSliceConfig('docs/a/b')).toEqual({

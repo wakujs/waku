@@ -193,7 +193,7 @@ describe('createPages router integration', () => {
       const second = await request('/api/pre-second%2Fid/c');
       assert(second instanceof Response);
       expect(await second.json()).toEqual({
-        id: 'second%2Fid',
+        id: 'second/id',
         rest: ['c'],
       });
     } finally {
