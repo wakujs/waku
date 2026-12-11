@@ -1,6 +1,5 @@
 import {
   encodePath,
-  getPathMapping,
   getPathMappingFromSegments,
   getPathSegments,
 } from '../isomorphic-utils/path-spec.js';
@@ -60,11 +59,16 @@ export function createConfigRegistry(
     if (!segments) {
       return undefined;
     }
-    return configs.find(
-      (item): item is typeof item & { type: 'route' | 'api' } =>
-        (item.type === 'route' || item.type === 'api') &&
-        !!getPathMappingFromSegments(item.pathSpec, segments),
-    );
+    for (const config of configs) {
+      if (config.type !== 'route' && config.type !== 'api') {
+        continue;
+      }
+      const params = getPathMappingFromSegments(config.pathSpec, segments);
+      if (params) {
+        return { config, params };
+      }
+    }
+    return undefined;
   };
 
   const findSliceConfig = (
@@ -72,7 +76,7 @@ export function createConfigRegistry(
   ):
     | { sliceConfig: SliceConfig; params?: Record<string, string | string[]> }
     | undefined => {
-    const slicePath = '/' + encodePath(sliceId);
+    let segments: string[] | null | undefined;
     for (const item of getAll()) {
       if (item.type !== 'slice') {
         continue;
@@ -81,7 +85,11 @@ export function createConfigRegistry(
         return { sliceConfig: item };
       }
       if (item.pathSpec) {
-        const params = getPathMapping(item.pathSpec, slicePath);
+        if (segments === undefined) {
+          segments = getPathSegments('/' + encodePath(sliceId));
+        }
+        const params =
+          segments && getPathMappingFromSegments(item.pathSpec, segments);
         if (params) {
           return { sliceConfig: item, params };
         }
