@@ -127,17 +127,26 @@ const matchSpecSegment = (
   return true;
 };
 
-export function getPathMapping(
-  pathSpec: PathSpec,
-  pathname: string,
-): Record<string, string | string[]> | null {
+export function getPathSegments(pathname: string): string[] | null {
   if (!pathname.startsWith('/')) {
     return null;
   }
   const actual = pathname === '/' ? [] : pathname.slice(1).split('/');
-  if (actual.includes('')) {
-    return null;
-  }
+  return actual.includes('') ? null : actual;
+}
+
+export function getPathMapping(
+  pathSpec: PathSpec,
+  pathname: string,
+): Record<string, string | string[]> | null {
+  const segments = getPathSegments(pathname);
+  return segments && getPathMappingFromSegments(pathSpec, segments);
+}
+
+export function getPathMappingFromSegments(
+  pathSpec: PathSpec,
+  actual: readonly string[],
+): Record<string, string | string[]> | null {
   if (pathSpec.length > actual.length) {
     const wildcardIndex = pathSpec.findIndex(
       (spec) => spec.type === 'wildcard',
