@@ -460,6 +460,188 @@ describe('define-router handleBuild', () => {
     ).rejects.toThrowError('Duplicated build path: /blog/caf%C3%A9');
   });
 
+  it.each([
+    [
+      'escapes that differ only in case',
+      ['/blog/caf%C3%A9', '/blog/caf%c3%a9'],
+    ],
+    ['RSC payloads that decode to one file', ['/', '/%5Froot']],
+  ])('fails for two prerendered routes with %s', async (_, buildPaths) => {
+    const router = defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { immutable: true, render: () => 'route' },
+        },
+      }),
+      getBuildPaths: async () => buildPaths,
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Duplicated build path');
+  });
+
+  it.each([
+    ['/a', '/a/index%2Ehtml'],
+    ['/404', '/404.html'],
+  ])(
+    'fails for a prerendered route %s and a static handler %s that write the same HTML file',
+    async (routePath, handlerPath) => {
+      const router = defineRouter({
+        resolve: async () => ({
+          elements: {
+            root: { immutable: true, render: () => 'root' },
+            route: { immutable: true, render: () => 'route' },
+          },
+        }),
+        getBuildPaths: async () => [
+          routePath,
+          {
+            pathname: handlerPath,
+            routerDefinition: async () => new Response(),
+          },
+        ],
+      });
+      await expect(
+        router.handleBuild({
+          renderRsc: () => Promise.resolve(makeStream()),
+          renderHtml: async () => new Response(''),
+          rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+          saveBuildMetadata: vi.fn(),
+          generateFile: vi.fn(),
+          generateDefaultHtml: vi.fn(),
+          unstable_registerPrunableFile: vi.fn(),
+        }),
+      ).rejects.toThrowError('Duplicated build path');
+    },
+  );
+
+  it('fails for a static handler and a slice that write the same file', async () => {
+    const router = defineRouter({
+      resolve: async () => null,
+      getBuildPaths: async () => [
+        {
+          pathname: '/dist/S/caf%C3%A9.txt',
+          routerDefinition: async () => new Response(),
+        },
+      ],
+      getBuildElementIds: async () => [
+        {
+          id: 'slice:caf\u00e9',
+          source: { immutable: true, render: () => 'slice' },
+        },
+      ],
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Duplicated build path: slice:caf\u00e9');
+  });
+
+  it('warns for prerendered routes whose files differ only in letter case or normalization', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const router = defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { immutable: true, render: () => 'route' },
+        },
+      }),
+      getBuildPaths: async () => [
+        '/caf%C3%A9',
+        '/caf%C3%89',
+        '/cafe%CC%81-nfd',
+        '/caf%C3%A9-nfd',
+      ],
+    });
+    try {
+      await router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      });
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('only in letter case or Unicode normalization'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('writes RSC files under the names an adapter returns', async () => {
+    const generateFile = vi.fn();
+    const router = defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { immutable: true, render: () => 'route' },
+        },
+      }),
+      getBuildPaths: async () => ['/caf%C3%A9'],
+      getBuildElementIds: async () => [
+        {
+          id: 'slice:caf\u00e9',
+          source: { immutable: true, render: () => 'slice' },
+        },
+      ],
+    });
+    await router.handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: async () => new Response(''),
+      rscPathToFileName: (rscPath: string) => `payload/50% ${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile,
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    const fileNames = generateFile.mock.calls.map(([fileName]) => fileName);
+    expect(fileNames).toContain('payload/50% R/caf\u00e9.txt');
+    expect(fileNames).toContain('payload/50% S/caf\u00e9.txt');
+  });
+
+  it('fails for a build path whose file name would change directories', async () => {
+    const router = defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { immutable: true, render: () => 'root' },
+          route: { immutable: true, render: () => 'route' },
+        },
+      }),
+      getBuildPaths: async () => ['/posts/a', '/posts%2F%2Fa'],
+    });
+    await expect(
+      router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrowError('Invalid file name: /posts%2F%2Fa');
+  });
+
   it('builds two targets for one path when neither is prerendered', async () => {
     const target = {
       pathname: '/en/post/[slug]',
@@ -879,6 +1061,82 @@ describe('define-router handleBuild', () => {
     );
   });
 
+  it('keeps the source files of a route that unstable_skipBuild skips', async () => {
+    const registerPrunableFile = vi.fn();
+    const { handleBuild } = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'route' as const,
+          pathSpec: [{ type: 'literal' as const, name: 'caf\u00e9' }],
+          isStatic: true,
+          rootElement: {
+            isStatic: true,
+            renderer: () => null,
+            sourceFile: 'root.tsx',
+          },
+          routeElement: { isStatic: true, renderer: () => null },
+          elements: {
+            'page:/caf\u00e9': {
+              isStatic: true,
+              renderer: () => null,
+              sourceFile: 'pages/caf\u00e9.tsx',
+            },
+          },
+        },
+        {
+          type: 'api' as const,
+          pathSpec: [{ type: 'literal' as const, name: 'data.json' }],
+          isStatic: true,
+          handler: async () => new Response(),
+          sourceFile: 'pages/_api/data.json.ts',
+        },
+      ],
+      unstable_skipBuild: (routePath) =>
+        routePath === '/caf%C3%A9' || routePath === '/data.json',
+    });
+    await handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: vi.fn().mockResolvedValue(new Response('<!doctype html>')),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile: vi.fn(),
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: registerPrunableFile,
+    });
+    expect(registerPrunableFile).not.toHaveBeenCalled();
+  });
+
+  it('passes the URL pathname to unstable_skipBuild', async () => {
+    const skipBuild = vi.fn((routePath: string) => routePath === '/caf%C3%A9');
+    const generateFile = vi.fn();
+    const { handleBuild } = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'route' as const,
+          pathSpec: [{ type: 'literal' as const, name: 'caf\u00e9' }],
+          isStatic: true,
+          rootElement: { isStatic: true, renderer: () => null },
+          routeElement: { isStatic: true, renderer: () => null },
+          elements: {},
+        },
+      ],
+      unstable_skipBuild: skipBuild,
+    });
+    await handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: vi.fn().mockResolvedValue(new Response('<!doctype html>')),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: vi.fn(),
+      generateFile,
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    expect(new Set(skipBuild.mock.calls.flat())).toEqual(
+      new Set(['/caf%C3%A9']),
+    );
+    expect(generateFile).not.toHaveBeenCalled();
+  });
+
   it('emits files and metadata for static routes, apis, slices, 404, and noSsr', async () => {
     const generated = new Set<string>();
     const savedMetadata = new Map<string, string>();
@@ -910,6 +1168,12 @@ describe('define-router handleBuild', () => {
           isStatic: true,
           renderer: async () => 'SLICE',
         },
+        {
+          type: 'slice' as const,
+          id: 'caf\u00e9',
+          isStatic: true,
+          renderer: async () => 'SLICE',
+        },
       ],
       unstable_skipBuild: (routePath) => routePath === '/skipme',
     });
@@ -937,6 +1201,7 @@ describe('define-router handleBuild', () => {
     );
     expect(generated.has('/data.txt')).toBe(true);
     expect(generated.has(`dist/${encodeSliceId('sb')}.txt`)).toBe(true);
+    expect(generated.has('dist/S/caf\u00e9.txt')).toBe(true);
 
     const cachedElements = JSON.parse(
       savedMetadata.get('defineRouter:cachedElements')!,
@@ -950,8 +1215,8 @@ describe('define-router handleBuild', () => {
       ).sort(),
     ).toEqual(['/404', '/foo', '/nossr']);
     expect(
-      JSON.parse(savedMetadata.get('defineRouter:staticElementIds')!),
-    ).toEqual(['slice:sb']);
+      JSON.parse(savedMetadata.get('defineRouter:staticElementIds')!).sort(),
+    ).toEqual(['slice:caf\u00e9', 'slice:sb']);
     expect(savedMetadata.has('defineRouter:moduleIdsByPrefetchRegExp')).toBe(
       true,
     );

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { Slice } from 'waku';
+import { Link, Slice } from 'waku';
 import adapter from 'waku/adapters/default';
 import { unstable_cancelRender as cancelRender } from 'waku/minimal/server';
 import type { PathsForPages } from 'waku/router';
@@ -637,11 +637,12 @@ const pages: ReturnType<typeof createPages> = createPages(
     createPage({
       render: 'static',
       path: '/docs/[version]/read',
-      staticPaths: ['v1.0.0', 'v2.1.5', 'Mr.-Mime'],
+      staticPaths: ['v1.0.0', 'v2.1.5', 'Mr.-Mime', 'caf\u00e9 au lait'],
       component: ({ version }) => (
         <>
           <h2>Docs</h2>
           <h3>Version: {version}</h3>
+          <Link to={'/docs/caf\u00e9 au lait/read'}>{'Caf\u00e9 au lait'}</Link>
         </>
       ),
     }),
