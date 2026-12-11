@@ -1,8 +1,9 @@
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
+import * as clientCode from '../src/router/define-router-utils/client-code.js';
 import { defineRouter } from '../src/router/define-router.js';
 import { fsRouter } from '../src/router/fs-router.js';
 import {
@@ -16,6 +17,8 @@ vi.mock('../src/server.js', () => ({
   serializeRsc: vi.fn().mockResolvedValue(new Uint8Array([1])),
 }));
 
+afterEach(() => vi.restoreAllMocks());
+
 const makeStream = () =>
   new ReadableStream<Uint8Array>({
     start(controller) {
@@ -26,6 +29,7 @@ const makeStream = () =>
 
 describe('define-router handleBuild', () => {
   it('maps router prefetch module ids through the shared id table', async () => {
+    const generatePrefetchCode = vi.spyOn(clientCode, 'getRouterPrefetchCode');
     const scripts: string[] = [];
     const moduleIdsByRoute = new Map([
       ['/foo', ['shared-module', 'foo-module']],
@@ -65,10 +69,16 @@ describe('define-router handleBuild', () => {
       if (!Array.isArray(route) || typeof route[0] !== 'string') {
         throw new Error('route data was not rendered');
       }
-      options?.unstable_clientModuleCallback?.(
-        moduleIdsByRoute.get(route[0]) ?? [],
-      );
-      return makeStream();
+      const pathname = route[0];
+      return new ReadableStream({
+        pull(controller) {
+          options?.unstable_clientModuleCallback?.(
+            moduleIdsByRoute.get(pathname) ?? [],
+          );
+          controller.enqueue(new Uint8Array([1]));
+          controller.close();
+        },
+      });
     };
     const renderHtml: HandleBuildUtils['renderHtml'] = async (
       _elementsStream,
@@ -79,27 +89,31 @@ describe('define-router handleBuild', () => {
       return new Response('<!doctype html>');
     };
 
-    await handleBuild({
+    const buildUtils = {
       renderRsc,
       renderHtml,
       rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
       saveBuildMetadata: vi.fn().mockResolvedValue(undefined),
-      generateFile: vi.fn().mockResolvedValue(undefined),
+      generateFile: async (_path: string, body: ReadableStream | string) => {
+        await new Response(body).arrayBuffer();
+      },
       generateDefaultHtml: vi.fn().mockResolvedValue(undefined),
       unstable_registerPrunableFile: vi.fn(),
-    });
+    };
+    await handleBuild(buildUtils);
 
-    const script = scripts.find((content) => content.includes('bar-module'));
-    if (!script) {
-      throw new Error('router prefetch script was not rendered');
-    }
+    expect(generatePrefetchCode).toHaveBeenCalledTimes(1);
+    expect(scripts).toHaveLength(2);
+    const [script] = scripts;
+    expect(scripts[1]).toBe(script);
+
     const sandbox: {
       __WAKU_ROUTER_PREFETCH__?: (
         path: string,
         callback: (id: string) => void,
       ) => void;
     } = {};
-    runInNewContext(script, sandbox);
+    runInNewContext(script!, sandbox);
 
     const preloadedIds: string[] = [];
     sandbox.__WAKU_ROUTER_PREFETCH__?.('/bar', (id) => {
@@ -107,6 +121,17 @@ describe('define-router handleBuild', () => {
     });
 
     expect(preloadedIds).toEqual(['shared-module', 'bar-module']);
+
+    moduleIdsByRoute.set('/bar', ['new-module']);
+    scripts.length = 0;
+    await handleBuild(buildUtils);
+    expect(scripts).toHaveLength(2);
+    expect(generatePrefetchCode).toHaveBeenCalledTimes(2);
+    runInNewContext(scripts[0]!, sandbox);
+    preloadedIds.length = 0;
+    sandbox.__WAKU_ROUTER_PREFETCH__!('/bar', (id) => preloadedIds.push(id));
+    expect(preloadedIds).toEqual(['new-module']);
+    expect(scripts[1]).toBe(scripts[0]);
   });
 
   it('caches static elements inside routes whose path is non-literal', async () => {

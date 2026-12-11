@@ -34,6 +34,23 @@ describe('getRouterPrefetchCode', () => {
     expect(prefetch('/b')).toEqual(['m2', 'm3']);
   });
 
+  it('preserves matching priority and repeated references', () => {
+    const prefetch = runPrefetch(
+      getRouterPrefetchCode({
+        '^/items': ['first', 'second', 'first'],
+        '^/items/one$': ['second', 'unused'],
+      }),
+    );
+    expect(prefetch('/items/one')).toEqual(['first', 'second', 'first']);
+  });
+
+  it('returns no modules for an empty matching pattern', () => {
+    const prefetch = runPrefetch(
+      getRouterPrefetchCode({ '^/empty$': [], '/': ['fallback'] }),
+    );
+    expect(prefetch('/empty')).toEqual([]);
+  });
+
   it('emits no ids for a path with no matching pattern', () => {
     const prefetch = runPrefetch(getRouterPrefetchCode({ '/a': ['m1'] }));
     expect(prefetch('/no-match')).toEqual([]);
