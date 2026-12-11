@@ -217,6 +217,7 @@ export class WakuStack extends cdk.Stack {
 
     const fn = new lambda.Function(this, 'waku-lambda', {
       code: lambda.Code.fromAsset('dist', {
+        assetHashType: cdk.AssetHashType.OUTPUT,
         bundling: {
           image: cdk.DockerImage.fromRegistry('local'),
           local: {
