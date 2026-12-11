@@ -24,7 +24,7 @@ const logger = (): MiddlewareHandler => {
 export default logger;
 ```
 
-In production, requests served directly from the static build output, such as prerendered pages, bypass middleware; it runs on the requests that reach the adapter. A [static deployment](/guides/static-deployments) runs middleware only in `waku dev`.
+In production, requests answered from the static build output, such as prerendered pages, skip middleware; it runs on every other request. A [static deployment](/guides/static-deployments) runs middleware only in `waku dev`.
 
 ## With Your Own Server Entry
 
