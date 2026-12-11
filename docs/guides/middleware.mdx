@@ -40,6 +40,13 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
 });
 ```
 
-If you keep tests in `src/middleware`, add `'!./middleware/*.{test,spec}.{ts,tsx}'` to the glob, as the default setup does.
+If you keep tests in `src/middleware`, leave them out as the default setup does:
+
+```ts
+middlewareModules: import.meta.glob([
+  './middleware/*.{ts,tsx}',
+  '!./middleware/*.{test,spec}.{ts,tsx}',
+]),
+```
 
 To pass middleware without files, use `middlewareFns`, a list of functions in the same shape as a module's default export. They run before `middlewareModules`.

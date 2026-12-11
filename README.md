@@ -1052,7 +1052,7 @@ const logger = (): MiddlewareHandler => {
 export default logger;
 ```
 
-With your own `./src/waku.server.tsx`, `./src/middleware` is not loaded automatically; see the [Middleware guide](/guides/middleware).
+With your own `./src/waku.server.tsx`, `./src/middleware` is not loaded automatically; see the [Middleware guide](https://waku.gg/guides/middleware).
 
 ## Interceptors
 
