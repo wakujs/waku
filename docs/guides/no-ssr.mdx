@@ -87,6 +87,8 @@ export default adapter({
 });
 ```
 
+A custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Middleware](/guides/middleware).
+
 You can also make this conditional:
 
 ```tsx

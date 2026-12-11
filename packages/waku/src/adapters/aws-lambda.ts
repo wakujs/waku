@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import type { MiddlewareHandler } from 'hono';
@@ -33,7 +34,10 @@ export default createServerEntryAdapter(
     } = options || {};
     const app = new Hono();
     if (isBuild) {
-      app.use(serveStatic({ root: path.join(config.distDir, DIST_PUBLIC) }));
+      // Lambda's working directory is the project root or the build output.
+      const distPublicDir = path.join(config.distDir, DIST_PUBLIC);
+      const publicDir = existsSync(distPublicDir) ? distPublicDir : DIST_PUBLIC;
+      app.use(serveStatic({ root: publicDir }));
     }
     if (bodyLimitOptions !== false) {
       app.use(
@@ -43,7 +47,7 @@ export default createServerEntryAdapter(
     for (const middlewareFn of middlewareFns) {
       app.use(middlewareFn({ app }));
     }
-    app.use(middlewareRunner(middlewareModules as never, { app }));
+    app.use(middlewareRunner(middlewareModules, { app }));
     app.use(rscMiddleware({ processRequest }));
     const buildOptions: BuildOptions = {
       distDir: config.distDir,

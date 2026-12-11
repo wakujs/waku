@@ -2134,6 +2134,10 @@ describe('createPages pages and layouts', () => {
     '..%2Fdashboard',
     '.\t.',
     'a\nb',
+    'encoded%20path',
+    '100%',
+    'a^b',
+    'a|b',
   ])('fails for the staticPaths value %j', async (value) => {
     createPages(async ({ createPage }) => [
       createPage({
@@ -2375,12 +2379,12 @@ describe('createPages pages and layouts', () => {
     ).toBe(true);
   });
 
-  it('accepts staticPaths values with dots, parentheses and percent signs inside a segment', async () => {
+  it('accepts staticPaths values with dots and parentheses inside a segment', async () => {
     createPages(async ({ createPage }) => [
       createPage({
         render: 'static',
         path: '/blog/[slug]',
-        staticPaths: ['v1.0.0', '..a', 'a(b)', 'encoded%20path', 'bar.json'],
+        staticPaths: ['v1.0.0', '..a', 'a(b)', 'bar.json'],
         component: () => null,
       }),
       createPage({
@@ -2391,7 +2395,31 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    expect(Array.from(await getConfigs())).toHaveLength(7);
+    expect(Array.from(await getConfigs())).toHaveLength(6);
+  });
+
+  it('passes decoded params to a dynamic page', async () => {
+    const received: Record<string, unknown>[] = [];
+    const Page = (props: Record<string, unknown>) => {
+      received.push(props);
+      return null;
+    };
+    createPages(async ({ createPage }) => [
+      createPage({ render: 'dynamic', path: '/d/[slug]', component: Page }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const [config] = Array.from(await getConfigs()) as any[];
+    let node = config.elements['page:/d/[slug]'].renderer({
+      routePath: '/d/caf%C3%A9',
+      query: undefined,
+    });
+    while (node && typeof node.type === 'function') {
+      node = node.type(node.props);
+    }
+    expect(received.pop()).toMatchObject({
+      slug: 'caf\u00e9',
+      path: '/d/caf%C3%A9',
+    });
   });
 
   it('fails if static paths do not match the slug pattern', async () => {
@@ -2491,7 +2519,115 @@ describe('createPages pages and layouts', () => {
     ]);
   });
 
-  it('creates a static page with slugs containing spaces (converts to hyphens)', async () => {
+  it.each<[string, (fns: CreatePagesFns) => unknown, string]>([
+    [
+      'a page path with "%"',
+      ({ createPage }) =>
+        createPage({
+          render: 'dynamic',
+          path: '/caf%C3%A9',
+          component: () => null,
+        }),
+      'path',
+    ],
+    [
+      'a layout path with "%"',
+      ({ createLayout }) =>
+        createLayout({
+          render: 'static',
+          path: '/caf%C3%A9',
+          component: () => null,
+        }),
+      'path',
+    ],
+    [
+      'an api path with "%"',
+      ({ createApi }) =>
+        createApi({
+          render: 'dynamic',
+          path: '/caf%C3%A9',
+          handlers: { GET: async () => new Response() },
+        }),
+      'path',
+    ],
+    [
+      'a page path with "^"',
+      ({ createPage }) =>
+        createPage({ render: 'dynamic', path: '/a^b', component: () => null }),
+      'path',
+    ],
+    [
+      'an api path with "%" in parentheses',
+      ({ createApi }) =>
+        createApi({
+          render: 'dynamic',
+          path: '/(50%)/data',
+          handlers: { GET: async () => new Response() },
+        }),
+      'path',
+    ],
+    [
+      'a page path with "|"',
+      ({ createPage }) =>
+        createPage({ render: 'dynamic', path: '/a|b', component: () => null }),
+      'path',
+    ],
+    [
+      'a slice id with "%"',
+      ({ createSlice }) =>
+        createSlice({
+          render: 'static',
+          id: 'caf%C3%A9',
+          component: () => null,
+        }),
+      'slice ID',
+    ],
+  ])('fails for %s', async (_, declare, label) => {
+    createPages(async (fns) => {
+      declare(fns);
+      return [];
+    });
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      `A ${label} cannot contain "%", "^" or "|"`,
+    );
+  });
+
+  it.each(['/a?b', '/a#b', '/a\\b', '/a\nb', '/a\u0000b/[slug]'])(
+    'fails for the page path %j',
+    async (path) => {
+      createPages(async ({ createPage }) => {
+        createPage({
+          render: 'dynamic',
+          path: path as never,
+          component: () => null,
+        });
+        return [];
+      });
+      const { getConfigs } = injectedFunctions();
+      await expect(getConfigs).rejects.toThrowError(
+        'A path cannot contain "?", "#", "\\" or a control character',
+      );
+    },
+  );
+
+  it('accepts route group names outside the route text rule', async () => {
+    createPages(async ({ createPage, createLayout }) => [
+      createLayout({ render: 'static', path: '/(50%)', component: () => null }),
+      createPage({
+        render: 'static',
+        path: '/(50%)/about',
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs());
+    expect(configs.map((config) => config.pathSpec)).toContainEqual([
+      { type: 'literal', name: 'about' },
+    ]);
+  });
+
+  it('keeps spaces in static slugs', async () => {
     const TestPage = vi.fn();
     createPages(async ({ createPage }) => [
       createPage({
@@ -2506,7 +2642,7 @@ describe('createPages pages and layouts', () => {
       {
         type: 'route',
         elements: {
-          'page:/pokemon/Mr.-Mime': {
+          'page:/pokemon/Mr. Mime': {
             isStatic: true,
             renderer: expect.any(Function),
           },
@@ -2516,7 +2652,7 @@ describe('createPages pages and layouts', () => {
         noSsr: false,
         pathSpec: [
           { name: 'pokemon', type: 'literal' },
-          { name: 'Mr.-Mime', type: 'literal' },
+          { name: 'Mr. Mime', type: 'literal' },
         ],
         pathPatternSpec: [
           { name: 'pokemon', type: 'literal' },
@@ -2550,7 +2686,7 @@ describe('createPages pages and layouts', () => {
       {
         type: 'route',
         elements: {
-          'page:/pokemon/Type:-Null': {
+          'page:/pokemon/Type: Null': {
             isStatic: true,
             renderer: expect.any(Function),
           },
@@ -2560,7 +2696,7 @@ describe('createPages pages and layouts', () => {
         noSsr: false,
         pathSpec: [
           { name: 'pokemon', type: 'literal' },
-          { name: 'Type:-Null', type: 'literal' },
+          { name: 'Type: Null', type: 'literal' },
         ],
         pathPatternSpec: [
           { name: 'pokemon', type: 'literal' },

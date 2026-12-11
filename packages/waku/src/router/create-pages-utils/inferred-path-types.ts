@@ -327,17 +327,38 @@ type SearchProps<Path extends string> = [RouteSearch<Path>] extends [never]
   ? {}
   : { search: RouteSearch<Path> };
 
+type Chars<
+  Text extends string,
+  Found = never,
+> = Text extends `${infer Char}${infer Rest}`
+  ? Chars<Rest, Found | Char>
+  : Found;
+
+// The characters that `encodePath` keeps as written.
+type PathChar =
+  Chars<"!$&'()*+,-./0123456789:;=@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_abcdefghijklmnopqrstuvwxyz|~">;
+
+type IsSpelledAsUrl<Path extends string> = string extends Path
+  ? true
+  : Path extends `${infer Char}${infer Rest}`
+    ? Char extends PathChar
+      ? IsSpelledAsUrl<Rest>
+      : false
+    : true;
+
+// The `path` prop is the URL pathname, which spells `/a b` as `/a%20b`.
+type PathProp<Path extends string> = Path extends unknown
+  ? IsSpelledAsUrl<ReplaceAll<Path, `[${string}]`, ''>> extends true
+    ? ReplaceAll<Path, `[${string}]`, string>
+    : string
+  : never;
+
 export type PropsForPages<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,
 > = Prettify<
-  Omit<
-    RouteProps<ReplaceAll<NormalizePath<Path>, `[${string}]`, string>>,
-    'hash' | 'query'
-  > & {
-    /** The request query without `?`. Dynamic pages only; static pages get none. */
-    query?: string;
-  } & (ExactPath extends true ? {} : SlugTypes<Path>) &
+  Omit<RouteProps<PathProp<NormalizePath<Path>>>, 'hash'> &
+    (ExactPath extends true ? {} : SlugTypes<Path>) &
     SearchProps<Path>
 >;
 

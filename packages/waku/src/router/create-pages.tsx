@@ -62,14 +62,10 @@ const getPathMappingWithoutGroups: typeof getPathMapping = (
 };
 export const getPathMappingWithoutGroupsForTest = getPathMappingWithoutGroups;
 
-const sanitizeSlug = (slug: string) => slug.replace(/ /g, '-');
-
 const normalizeStaticPaths = (
   staticPaths: readonly (string | readonly string[])[],
 ): string[][] =>
-  staticPaths.map((item) =>
-    (Array.isArray(item) ? item : [item]).map(sanitizeSlug),
-  );
+  staticPaths.map((item) => (Array.isArray(item) ? [...item] : [item]));
 
 const assertStaticPathArity = (
   staticSegments: readonly string[],
@@ -78,6 +74,20 @@ const assertStaticPathArity = (
 ) => {
   if (staticSegments.length !== slugCount && wildcardCount === 0) {
     throw new Error('staticPaths does not match with slug pattern');
+  }
+};
+
+// An href always reads `%` as an escape, and clients disagree on escaping `^` and `|`.
+const assertSpelledText = (text: string, label: 'path' | 'slice ID') => {
+  if (/[%^|]/.test(text)) {
+    throw new Error(
+      `Invalid ${label}: ${text}. A ${label} cannot contain "%", "^" or "|"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
+    );
+  }
+  if (/[?#\\]|\p{Cc}/u.test(text)) {
+    throw new Error(
+      `Invalid ${label}: ${text}. A ${label} cannot contain "?", "#", "\\" or a control character.`,
+    );
   }
 };
 
@@ -698,6 +708,7 @@ export function createPages<
         { render: 'static' | 'dynamic' }
       >;
     }
+    assertSpelledText(getGrouplessPath(page.path), 'path');
     const pagePathPattern = pathnameToRoutePath(page.path);
     const pathKey = pathnameToRoutePath(getGrouplessPath(page.path));
     const unnamedPattern = eraseParamNames(
@@ -786,6 +797,7 @@ export function createPages<
     if (!layout.component) {
       return;
     }
+    assertSpelledText(getGrouplessPath(layout.path), 'path');
     const pathPattern = pathnameToRoutePath(layout.path);
     assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
     assertNoReservedParamNames(
@@ -829,6 +841,7 @@ export function createPages<
         return;
       }
     }
+    assertSpelledText(options.path, 'path');
     const apiPathPattern = pathnameToRoutePath(options.path);
     const pathSpec = parsePathWithSlug(apiPathPattern);
     const unnamedPattern = eraseParamNames(pathSpec);
@@ -912,6 +925,7 @@ export function createPages<
     if (!slice.component) {
       return;
     }
+    assertSpelledText(slice.id, 'slice ID');
     const slicePathSpec = parsePathWithSlug(slice.id);
     assertUniqueParamNames(slicePathSpec, slice.id);
     assertNoReservedParamNames(
@@ -1394,7 +1408,7 @@ const assertStaticPathSegment = (
   if (
     typeof slug !== 'string' ||
     slug === '' ||
-    /[/\\?#]|\p{Cc}/u.test(slug) ||
+    /[/\\?#%^|]|\p{Cc}/u.test(slug) ||
     hasDotSegment(segment) ||
     (hasRouteGroups && segment.startsWith('('))
   ) {

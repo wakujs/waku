@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import type { MiddlewareHandler } from 'hono';
+import { cors } from 'hono/cors';
 import { describe, expect, test } from 'vitest';
 import { middlewareRunner, rscMiddleware } from '../src/lib/hono/middleware.js';
 
@@ -36,6 +38,53 @@ describe('rscMiddleware', () => {
     expect(res.headers.getSetCookie()).toEqual(['theme=dark', 'session=1']);
   });
 
+  test('merges the same way after hono/cors read c.res before next', async () => {
+    const app = new Hono();
+    app.use(cors());
+    app.use(async (c, next) => {
+      c.header('cache-control', 'public');
+      c.header('set-cookie', 'theme=dark');
+      await next();
+    });
+    app.use(
+      rscMiddleware({
+        processRequest: async () =>
+          new Response('page', {
+            headers: {
+              'cache-control': 'private, no-store',
+              'set-cookie': 'session=1',
+            },
+          }),
+      }),
+    );
+
+    const res = await app.request('http://example.com/');
+
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.getSetCookie()).toEqual(['theme=dark', 'session=1']);
+  });
+
+  test('lets a middleware that read c.res before next set a header on a redirect after it', async () => {
+    const app = new Hono();
+    app.use(async (c, next) => {
+      void c.res;
+      await next();
+      c.res.headers.set('x-custom', 'value');
+    });
+    app.use(
+      rscMiddleware({
+        processRequest: async () =>
+          Response.redirect('https://example.com/next', 302),
+      }),
+    );
+
+    const res = await app.request('http://example.com/');
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('x-custom')).toBe('value');
+  });
+
   test('returns the response itself when a middleware prepared a status and no header', async () => {
     const response = new Response('page');
     const app = new Hono();
@@ -50,6 +99,20 @@ describe('rscMiddleware', () => {
 });
 
 describe('middlewareRunner', () => {
+  test('accepts modules typed as import.meta.glob returns them', async () => {
+    const handler: MiddlewareHandler = async (c) => c.text('from middleware');
+    const modules: Record<string, () => Promise<unknown>> = {
+      '/src/middleware/text.ts': async () => ({ default: () => handler }),
+    };
+    const app = new Hono();
+    app.use(middlewareRunner(modules, { app }));
+    app.get('*', (c) => c.text('ok'));
+
+    const res = await app.request('http://example.com/');
+
+    expect(await res.text()).toBe('from middleware');
+  });
+
   test('preserves response returned by a middleware module', async () => {
     const app = new Hono();
     app.use(
