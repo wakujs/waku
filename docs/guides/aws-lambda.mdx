@@ -261,7 +261,7 @@ export class WakuStack extends cdk.Stack {
 
 This configuration will include all files from the `./private` directory in the final deployment.
 
-Deploy to AWS. CDK reads `dist` before it runs the bundling step, so build once before the first deploy:
+Deploy to AWS. CDK hashes `dist` before it runs the bundling step, so build before every deploy:
 
 ```sh
 pnpm exec waku build
