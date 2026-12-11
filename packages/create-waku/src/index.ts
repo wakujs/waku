@@ -130,7 +130,7 @@ async function doPrompts() {
     const results = await p.group(
       {
         projectName: () => {
-          if (values['project-name']) {
+          if (values['project-name'] !== undefined) {
             return Promise.resolve(values['project-name']);
           }
           return p.text({
