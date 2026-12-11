@@ -208,7 +208,6 @@ import * as cdk from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { HttpApi } from 'aws-cdk-lib/aws-apigatewayv2';
-import { spawnSync } from 'node:child_process';
 import { existsSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -218,13 +217,11 @@ export class WakuStack extends cdk.Stack {
 
     const fn = new lambda.Function(this, 'waku-lambda', {
       code: lambda.Code.fromAsset('dist', {
+        assetHashType: cdk.AssetHashType.OUTPUT,
         bundling: {
           image: cdk.DockerImage.fromRegistry('local'),
           local: {
             tryBundle(outputDir) {
-              spawnSync('pnpm', ['exec', 'waku', 'build'], {
-                stdio: 'inherit',
-              });
               cpSync('dist', outputDir, { recursive: true, dereference: true });
               if (existsSync('private')) {
                 cpSync('private', join(outputDir, 'private'), {
@@ -261,9 +258,10 @@ export class WakuStack extends cdk.Stack {
 
 This configuration will include all files from the `./private` directory in the final deployment.
 
-Deploy to AWS:
+Deploy to AWS. The bundling step only copies `dist` and `private`, so build before every deploy:
 
 ```sh
+pnpm exec waku build
 pnpm cdk deploy WakuStack
 ```
 
@@ -319,7 +317,10 @@ export default $config({
 
 ### Deploy
 
+SST deploys `dist` as built, so build before every deploy:
+
 ```sh
+pnpm exec waku build
 pnpx sst deploy
 ```
 
