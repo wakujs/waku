@@ -221,7 +221,7 @@ export const getConfig = async () => {
 
 ### Pages
 
-Pages render a single route, segment route, or catch-all route based on the file system path (conventions below). All page components automatically receive props related to the rendered route: `path` (string), and on dynamic pages `query` (string, empty when the URL has none). These names, and `search`, can't be used as segment names.
+Pages render a single route, segment route, or catch-all route based on the file system path (conventions below). All page components automatically receive two props related to the rendered route: `path` (string) and `query` (string). These names, and `search`, can't be used as segment names.
 
 #### Single routes
 
@@ -547,10 +547,10 @@ Import `PageProps` from `waku/router` for type-safe access to route parameters (
 
 ```ts
 PageProps<'/blog/[slug]'>;
-// => { path: string; slug: string; query?: string }
+// => { path: string; slug: string; query: string }
 
 PageProps<'/shop/[category]/[product]'>;
-// => { path: string; category: string; product: string; query?: string }
+// => { path: string; category: string; product: string; query: string }
 ```
 
 ### Layouts

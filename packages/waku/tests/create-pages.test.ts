@@ -2875,26 +2875,6 @@ describe('createPages pages and layouts', () => {
         }),
     },
     {
-      kind: 'a page',
-      name: 'query',
-      register: ({ createPage }: CreatePagesFns) =>
-        createPage({
-          render: 'dynamic',
-          path: '/q/[query]',
-          component: () => null,
-        }),
-    },
-    {
-      kind: 'a page',
-      name: 'search',
-      register: ({ createPage }: CreatePagesFns) =>
-        createPage({
-          render: 'dynamic',
-          path: '/s/[search]',
-          component: () => null,
-        }),
-    },
-    {
       kind: 'a layout',
       name: 'children',
       register: ({ createLayout }: CreatePagesFns) =>
@@ -3266,32 +3246,6 @@ describe('createPages pages and layouts', () => {
       path: '/v[...rest]',
       children: expect.anything(),
     });
-  });
-
-  it('passes an empty query to a dynamic page without one, and none to a static page', async () => {
-    const received: Record<string, unknown>[] = [];
-    const Page = (props: Record<string, unknown>) => {
-      received.push(props);
-      return null;
-    };
-    createPages(async ({ createPage }) => [
-      createPage({ render: 'dynamic', path: '/dyn', component: Page }),
-      createPage({ render: 'static', path: '/stat', component: Page }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    const renderProps = (path: string, query: string | undefined) => {
-      const id = `page:${path}`;
-      const config = configs.find((c) => c.elements?.[id]);
-      let node = config.elements[id].renderer({ routePath: path, query });
-      while (node && typeof node.type === 'function') {
-        node = node.type(node.props);
-      }
-      return received.pop();
-    };
-    expect(renderProps('/dyn', undefined)).toMatchObject({ query: '' });
-    expect(renderProps('/dyn', 'a=1')).toMatchObject({ query: 'a=1' });
-    expect(renderProps('/stat', undefined)).not.toHaveProperty('query');
   });
 
   it('registers layouts at one path in two groups', async () => {

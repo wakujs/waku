@@ -100,8 +100,6 @@ const assertUniqueParamNames = (pathSpec: PathSpec, path: string) => {
   }
 };
 
-// Components receive these props next to their params, so a param with one
-// of these names would be overwritten.
 const RESERVED_PAGE_PARAM_NAMES = ['path', 'query', 'search'];
 const RESERVED_CHILDREN_PARAM_NAMES = ['children'];
 
@@ -1171,8 +1169,7 @@ export function createPages<
           (options) =>
             ({
               ...getPropsMapping(options.routePath),
-              // Static pages are rendered without a request query.
-              ...(isStatic ? {} : { query: options.query ?? '' }),
+              ...(options.query ? { query: options.query } : {}),
               ...(searchCodec
                 ? {
                     search: parseSearchOrThrow(
