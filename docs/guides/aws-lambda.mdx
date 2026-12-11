@@ -316,7 +316,10 @@ export default $config({
 
 ### Deploy
 
+SST deploys `dist` as built, so build before every deploy:
+
 ```sh
+pnpm exec waku build
 pnpx sst deploy
 ```
 
