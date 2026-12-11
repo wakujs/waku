@@ -56,12 +56,11 @@ Create a `serverless.yml` with this content and change `service:` to your projec
 ```yml
 service: waku-aws-lambda
 frameworkVersion: '3'
-# Serverless v3 validates runtimes only up to nodejs20.x, which AWS has deprecated.
-configValidationMode: warn
+configValidationMode: error
 
 provider:
   name: aws
-  runtime: nodejs22.x
+  runtime: nodejs20.x
   architecture: arm64
   deploymentMethod: direct
   region: us-east-1
@@ -240,7 +239,7 @@ export class WakuStack extends cdk.Stack {
       }),
       handler: 'serve-aws-lambda.handler',
       architecture: lambda.Architecture.ARM_64,
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_20_X,
     });
 
     const httpApi = new HttpApi(this, 'waku-http-api', {

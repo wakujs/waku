@@ -34,12 +34,9 @@ export default createServerEntryAdapter(
     } = options || {};
     const app = new Hono();
     if (isBuild) {
-      // Lambda runs with the deployment package root as the working
-      // directory: the project root, or the build output directory itself.
-      const publicDir =
-        [path.join(config.distDir, DIST_PUBLIC), DIST_PUBLIC].find((dir) =>
-          existsSync(dir),
-        ) ?? path.join(config.distDir, DIST_PUBLIC);
+      // Lambda's working directory is the project root or the build output.
+      const distPublicDir = path.join(config.distDir, DIST_PUBLIC);
+      const publicDir = existsSync(distPublicDir) ? distPublicDir : DIST_PUBLIC;
       app.use(serveStatic({ root: publicDir }));
     }
     if (bodyLimitOptions !== false) {
