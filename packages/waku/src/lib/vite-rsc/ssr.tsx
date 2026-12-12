@@ -3,9 +3,11 @@ import {
   createFromReadableStream as createFromReadableStreamBase,
   getClientEntryUrl,
 } from '@vitejs/plugin-rsc/ssr';
+import { preloadModule } from 'react-dom';
 import type { ReactFormState } from 'react-dom/client';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { injectRSCPayload } from 'rsc-html-stream/server';
+import assetsManifest from 'virtual:vite-rsc/assets-manifest';
 import htmlShell from 'virtual:vite-rsc-waku/html-shell';
 import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
 // Layering rule: src/lib must not import src modules outside src/lib.
@@ -19,19 +21,59 @@ import {
   getBootstrapPreamble,
 } from '../utils-server/ssr.js';
 
+type DecodeOptions = NonNullable<
+  Parameters<typeof createFromReadableStreamBase>[1]
+>;
+
+const createPreloadManifest = (nonce: string) => ({
+  moduleMap: new Proxy(
+    {},
+    {
+      get(_, id: string | symbol) {
+        if (typeof id !== 'string') {
+          return undefined;
+        }
+        const cacheTag = id.indexOf('$$cache=');
+        const referenceId = cacheTag < 0 ? id : id.slice(0, cacheTag);
+        const deps = assetsManifest.clientReferenceDeps[referenceId];
+        if (deps) {
+          for (const href of deps.js) {
+            preloadModule(href, {
+              as: 'script',
+              crossOrigin: '',
+              nonce,
+              ...(!assetsManifest.clientEntryDeps?.js.includes(href) && {
+                fetchPriority: 'low',
+              }),
+            });
+          }
+        }
+        return { __proto__: null, '*': { id, chunks: [] } };
+      },
+    },
+  ),
+});
+
 const createFromReadableStream = <T,>(
   stream: ReadableStream<Uint8Array>,
+  nonce: string | undefined,
 ): Promise<T> => {
   // DEV: hold the stream ~5s so React's late debug-channel chunks settle before close. https://github.com/wakujs/waku/pull/2154
-  return createFromReadableStreamBase<T>(
-    import.meta.env.DEV
-      ? stream.pipeThrough(
-          new TransformStream({
-            flush: () => new Promise((r) => setTimeout(r, 5000)),
-          }),
-        )
-      : stream,
-  );
+  const input = import.meta.env.DEV
+    ? stream.pipeThrough(
+        new TransformStream({
+          flush: () => new Promise((r) => setTimeout(r, 5000)),
+        }),
+      )
+    : stream;
+  if (nonce === undefined) {
+    return createFromReadableStreamBase<T>(input);
+  }
+  // Vite forwards the manifest override to React but omits it from its public option type.
+  const options: DecodeOptions & {
+    serverConsumerManifest: ReturnType<typeof createPreloadManifest>;
+  } = { serverConsumerManifest: createPreloadManifest(nonce) };
+  return createFromReadableStreamBase<T>(input, options);
 };
 
 type RenderHtmlStream = (
@@ -72,8 +114,14 @@ export const renderHtmlStream: RenderHtmlStream = async (
     // https://github.com/facebook/react/pull/31799#discussion_r1886166075
     // FIXME unlike the client, this does not adopt the payload, so it keeps
     // its reserved keys and unstable_isImmutableElement reads no etags from it
-    elementsPromise ??= createFromReadableStream<RscElementsPayload>(stream1);
-    htmlPromise ??= createFromReadableStream<RscHtmlPayload>(rscHtmlStream);
+    elementsPromise ??= createFromReadableStream<RscElementsPayload>(
+      stream1,
+      options.nonce,
+    );
+    htmlPromise ??= createFromReadableStream<RscHtmlPayload>(
+      rscHtmlStream,
+      options.nonce,
+    );
     return (
       <INTERNAL_ServerRoot elementsPromise={elementsPromise}>
         {use(htmlPromise)}

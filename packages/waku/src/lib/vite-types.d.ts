@@ -26,3 +26,11 @@ declare module 'virtual:vite-rsc-waku/html-transform' {
   const default_: (() => TransformStream<Uint8Array, Uint8Array>) | undefined;
   export default default_;
 }
+
+declare module 'virtual:vite-rsc/assets-manifest' {
+  const manifest: {
+    clientReferenceDeps: Record<string, { js: string[] } | undefined>;
+    clientEntryDeps?: { js: string[] };
+  };
+  export default manifest;
+}
