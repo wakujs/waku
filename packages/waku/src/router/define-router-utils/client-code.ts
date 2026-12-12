@@ -1,15 +1,19 @@
 export function getRouterPrefetchCode(
   moduleIdsByPrefetchRegExp: Record<string, string[]>,
 ) {
-  const moduleIdSet = new Set<string>();
-  Object.values(moduleIdsByPrefetchRegExp).forEach((ids) =>
-    ids.forEach((id) => moduleIdSet.add(id)),
-  );
-  const ids = Array.from(moduleIdSet);
+  const indexByModuleId = new Map<string, number>();
   const indexesByRegExp: Record<string, number[]> = {};
-  Object.entries(moduleIdsByPrefetchRegExp).forEach(([regExp, moduleIds]) => {
-    indexesByRegExp[regExp] = moduleIds.map((id) => ids.indexOf(id));
-  });
+  for (const [regExp, moduleIds] of Object.entries(moduleIdsByPrefetchRegExp)) {
+    indexesByRegExp[regExp] = moduleIds.map((id) => {
+      let index = indexByModuleId.get(id);
+      if (index === undefined) {
+        index = indexByModuleId.size;
+        indexByModuleId.set(id, index);
+      }
+      return index;
+    });
+  }
+  const ids = [...indexByModuleId.keys()];
   return `
 globalThis.__WAKU_ROUTER_PREFETCH__ = (path, callback) => {
   const ids = ${JSON.stringify(ids)};
