@@ -149,6 +149,64 @@ describe('createPages router integration', () => {
     expect(apiHandler).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps API parameters separate across overlapping requests', async () => {
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const router = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'api',
+          pathSpec: [
+            { type: 'literal', name: 'api' },
+            { type: 'group', name: 'id', prefix: 'pre-' },
+            { type: 'wildcard', name: 'rest' },
+          ],
+          isStatic: false,
+          handler: async (_req, { params }) => {
+            if (params.id === 'first') {
+              entered.resolve();
+              await release.promise;
+            }
+            return Response.json(params);
+          },
+        },
+      ],
+    });
+    const utils = {
+      renderRsc: vi.fn(),
+      renderHtml: vi.fn(),
+      renderHtmlFallback: vi.fn(),
+      loadBuildMetadata: vi.fn(),
+    };
+    const request = (pathname: string) =>
+      router.handleRequest(
+        {
+          type: 'http',
+          pathname,
+          req: new Request('http://localhost' + pathname),
+        },
+        utils,
+      );
+    const first = request('/api/pre-first/a/b');
+    try {
+      await entered.promise;
+      const second = await request('/api/pre-second%2Fid/c');
+      assert(second instanceof Response);
+      expect(await second.json()).toEqual({
+        id: 'second/id',
+        rest: ['c'],
+      });
+    } finally {
+      release.resolve();
+    }
+    const response = await first;
+    assert(response instanceof Response);
+    expect(await response.json()).toEqual({
+      id: 'first',
+      rest: ['a', 'b'],
+    });
+  });
+
   it('answers not found for a document path that one normalization leaves unnormalized', async () => {
     const userRenderer = vi.fn(() => null);
     const createRoute = (

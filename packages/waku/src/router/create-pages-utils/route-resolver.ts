@@ -1,6 +1,5 @@
 import type { Unstable_ElementSource as ElementSource } from 'waku/minimal/server';
 import type { defineRouter } from '../define-router.js';
-import { getPathMapping } from '../isomorphic-utils/path-spec.js';
 import {
   getSliceSlotId,
   isSliceSlotId,
@@ -80,12 +79,12 @@ export function createRouteResolver(registry: ConfigRegistry) {
     return { elements, ...(config.noSsr && { noSsr: true }) };
   };
   const resolve: Resolve = async (pathname, query) => {
-    const config = registry.findPathConfig(pathname);
-    if (!config) {
+    const match = registry.findPathConfig(pathname);
+    if (!match) {
       return null;
     }
+    const { config, params } = match;
     if (config.type === 'api') {
-      const params = getPathMapping(config.pathSpec, pathname) ?? {};
       return (req) => config.handler(req, { params });
     }
     return resolveRoute(config, pathname, query);

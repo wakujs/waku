@@ -1,4 +1,8 @@
-import { encodePath, getPathMapping } from '../isomorphic-utils/path-spec.js';
+import {
+  encodePath,
+  getPathMappingFromSegments,
+  getPathSegments,
+} from '../isomorphic-utils/path-spec.js';
 import type { PathSpec } from '../isomorphic-utils/path-spec.js';
 import type { RuntimeConfig, SliceConfig } from './config.js';
 import { assertNonReservedSlotId } from './element-ids.js';
@@ -49,19 +53,30 @@ export function createConfigRegistry(
     return cachedHas404;
   };
 
-  const findPathConfig = (routePath: string) =>
-    getAll().find(
-      (item): item is typeof item & { type: 'route' | 'api' } =>
-        (item.type === 'route' || item.type === 'api') &&
-        !!getPathMapping(item.pathSpec, routePath),
-    );
+  const findPathConfig = (routePath: string) => {
+    const configs = getAll();
+    const segments = getPathSegments(routePath);
+    if (!segments) {
+      return undefined;
+    }
+    for (const config of configs) {
+      if (config.type !== 'route' && config.type !== 'api') {
+        continue;
+      }
+      const params = getPathMappingFromSegments(config.pathSpec, segments);
+      if (params) {
+        return { config, params };
+      }
+    }
+    return undefined;
+  };
 
   const findSliceConfig = (
     sliceId: string,
   ):
     | { sliceConfig: SliceConfig; params?: Record<string, string | string[]> }
     | undefined => {
-    const slicePath = '/' + encodePath(sliceId);
+    let segments: readonly string[] | null | undefined;
     for (const item of getAll()) {
       if (item.type !== 'slice') {
         continue;
@@ -70,7 +85,11 @@ export function createConfigRegistry(
         return { sliceConfig: item };
       }
       if (item.pathSpec) {
-        const params = getPathMapping(item.pathSpec, slicePath);
+        if (segments === undefined) {
+          segments = getPathSegments('/' + encodePath(sliceId));
+        }
+        const params =
+          segments && getPathMappingFromSegments(item.pathSpec, segments);
         if (params) {
           return { sliceConfig: item, params };
         }
