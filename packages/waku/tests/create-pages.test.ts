@@ -3182,6 +3182,7 @@ describe('createPages pages and layouts', () => {
   it('passes params to layout and slice getEtag', async () => {
     const layoutGetEtag = vi.fn(async () => 'l');
     const sliceGetEtag = vi.fn(async () => 's');
+    const footerGetEtag = vi.fn(async () => 'f');
     createPages(async ({ createLayout, createPage, createSlice }) => [
       createLayout({
         render: 'dynamic',
@@ -3200,18 +3201,31 @@ describe('createPages pages and layouts', () => {
         component: () => null,
         unstable_getEtag: sliceGetEtag,
       }),
+      createSlice({
+        render: 'dynamic',
+        id: 'footer',
+        component: () => null,
+        unstable_getEtag: footerGetEtag,
+      }),
     ]);
     const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
+    const configs = Array.from(await getConfigs());
     const route = configs.find((c) => c.type === 'route');
-    await route.elements['layout:/[lang]'].getEtagFromOptions({
-      routePath: '/en',
-      query: undefined,
-    });
+    assert(route?.type === 'route');
+    const layout = route.elements['layout:/[lang]'];
+    assert(layout?.getEtagFromOptions);
+    await layout.getEtagFromOptions({ routePath: '/en', query: undefined });
     expect(layoutGetEtag).toHaveBeenCalledWith({ params: { lang: 'en' } });
-    const slice = configs.find((c) => c.type === 'slice');
+    const slice = configs.find(
+      (c) => c.type === 'slice' && c.id === 'tooltip/[id]',
+    );
+    assert(slice?.type === 'slice' && slice.getEtagFromParams);
     await slice.getEtagFromParams({ id: '1' });
     expect(sliceGetEtag).toHaveBeenCalledWith({ params: { id: '1' } });
+    const footer = configs.find((c) => c.type === 'slice' && c.id === 'footer');
+    assert(footer?.type === 'slice' && footer.getEtagFromParams);
+    await footer.getEtagFromParams();
+    expect(footerGetEtag).toHaveBeenCalledWith({ params: {} });
   });
 
   it('passes a static path value that looks like a param as is', async () => {

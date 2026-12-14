@@ -358,7 +358,6 @@ export type PropsForPages<
   ExactPath extends boolean | undefined = undefined,
 > = Prettify<
   Omit<RouteProps<PathProp<NormalizePath<Path>>>, 'hash'> & {
-    /** The route params by name; empty for an exact path. */
     params: RouteParams<Path, ExactPath>;
   } & SearchProps<Path>
 >;

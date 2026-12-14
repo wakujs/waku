@@ -402,7 +402,7 @@ export type CreateApi = <Path extends string>(
       },
 ) => void;
 
-type SlugPropsFromId<ID extends string> =
+type SliceParams<ID extends string> =
   GetSlugs<`/${ID}`> extends never[]
     ? {}
     : GetSlugs<`/${ID}`> extends string[]
@@ -419,7 +419,7 @@ export type CreateSlice = <
         id: ID;
         component: FunctionComponent<{
           children: ReactNode;
-          params: SlugPropsFromId<ID>;
+          params: SliceParams<ID>;
         }>;
         unstable_sourceFile?: string | undefined;
       }
@@ -437,7 +437,7 @@ export type CreateSlice = <
         id: PathWithStaticSlugs<`/${ID}`> extends never ? never : ID;
         component: FunctionComponent<{
           children: ReactNode;
-          params: SlugPropsFromId<ID>;
+          params: SliceParams<ID>;
         }>;
         staticPaths: StaticPaths;
         unstable_sourceFile?: string | undefined;
@@ -450,7 +450,7 @@ export type CreateSlice = <
      * Per-render element tag (etag) for a `dynamic` slice, computed from its
      * `params`. Ignored for `static` slices.
      */
-    unstable_getEtag?: GetEtag<{ params: SlugPropsFromId<ID> }>;
+    unstable_getEtag?: GetEtag<{ params: SliceParams<ID> }>;
   },
 ) => void;
 
@@ -637,10 +637,10 @@ export function createPages<
   const sliceEntryById = new Map<string, SliceEntry>();
   let rootItem: RootItem | undefined = undefined;
 
-  const createPathPropsMapper = (pathSpec: PathSpec) => (pathname: string) =>
-    getPathMappingWithoutGroups(pathSpec, pathname);
+  const createPathParamsMapper = (pathSpec: PathSpec) => (routePath: string) =>
+    getPathMappingWithoutGroups(pathSpec, routePath);
 
-  const createLayoutPropsMapper = (layoutPath: string) => {
+  const createLayoutParamsMapper = (layoutPath: string) => {
     const pathSpec = parsePathWithSlug(layoutPath);
     const numSegments = pathSpec.filter(
       (segment) =>
@@ -1102,11 +1102,11 @@ export function createPages<
       ): ElementSpec => {
         const layout = layoutByPath.get(layoutPath)!;
         if (layout.render === 'dynamic') {
-          const getLayoutPropsMapping = createLayoutPropsMapper(layoutPath);
+          const getLayoutParams = createLayoutParamsMapper(layoutPath);
           return buildElementSpec(
             layout.component,
             (options) => ({
-              params: getLayoutPropsMapping(options.routePath),
+              params: getLayoutParams(options.routePath),
             }),
             false,
             layout.sourceFile,
@@ -1135,7 +1135,7 @@ export function createPages<
         );
       const buildPageElement = <Props,>(
         component: FunctionComponent<Props>,
-        getPropsMapping: (routePath: string) => Record<string, unknown> | null,
+        getParams: (routePath: string) => Record<string, unknown> | null,
         isStatic: boolean,
         sourceFile?: string,
         getEtag?: GetEtag<Props>,
@@ -1145,7 +1145,7 @@ export function createPages<
           component,
           (options) =>
             ({
-              params: getPropsMapping(options.routePath) ?? {},
+              params: getParams(options.routePath) ?? {},
               ...(options.query ? { query: options.query } : {}),
               ...(searchCodec
                 ? {
@@ -1212,7 +1212,7 @@ export function createPages<
               buildLayoutElements(layouts);
             elements[getPageSlotId(pathKey)] = buildPageElement(
               entry.component,
-              createPathPropsMapper(entry.pathSpec),
+              createPathParamsMapper(entry.pathSpec),
               true,
               entry.sourceFile,
             );
@@ -1247,7 +1247,7 @@ export function createPages<
               buildLayoutElements(layouts);
             elements[getPageSlotId(pathKey)] = buildPageElement(
               entry.component,
-              createPathPropsMapper(entry.pathSpec),
+              createPathParamsMapper(entry.pathSpec),
               false,
               entry.sourceFile,
               entry.getEtag,
