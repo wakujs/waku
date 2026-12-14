@@ -51,3 +51,38 @@ describe('fsRouter', () => {
     },
   );
 });
+
+describe('fsRouter params', () => {
+  it('passes a [path] param in params, next to the path prop', async () => {
+    const renderRsc = vi.fn(async (_elements: Record<string, unknown>) =>
+      makeStream(),
+    );
+    const router = fsRouter({
+      './pages/[path].tsx': async () => ({
+        default: About,
+        getConfig: async () => ({ render: 'dynamic' as const }),
+      }),
+    });
+    await router.handleRequest(
+      {
+        type: 'rsc',
+        rscPath: 'R/x',
+        rscParams: undefined,
+        pathname: '/RSC/R/x.txt',
+        req: new Request('http://localhost/RSC/R/x.txt'),
+      },
+      {
+        renderRsc,
+        renderHtml: vi.fn(),
+        renderHtmlFallback: vi.fn(),
+        loadBuildMetadata: vi.fn(),
+      },
+    );
+    const page = renderRsc.mock.calls[0]![0]['page:/[path]'] as ReactElement<{
+      params: unknown;
+      path: string;
+    }>;
+    expect(page.props.params).toEqual({ path: 'x' });
+    expect(page.props.path).toBe('/x');
+  });
+});

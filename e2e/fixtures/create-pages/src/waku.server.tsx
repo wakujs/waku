@@ -41,17 +41,16 @@ const renderLayoutProps = (title: string, testIdPrefix: string, props: any) => (
   <div>
     <h2>{title}</h2>
     <p data-testid={`${testIdPrefix}-keys`}>
-      {Object.keys(props)
-        .filter((key) => key !== 'children')
-        .sort()
-        .join(',') || 'none'}
+      {Object.keys(props.params).sort().join(',') || 'none'}
     </p>
-    <p data-testid={`${testIdPrefix}-bbb`}>{props.bbb ?? 'missing'}</p>
-    <p data-testid={`${testIdPrefix}-ddd`}>{props.ddd ?? 'missing'}</p>
-    <p data-testid={`${testIdPrefix}-fff`}>{props.fff ?? 'missing'}</p>
-    <p data-testid={`${testIdPrefix}-lang`}>{props.lang ?? 'missing'}</p>
-    <p data-testid={`${testIdPrefix}-section`}>{props.section ?? 'missing'}</p>
-    <p data-testid={`${testIdPrefix}-slug`}>{props.slug ?? 'missing'}</p>
+    <p data-testid={`${testIdPrefix}-bbb`}>{props.params.bbb ?? 'missing'}</p>
+    <p data-testid={`${testIdPrefix}-ddd`}>{props.params.ddd ?? 'missing'}</p>
+    <p data-testid={`${testIdPrefix}-fff`}>{props.params.fff ?? 'missing'}</p>
+    <p data-testid={`${testIdPrefix}-lang`}>{props.params.lang ?? 'missing'}</p>
+    <p data-testid={`${testIdPrefix}-section`}>
+      {props.params.section ?? 'missing'}
+    </p>
+    <p data-testid={`${testIdPrefix}-slug`}>{props.params.slug ?? 'missing'}</p>
     {props.children}
   </div>
 );
@@ -126,7 +125,7 @@ const pages: ReturnType<typeof createPages> = createPages(
       render: 'static',
       path: '/nested/[id]',
       staticPaths: ['foo', 'bar'],
-      component: ({ id }) => (
+      component: ({ params: { id } }) => (
         <>
           <h2>Nested</h2>
           <h3>Static: {id}</h3>
@@ -137,7 +136,7 @@ const pages: ReturnType<typeof createPages> = createPages(
     createPage({
       render: 'dynamic',
       path: '/wild/[...id]',
-      component: ({ id }) => (
+      component: ({ params: { id } }) => (
         <>
           <h2>Wildcard</h2>
           <h3>Slug: {id.join('/')}</h3>
@@ -154,7 +153,7 @@ const pages: ReturnType<typeof createPages> = createPages(
     createPage({
       render: 'dynamic',
       path: '/nested/[id]',
-      component: ({ id }) => (
+      component: ({ params: { id } }) => (
         <>
           <h2>Nested</h2>
           <h3>Dynamic: {id}</h3>
@@ -243,7 +242,7 @@ const pages: ReturnType<typeof createPages> = createPages(
     createPage({
       render: 'dynamic',
       path: '/any/[...all]',
-      component: ({ all }) => <h2>Catch-all: {all.join('/')}</h2>,
+      component: ({ params: { all } }) => <h2>Catch-all: {all.join('/')}</h2>,
     }),
 
     // Custom Not Found page
@@ -469,7 +468,9 @@ const pages: ReturnType<typeof createPages> = createPages(
     createPage({
       render: 'dynamic',
       path: '/layout-props/dynamic/[lang]/[slug]',
-      component: ({ slug }) => <h1>Dynamic Layout Props Page {slug}</h1>,
+      component: ({ params: { slug } }) => (
+        <h1>Dynamic Layout Props Page {slug}</h1>
+      ),
     }),
 
     createLayout({
@@ -486,7 +487,9 @@ const pages: ReturnType<typeof createPages> = createPages(
     createPage({
       render: 'dynamic',
       path: '/layout-props/dynamic-complex/aaa/[bbb]/ccc/[ddd]/eee/[fff]',
-      component: ({ fff }) => <h1>Dynamic Complex Layout Props Page {fff}</h1>,
+      component: ({ params: { fff } }) => (
+        <h1>Dynamic Complex Layout Props Page {fff}</h1>
+      ),
     }),
 
     createLayout({
@@ -507,7 +510,9 @@ const pages: ReturnType<typeof createPages> = createPages(
         ['en', 'post-1'],
         ['fr', 'post-2'],
       ] as const,
-      component: ({ slug }) => <h1>Static Layout Props Page {slug}</h1>,
+      component: ({ params: { slug } }) => (
+        <h1>Static Layout Props Page {slug}</h1>
+      ),
     }),
 
     createLayout({
@@ -528,7 +533,9 @@ const pages: ReturnType<typeof createPages> = createPages(
         ['en', 'docs', 'post-1'],
         ['fr', 'blog', 'post-2'],
       ] as const,
-      component: ({ slug }) => <h1>Static Grouped Layout Props Page {slug}</h1>,
+      component: ({ params: { slug } }) => (
+        <h1>Static Grouped Layout Props Page {slug}</h1>
+      ),
     }),
 
     createLayout({
@@ -591,7 +598,7 @@ const pages: ReturnType<typeof createPages> = createPages(
     createPage({
       render: 'dynamic',
       path: '/no-ssr-slug/[id]',
-      component: ({ id }) => <h2>No SSR Slug {id}</h2>,
+      component: ({ params: { id } }) => <h2>No SSR Slug {id}</h2>,
       unstable_noSsr: true,
     }),
 
@@ -638,7 +645,7 @@ const pages: ReturnType<typeof createPages> = createPages(
       render: 'static',
       path: '/docs/[version]/read',
       staticPaths: ['v1.0.0', 'v2.1.5', 'Mr.-Mime', 'caf\u00e9 au lait'],
-      component: ({ version }) => (
+      component: ({ params: { version } }) => (
         <>
           <h2>Docs</h2>
           <h3>Version: {version}</h3>

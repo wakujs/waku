@@ -1,4 +1,8 @@
-const AboutPage = ({ locale }: { locale: string[] }) => (
+const AboutPage = ({
+  params: { locale },
+}: {
+  params: { locale: string[] };
+}) => (
   <div>
     <h1>About</h1>
     <p data-testid="locale">{locale.join('/')}</p>

@@ -1,4 +1,4 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren, ReactElement, ReactNode } from 'react';
 import { expectType } from 'ts-expect';
 import type { TypeEqual } from 'ts-expect';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -283,8 +283,8 @@ describe('type tests', () => {
         render: 'dynamic',
         path: '/blog/[slug]',
         component: (props) => {
-          expectType<TypeEqual<typeof props.slug, string>>(true);
-          return props.slug;
+          expectType<TypeEqual<typeof props.params.slug, string>>(true);
+          return props.params.slug;
         },
       });
       createPage({
@@ -292,7 +292,7 @@ describe('type tests', () => {
         path: '/exact/[slug]',
         exactPath: true,
         // @ts-expect-error: an exact path has no params
-        component: ({ slug }) => slug,
+        component: ({ params: { slug } }) => slug,
       });
       createPage({
         render: 'dynamic',
@@ -300,14 +300,14 @@ describe('type tests', () => {
         exactPath: true,
         component: () => null,
         // @ts-expect-error: an exact path has no params
-        unstable_getEtag: async ({ rest }) => rest.join(),
+        unstable_getEtag: async ({ params: { rest } }) => rest.join(),
       });
       createPage({
         render: 'dynamic',
         path: '/blog/[slug]',
         exactPath: Math.random() < 0.5,
         // @ts-expect-error: the path may be exact
-        component: ({ slug }) => slug,
+        component: ({ params: { slug } }) => slug,
       });
     });
   });
@@ -332,7 +332,9 @@ describe('type tests', () => {
         render: 'static',
         path: '/[lang]',
         component: (props) => {
-          expectType<TypeEqual<typeof props.lang, string | undefined>>(true);
+          expectType<TypeEqual<typeof props.params.lang, string | undefined>>(
+            true,
+          );
           return props.children;
         },
       });
@@ -341,7 +343,7 @@ describe('type tests', () => {
         path: '/[lang]',
         staticPaths: ['en'],
         component: (props) => {
-          expectType<TypeEqual<typeof props.lang, string>>(true);
+          expectType<TypeEqual<typeof props.params.lang, string>>(true);
           return props.children;
         },
       });
@@ -350,7 +352,9 @@ describe('type tests', () => {
         path: '/[lang]',
         staticPaths: Math.random() < 0.5 ? ['en'] : undefined,
         component: (props) => {
-          expectType<TypeEqual<typeof props.lang, string | undefined>>(true);
+          expectType<TypeEqual<typeof props.params.lang, string | undefined>>(
+            true,
+          );
           return props.children;
         },
       });
@@ -358,7 +362,10 @@ describe('type tests', () => {
       createLayout({
         render: 'static',
         path: '/[lang]',
-        component: (_props: { lang: string; children: ReactNode }) => null,
+        component: (_props: {
+          params: { lang: string };
+          children: ReactNode;
+        }) => null,
       });
     });
     it('dynamic', () => {
@@ -422,6 +429,19 @@ describe('type tests', () => {
       createSlice({ render: 'static', paths: ['/'], id: 123 });
       // good
       createSlice({ render: 'static', component: () => null, id: 'slice001' });
+    });
+    it('params from the id', () => {
+      const createSlice: CreateSlice = vi.fn();
+      createSlice({
+        render: 'dynamic',
+        id: 'items/[category]/[...rest]',
+        component: ({ params }) => {
+          expectType<
+            TypeEqual<typeof params, { category: string; rest: string[] }>
+          >(true);
+          return params.rest.join('/');
+        },
+      });
     });
   });
 
@@ -999,7 +1019,7 @@ describe('createPages pages and layouts', () => {
       routePath: '/ja/post/[slug]',
       query: undefined,
     });
-    expect(layout.props.lang).toBe('ja');
+    expect(layout.props.params.lang).toBe('ja');
   });
 
   it('ranks an expanded dynamic page by its declared path', async () => {
@@ -1221,7 +1241,7 @@ describe('createPages pages and layouts', () => {
         routePath: '/docs',
         query: undefined,
       });
-      expect(layout.props.parts).toEqual(
+      expect(layout.props.params.parts).toEqual(
         id.endsWith('deploy]') ? ['guides', 'deploy'] : ['guides', 'install'],
       );
     }
@@ -1260,8 +1280,8 @@ describe('createPages pages and layouts', () => {
       routePath: '/en/docs/[slug]',
       query: undefined,
     });
-    expect(layout.props.lang).toBe('en');
-    expect(layout.props.section).toBeUndefined();
+    expect(layout.props.params.lang).toBe('en');
+    expect(layout.props.params.section).toBeUndefined();
   });
 
   it('creates a simple static slice', async () => {
@@ -1469,7 +1489,7 @@ describe('createPages pages and layouts', () => {
 
   it('creates a slice with slug pattern', async () => {
     const TestPage = () => null;
-    const TestSlice = (_props: { id: string }) => null;
+    const TestSlice = (_props: { params: { id: string } }) => null;
     createPages(async ({ createSlice, createPage }) => [
       createPage({
         render: 'dynamic',
@@ -1501,7 +1521,8 @@ describe('createPages pages and layouts', () => {
 
   it('creates a slice with nested slug pattern', async () => {
     const TestPage = () => null;
-    const TestSlice = (_props: { category: string; id: string }) => null;
+    const TestSlice = (_props: { params: { category: string; id: string } }) =>
+      null;
     createPages(async ({ createSlice, createPage }) => [
       createPage({
         render: 'dynamic',
@@ -1534,7 +1555,7 @@ describe('createPages pages and layouts', () => {
 
   it('slug slice renderer passes params and children placeholder as props', async () => {
     const TestPage = () => null;
-    const TestSlice = (_props: { id: string }) => null;
+    const TestSlice = (_props: { params: { id: string } }) => null;
     createPages(async ({ createSlice, createPage }) => [
       createPage({
         render: 'dynamic',
@@ -1554,7 +1575,7 @@ describe('createPages pages and layouts', () => {
     ) as any;
     const element = await sliceConfig.renderer({ id: '123' });
     expect(element).toBeDefined();
-    expect(element.props.id).toBe('123');
+    expect(element.props.params).toEqual({ id: '123' });
     expect(element.props.children.type).toBe(Children);
   });
 
@@ -1589,7 +1610,7 @@ describe('createPages pages and layouts', () => {
 
   it('static slug slice expands staticPaths into concrete entries', async () => {
     const TestPage = () => null;
-    const TestSlice = (_props: { id: string }) => null;
+    const TestSlice = (_props: { params: { id: string } }) => null;
     createPages(async ({ createSlice, createPage }) => [
       createPage({
         render: 'dynamic',
@@ -1628,7 +1649,7 @@ describe('createPages pages and layouts', () => {
     const fooConfig = sliceConfigs.find((c: any) => c.id === 'dynamic/foo');
     const wrapper = await (fooConfig as any).renderer();
     const inner = (wrapper as any).type((wrapper as any).props);
-    expect(inner.props.id).toBe('foo');
+    expect(inner.props.params).toEqual({ id: 'foo' });
   });
 
   it('static slug slice fails when staticPaths is missing', async () => {
@@ -2417,7 +2438,7 @@ describe('createPages pages and layouts', () => {
       node = node.type(node.props);
     }
     expect(received.pop()).toMatchObject({
-      slug: 'caf\u00e9',
+      params: { slug: 'caf\u00e9' },
       path: '/d/caf%C3%A9',
     });
   });
@@ -3165,9 +3186,59 @@ describe('createPages pages and layouts', () => {
       query: undefined,
     });
     expect(page.props).toEqual({
+      params: {},
       path: '/exact/[slug]/v[...rest]',
       children: expect.anything(),
     });
+  });
+
+  it('passes params to layout and slice getEtag', async () => {
+    const layoutGetEtag = vi.fn(async () => 'l');
+    const sliceGetEtag = vi.fn(async () => 's');
+    const footerGetEtag = vi.fn(async () => 'f');
+    createPages(async ({ createLayout, createPage, createSlice }) => [
+      createLayout({
+        render: 'dynamic',
+        path: '/[lang]',
+        component: ({ children }) => children,
+        unstable_getEtag: layoutGetEtag,
+      }),
+      createPage({
+        render: 'dynamic',
+        path: '/[lang]',
+        component: () => null,
+      }),
+      createSlice({
+        render: 'dynamic',
+        id: 'tooltip/[id]',
+        component: () => null,
+        unstable_getEtag: sliceGetEtag,
+      }),
+      createSlice({
+        render: 'dynamic',
+        id: 'footer',
+        component: () => null,
+        unstable_getEtag: footerGetEtag,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs());
+    const route = configs.find((c) => c.type === 'route');
+    assert(route?.type === 'route');
+    const layout = route.elements['layout:/[lang]'];
+    assert(layout?.getEtagFromOptions);
+    await layout.getEtagFromOptions({ routePath: '/en', query: undefined });
+    expect(layoutGetEtag).toHaveBeenCalledWith({ params: { lang: 'en' } });
+    const slice = configs.find(
+      (c) => c.type === 'slice' && c.id === 'tooltip/[id]',
+    );
+    assert(slice?.type === 'slice' && slice.getEtagFromParams);
+    await slice.getEtagFromParams({ id: '1' });
+    expect(sliceGetEtag).toHaveBeenCalledWith({ params: { id: '1' } });
+    const footer = configs.find((c) => c.type === 'slice' && c.id === 'footer');
+    assert(footer?.type === 'slice' && footer.getEtagFromParams);
+    await footer.getEtagFromParams();
+    expect(footerGetEtag).toHaveBeenCalledWith({ params: {} });
   });
 
   it('passes a static path value that looks like a param as is', async () => {
@@ -3187,36 +3258,61 @@ describe('createPages pages and layouts', () => {
     });
     const page = element.type(element.props);
     expect(page.props).toEqual({
-      id: 'v[...rest]',
+      params: { id: 'v[...rest]' },
       path: '/v[...rest]',
       children: expect.anything(),
     });
   });
 
-  it('passes an empty query to a dynamic page without one, and none to a static page', async () => {
-    const received: Record<string, unknown>[] = [];
-    const Page = (props: Record<string, unknown>) => {
-      received.push(props);
-      return null;
-    };
+  it('passes a static param named path in params, next to the path prop', async () => {
     createPages(async ({ createPage }) => [
-      createPage({ render: 'dynamic', path: '/dyn', component: Page }),
-      createPage({ render: 'static', path: '/stat', component: Page }),
+      createPage({
+        render: 'static',
+        path: '/docs/[...path]',
+        staticPaths: [['guides', 'install']],
+        component: () => null,
+      }),
     ]);
     const { getConfigs } = injectedFunctions();
-    const configs = Array.from(await getConfigs()) as any[];
-    const renderProps = (path: string, query: string | undefined) => {
-      const id = `page:${path}`;
-      const config = configs.find((c) => c.elements?.[id]);
-      let node = config.elements[id].renderer({ routePath: path, query });
-      while (node && typeof node.type === 'function') {
-        node = node.type(node.props);
-      }
-      return received.pop();
+    const [config] = Array.from(await getConfigs());
+    assert(config?.type === 'route');
+    const element = config.elements['page:/docs/guides/install']?.renderer({
+      routePath: '/docs/guides/install',
+      query: undefined,
+    }) as ReactElement<object, (props: object) => ReactElement>;
+    const page = element.type(element.props);
+    expect(page.props).toEqual({
+      params: { path: ['guides', 'install'] },
+      path: '/docs/guides/install',
+      children: expect.anything(),
+    });
+  });
+
+  it('passes an empty query to a dynamic page without one, and none to a static page', async () => {
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'dynamic',
+        path: '/dynamic',
+        component: () => null,
+      }),
+      createPage({ render: 'static', path: '/static', component: () => null }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const configs = Array.from(await getConfigs());
+    const getPageProps = (path: string, query: string | undefined) => {
+      const config = configs.find(
+        (c) => c.type === 'route' && `page:${path}` in c.elements,
+      );
+      assert(config?.type === 'route');
+      const element = config.elements[`page:${path}`]?.renderer({
+        routePath: path,
+        query,
+      }) as ReactElement<object>;
+      return element.props;
     };
-    expect(renderProps('/dyn', undefined)).toMatchObject({ query: '' });
-    expect(renderProps('/dyn', 'a=1')).toMatchObject({ query: 'a=1' });
-    expect(renderProps('/stat', undefined)).not.toHaveProperty('query');
+    expect(getPageProps('/dynamic', undefined)).toHaveProperty('query', '');
+    expect(getPageProps('/dynamic', 'a=1')).toHaveProperty('query', 'a=1');
+    expect(getPageProps('/static', undefined)).not.toHaveProperty('query');
   });
 
   it('registers layouts at one path in two groups', async () => {
@@ -4746,7 +4842,10 @@ describe('createPages - grouped paths', () => {
 
   it('layout renderer passes parent slug props without child slug for dynamic routes', async () => {
     const TestPage = () => null;
-    const TestLayout = (_props: { children: ReactNode; lang: string }) => null;
+    const TestLayout = (_props: {
+      children: ReactNode;
+      params: { lang: string };
+    }) => null;
     createPages(async ({ createPage, createLayout }) => [
       createLayout({
         render: 'dynamic',
@@ -4774,8 +4873,7 @@ describe('createPages - grouped paths', () => {
       routePath: '/layout-props/en/post-1',
       query: undefined,
     });
-    expect(element.props.lang).toBe('en');
-    expect(element.props.slug).toBeUndefined();
+    expect(element.props.params).toEqual({ lang: 'en' });
     expect(element.props.children.type).toBe(Children);
   });
 
@@ -4783,8 +4881,7 @@ describe('createPages - grouped paths', () => {
     const TestPage = () => null;
     const TestLayout = (_props: {
       children: ReactNode;
-      lang: string | undefined;
-      section: string | undefined;
+      params: { lang: string | undefined; section: string | undefined };
     }) => null;
     createPages(async ({ createPage, createLayout }) => [
       createLayout({
@@ -4815,9 +4912,7 @@ describe('createPages - grouped paths', () => {
       routePath: '/layout-props/en/docs/post-1',
       query: undefined,
     });
-    expect(element.props.lang).toBe('en');
-    expect(element.props.section).toBe('docs');
-    expect(element.props.slug).toBeUndefined();
+    expect(element.props.params).toEqual({ lang: 'en', section: 'docs' });
     expect(element.props.children.type).toBe(Children);
   });
 });

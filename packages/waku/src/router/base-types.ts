@@ -6,7 +6,6 @@ import type {
   PagePath,
   PropsForPages,
 } from './create-pages-utils/inferred-path-types.js';
-import type { Prettify } from './create-pages-utils/util-types.js';
 
 // PathsForPages collects the paths from the `createPages` result type
 // GetConfigResponse is a helper for generating types with fs-router
@@ -36,7 +35,12 @@ export interface SearchCodecsConfig {
   // route path -> search codec, to be overridden by users (or fs-router typegen)
 }
 
-/** Props for pages when using `createPages` */
+/**
+ * Props for pages when using `createPages`. Route params arrive in `params`,
+ * which is empty for a path without params and for an exact path. A dynamic
+ * page gets `query` without the leading `?`, empty when the URL has none; a
+ * static page gets no `query`.
+ */
 export type PageProps<
   Path extends ([PagePath<CreatePagesConfig>] extends [never]
     ? string
@@ -44,14 +48,17 @@ export type PageProps<
 > = PropsForPages<Path, PageExactPath<CreatePagesConfig, Path>>;
 
 /**
- * Props for layouts when using `createPages`. Adds the required `children` to
- * the layout's own route params (a layout receives neither `path`, `query`, nor
- * `search` at runtime). Validated against the generated layout paths, which can
- * include layout-only paths that have no co-located page. A static layout
- * without `staticPaths` above a dynamic page may get `undefined` params.
+ * Props for layouts when using `createPages`: `children` and the layout's own
+ * route `params` (a layout receives neither `path`, `query`, nor `search` at
+ * runtime). Validated against the generated layout paths, which can include
+ * layout-only paths that have no co-located page. A static layout without
+ * `staticPaths` above a dynamic page may get `undefined` values in `params`.
  */
 export type LayoutProps<
   Path extends ([LayoutPath<CreatePagesConfig>] extends [never]
     ? string
     : LayoutPath<CreatePagesConfig>),
-> = Prettify<{ children: ReactNode } & LayoutParams<CreatePagesConfig, Path>>;
+> = {
+  children: ReactNode;
+  params: LayoutParams<CreatePagesConfig, Path>;
+};

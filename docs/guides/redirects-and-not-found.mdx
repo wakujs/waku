@@ -158,7 +158,9 @@ import type { PageProps } from 'waku/router';
 import { requestNotFound } from 'waku/router/server';
 import { getPost } from '../../lib/posts';
 
-export default async function PostPage({ slug }: PageProps<'/posts/[slug]'>) {
+export default async function PostPage({
+  params: { slug },
+}: PageProps<'/posts/[slug]'>) {
   const post = await getPost(slug);
 
   if (!post) {
