@@ -61,7 +61,7 @@ configValidationMode: warn
 
 provider:
   name: aws
-  runtime: nodejs22.x
+  runtime: nodejs24.x
   architecture: arm64
   deploymentMethod: direct
   region: us-east-1
@@ -237,7 +237,7 @@ export class WakuStack extends cdk.Stack {
       }),
       handler: 'serve-aws-lambda.handler',
       architecture: lambda.Architecture.ARM_64,
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
     });
 
     const httpApi = new HttpApi(this, 'waku-http-api', {
