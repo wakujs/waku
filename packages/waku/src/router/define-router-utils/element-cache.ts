@@ -10,8 +10,14 @@ const bytesToBase64 = (bytes: Uint8Array) => {
   return btoa(binary);
 };
 
-const base64ToBytes = (base64: string) =>
-  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+const base64ToBytes = (base64: string) => {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+};
 
 type CacheId = string;
 

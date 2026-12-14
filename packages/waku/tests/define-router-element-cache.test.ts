@@ -32,6 +32,16 @@ describe('element cache', () => {
     expect(await cache.get('slot/x')).toBe('hello');
   });
 
+  it('restores UTF-8 bytes from a preloaded element', async () => {
+    const cache = createElementCache();
+    const value = '日本語🌏';
+    cache.preload(
+      'slot/x',
+      Buffer.from(JSON.stringify(value)).toString('base64'),
+    );
+    expect(await cache.get('slot/x')).toBe(value);
+  });
+
   it('set serializes and get returns the same value', async () => {
     const cache = createElementCache();
     await cache.set('slot/x', () => 'world');
