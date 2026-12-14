@@ -3310,7 +3310,7 @@ describe('createPages pages and layouts', () => {
       }) as ReactElement<object>;
       return element.props;
     };
-    expect(getPageProps('/dynamic', undefined)).toHaveProperty('query', '');
+    expect(getPageProps('/dynamic', '')).toHaveProperty('query', '');
     expect(getPageProps('/dynamic', 'a=1')).toHaveProperty('query', 'a=1');
     expect(getPageProps('/static', undefined)).not.toHaveProperty('query');
     expect(getPageProps('/static', 'a=1')).not.toHaveProperty('query');
