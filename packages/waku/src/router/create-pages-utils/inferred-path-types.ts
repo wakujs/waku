@@ -1,6 +1,5 @@
 import type { SearchCodecsConfig } from '../base-types.js';
 import type { PathWithoutSlug } from '../create-pages.js';
-import type { RouteProps } from '../isomorphic-utils/route-path.js';
 import type { SearchCodec } from '../isomorphic-utils/search-codec.js';
 import type { Join, Prettify, ReplaceAll, Split } from './util-types.js';
 
@@ -357,7 +356,8 @@ export type PropsForPages<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,
 > = Prettify<
-  Omit<RouteProps<PathProp<NormalizePath<Path>>>, 'hash' | 'query'> & {
+  {
+    path: PathProp<NormalizePath<Path>>;
     query?: string;
     params: RouteParams<Path, ExactPath>;
   } & SearchProps<Path>

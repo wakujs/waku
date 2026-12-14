@@ -3313,6 +3313,7 @@ describe('createPages pages and layouts', () => {
     expect(getPageProps('/dynamic', undefined)).toHaveProperty('query', '');
     expect(getPageProps('/dynamic', 'a=1')).toHaveProperty('query', 'a=1');
     expect(getPageProps('/static', undefined)).not.toHaveProperty('query');
+    expect(getPageProps('/static', 'a=1')).not.toHaveProperty('query');
   });
 
   it('registers layouts at one path in two groups', async () => {
