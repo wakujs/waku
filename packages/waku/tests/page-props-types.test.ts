@@ -15,11 +15,15 @@ import type {
 describe('PageProps route constraint', () => {
   it('accepts any string before codegen and types its props', () => {
     type Props = PageProps<'/made/up/[foo]'>;
-    expectType<TypeEqual<Props['foo'], string>>(true);
+    expectType<TypeEqual<Props['params'], { foo: string }>>(true);
     expectType<TypeEqual<Props['path'], `/made/up/${string}`>>(true);
     expectType<TypeEqual<Props['query'], string>>(true);
-    const props: Props = { path: '/made/up/x', query: '', foo: 'x' };
-    expect(props.foo).toBe('x');
+    const props: Props = {
+      path: '/made/up/x',
+      query: '',
+      params: { foo: 'x' },
+    };
+    expect(props.params.foo).toBe('x');
   });
 });
 
@@ -55,15 +59,16 @@ describe('PageExactPath', () => {
     PageExactPath<Config, Path>
   >;
   it('drops params from a page that is or may be exact', () => {
-    type HasSlug<Path extends string> = 'slug' extends keyof Props<Path>
-      ? true
-      : false;
+    type HasSlug<Path extends string> =
+      'slug' extends keyof Props<Path>['params'] ? true : false;
     expectType<TypeEqual<HasSlug<'/exact/[slug]'>, false>>(true);
     expectType<TypeEqual<HasSlug<'/maybe/[slug]'>, false>>(true);
     expectType<TypeEqual<HasSlug<'/exact/[slug]' | '/blog/[slug]'>, false>>(
       true,
     );
-    expectType<TypeEqual<Props<'/blog/[slug]'>['slug'], string>>(true);
+    expectType<TypeEqual<Props<'/blog/[slug]'>['params']['slug'], string>>(
+      true,
+    );
   });
   it('keeps exactPath from a getConfig without as const', () => {
     type GetConfig = () => { render: string; exactPath: boolean };

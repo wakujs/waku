@@ -221,7 +221,7 @@ export const getConfig = async () => {
 
 ### Pages
 
-Pages render a single route, segment route, or catch-all route based on the file system path (conventions below). All page components automatically receive two props related to the rendered route: `path` (string) and `query` (string).
+Pages render a single route, segment route, or catch-all route based on the file system path (conventions below). All page components automatically receive three props related to the rendered route: `path` (string), `query` (string) and `params` (an object of the route's params, empty for a single route).
 
 #### Single routes
 
@@ -261,7 +261,7 @@ export const getConfig = async () => {
 
 Segment routes (e.g., `[slug].tsx` or `[slug]/index.tsx`) are marked with brackets.
 
-The rendered React component automatically receives a prop named by the segment (e.g., `slug`) with the value of the rendered segment (e.g., `'introducing-waku'`).
+The rendered React component receives the segment values in its `params` prop, keyed by segment name (e.g., `params.slug` is `'introducing-waku'`).
 
 If statically prerendering a segment route at build time, a `staticPaths` array must also be provided.
 
@@ -271,7 +271,7 @@ import type { PageProps } from 'waku/router';
 
 // Create blog article pages
 export default async function BlogArticlePage({
-  slug,
+  params: { slug },
 }: PageProps<'/blog/[slug]'>) {
   const data = await getData(slug);
 
@@ -296,7 +296,7 @@ import type { PageProps } from 'waku/router';
 
 // Create product category pages
 export default async function ProductCategoryPage({
-  category,
+  params: { category },
 }: PageProps<'/shop/[category]'>) {
   const data = await getData(category);
 
@@ -322,7 +322,7 @@ import type { PageProps } from 'waku/router';
 
 // Create blog article pages
 export default async function BlogArticlePage({
-  slug,
+  params: { slug },
 }: PageProps<'/blog/[slug]'>) {
   const data = await getData(slug);
 
@@ -357,8 +357,7 @@ import type { PageProps } from 'waku/router';
 
 // Create product category pages
 export default async function ProductDetailPage({
-  category,
-  product,
+  params: { category, product },
 }: PageProps<'/shop/[category]/[product]'>) {
   return <>{/* ...*/}</>;
 }
@@ -378,8 +377,7 @@ import type { PageProps } from 'waku/router';
 
 // Create product detail pages
 export default async function ProductDetailPage({
-  category,
-  product,
+  params: { category, product },
 }: PageProps<'/shop/[category]/[product]'>) {
   return <>{/* ...*/}</>;
 }
@@ -399,7 +397,7 @@ export const getConfig = async () => {
 
 Catch-all or "wildcard" segment routes (e.g., `/app/[...catchAll]`) are marked with an ellipsis before the name and have indefinite segments.
 
-Wildcard routes receive a prop with segment values as an ordered array. For example, the `/app/profile/settings` route would receive a `catchAll` prop with the value `['profile', 'settings']`. These values can then be used to determine what to render in the component.
+Wildcard routes receive the segment values as an ordered array. For example, the `/app/profile/settings` route would receive `params.catchAll` with the value `['profile', 'settings']`. These values can then be used to determine what to render in the component.
 
 ```tsx
 // ./src/pages/app/[...catchAll].tsx
@@ -407,7 +405,7 @@ import type { PageProps } from 'waku/router';
 
 // Create dashboard page
 export default async function DashboardPage({
-  catchAll,
+  params: { catchAll },
 }: PageProps<'/app/[...catchAll]'>) {
   return <>{/* ...*/}</>;
 }
@@ -543,14 +541,14 @@ pages/
 
 ### Router paths type safety
 
-Import `PageProps` from `waku/router` for type-safe access to route parameters (as shown in the examples above). The type provides `path`, `query`, and all segment parameters:
+Import `PageProps` from `waku/router` for type-safe access to route parameters (as shown in the examples above). The type provides `path`, `query`, and the segment parameters in `params`:
 
 ```ts
 PageProps<'/blog/[slug]'>;
-// => { path: string; slug: string; query: string }
+// => { path: string; query: string; params: { slug: string } }
 
 PageProps<'/shop/[category]/[product]'>;
-// => { path: string; category: string; product: string; query: string }
+// => { path: string; query: string; params: { category: string; product: string } }
 ```
 
 ### Layouts
@@ -1088,7 +1086,7 @@ import { MDX } from '../../components/mdx';
 import { getArticle, getStaticPaths } from '../../lib/blog';
 
 export default async function BlogArticlePage({
-  slug,
+  params: { slug },
 }: PageProps<'/blog/[slug]'>) {
   const article = await getArticle(slug);
 

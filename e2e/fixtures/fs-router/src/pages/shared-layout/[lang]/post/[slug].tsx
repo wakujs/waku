@@ -1,8 +1,7 @@
 import type { PageProps } from 'waku/router';
 
 const Page = ({
-  lang,
-  slug,
+  params: { lang, slug },
 }: PageProps<'/shared-layout/[lang]/post/[slug]'>) => (
   <h2>
     {lang} / {slug}

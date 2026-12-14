@@ -73,7 +73,7 @@ import type { PageProps } from 'waku/router';
 import { getPost } from '../../lib/posts';
 
 export default async function BlogPostPage({
-  slug,
+  params: { slug },
 }: PageProps<'/blog/[slug]'>) {
   const post = await getPost(slug);
 
