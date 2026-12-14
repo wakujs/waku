@@ -3304,31 +3304,45 @@ describe('createPages pages and layouts', () => {
   });
 
   it('passes an empty query to a dynamic page without one, and none to a static page', async () => {
+    const getEtag = vi.fn(async () => undefined);
     createPages(async ({ createPage }) => [
       createPage({
         render: 'dynamic',
         path: '/dynamic',
         component: () => null,
+        unstable_getEtag: getEtag,
       }),
       createPage({ render: 'static', path: '/static', component: () => null }),
     ]);
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs());
-    const getPageProps = (path: string, query: string | undefined) => {
+    const getPage = (path: string) => {
       const config = configs.find(
         (c) => c.type === 'route' && `page:${path}` in c.elements,
       );
       assert(config?.type === 'route');
-      const element = config.elements[`page:${path}`]?.renderer({
-        routePath: path,
-        query,
-      }) as ReactElement<object>;
-      return element.props;
+      const page = config.elements[`page:${path}`];
+      assert(page);
+      return page;
     };
+    const getPageProps = (path: string, query: string | undefined) =>
+      (
+        getPage(path).renderer({
+          routePath: path,
+          query,
+        }) as ReactElement<object>
+      ).props;
     expect(getPageProps('/dynamic', '')).toHaveProperty('query', '');
     expect(getPageProps('/dynamic', 'a=1')).toHaveProperty('query', 'a=1');
     expect(getPageProps('/static', undefined)).not.toHaveProperty('query');
     expect(getPageProps('/static', 'a=1')).not.toHaveProperty('query');
+    await getPage('/dynamic').getEtagFromOptions?.({
+      routePath: '/dynamic',
+      query: '',
+    });
+    expect(getEtag).toHaveBeenCalledWith(
+      expect.objectContaining({ query: '' }),
+    );
   });
 
   it('registers layouts at one path in two groups', async () => {
