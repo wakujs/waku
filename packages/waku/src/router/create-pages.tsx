@@ -402,13 +402,6 @@ export type CreateApi = <Path extends string>(
       },
 ) => void;
 
-type SliceParams<ID extends string> =
-  GetSlugs<`/${ID}`> extends never[]
-    ? {}
-    : GetSlugs<`/${ID}`> extends string[]
-      ? { [K in GetSlugs<`/${ID}`>[number]]: string }
-      : {};
-
 export type CreateSlice = <
   ID extends string,
   StaticPaths extends StaticSlugRoutePaths<`/${ID}`>,
@@ -419,7 +412,7 @@ export type CreateSlice = <
         id: ID;
         component: FunctionComponent<{
           children: ReactNode;
-          params: SliceParams<ID>;
+          params: RouteParams<`/${ID}`>;
         }>;
         unstable_sourceFile?: string | undefined;
       }
@@ -437,7 +430,7 @@ export type CreateSlice = <
         id: PathWithStaticSlugs<`/${ID}`> extends never ? never : ID;
         component: FunctionComponent<{
           children: ReactNode;
-          params: SliceParams<ID>;
+          params: RouteParams<`/${ID}`>;
         }>;
         staticPaths: StaticPaths;
         unstable_sourceFile?: string | undefined;
@@ -450,7 +443,7 @@ export type CreateSlice = <
      * Per-render element tag (etag) for a `dynamic` slice, computed from its
      * `params`. Ignored for `static` slices.
      */
-    unstable_getEtag?: GetEtag<{ params: SliceParams<ID> }>;
+    unstable_getEtag?: GetEtag<{ params: RouteParams<`/${ID}`> }>;
   },
 ) => void;
 

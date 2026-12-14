@@ -430,6 +430,19 @@ describe('type tests', () => {
       // good
       createSlice({ render: 'static', component: () => null, id: 'slice001' });
     });
+    it('params from the id', () => {
+      const createSlice: CreateSlice = vi.fn();
+      createSlice({
+        render: 'dynamic',
+        id: 'items/[category]/[...rest]',
+        component: ({ params }) => {
+          expectType<
+            TypeEqual<typeof params, { category: string; rest: string[] }>
+          >(true);
+          return params.rest.join('/');
+        },
+      });
+    });
   });
 
   describe('createApi', () => {
