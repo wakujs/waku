@@ -5,6 +5,8 @@ import type { PageProps } from '../src/router/base-types.js';
 import type {
   GetConfigResponse,
   PageExactPath,
+  PageRender,
+  PathsForPages,
   PropsForPages,
 } from '../src/router/create-pages-utils/inferred-path-types.js';
 
@@ -17,12 +19,13 @@ describe('PageProps route constraint', () => {
     type Props = PageProps<'/made/up/[foo]'>;
     expectType<TypeEqual<Props['params'], { foo: string }>>(true);
     expectType<TypeEqual<Props['path'], `/made/up/${string}`>>(true);
-    expectType<TypeEqual<Props['query'], string>>(true);
+    expectType<TypeEqual<Props['query'], string | undefined>>(true);
     const props: Props = {
       path: '/made/up/x',
       query: '',
       params: { foo: 'x' },
     };
+    expectType<Props>({ path: '/made/up/x', params: { foo: 'x' } });
     expect(props.params.foo).toBe('x');
   });
 });
@@ -92,5 +95,37 @@ describe('PageExactPath', () => {
   });
   it('treats a path with no page as not exact', () => {
     expectType<TypeEqual<PageExactPath<{ pages: never }, '/a'>, false>>(true);
+  });
+});
+
+describe('PageRender', () => {
+  type Config = {
+    pages:
+      | { path: '/static'; render: 'static' }
+      | { path: '/dynamic'; render: 'dynamic' };
+  };
+  type Props<Path extends string> = PropsForPages<
+    Path,
+    PageExactPath<Config, Path>,
+    PageRender<Config, Path>
+  >;
+  it('types query by the render mode of the page', () => {
+    expectType<TypeEqual<Props<'/dynamic'>['query'], string>>(true);
+    expectType<'query' extends keyof Props<'/static'> ? false : true>(true);
+    expectType<
+      TypeEqual<Props<'/static' | '/dynamic'>['query'], string | undefined>
+    >(true);
+  });
+  it('treats a getConfig without as const as either render mode', () => {
+    type GetConfig = () => { render: string };
+    type Page = { path: '/blog/[slug]' } & GetConfigResponse<GetConfig>;
+    type WidenedConfig = { pages: Page };
+    expectType<
+      TypeEqual<PageRender<WidenedConfig, '/blog/[slug]'>, 'static' | 'dynamic'>
+    >(true);
+    expectType<TypeEqual<PathsForPages<Page>, `/blog/${string}`>>(true);
+  });
+  it('has no render mode for a path with no page', () => {
+    expectType<TypeEqual<PageRender<{ pages: never }, '/a'>, undefined>>(true);
   });
 });

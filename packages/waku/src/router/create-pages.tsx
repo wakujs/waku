@@ -269,22 +269,22 @@ export type CreatePage = <
     | {
         render: Extract<Render, 'static'>;
         path: PathWithoutSlug<Path>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       }
     | ({
         render: Extract<Render, 'static'>;
         path: PathWithStaticSlugs<Path>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       } & (ExactPath extends true ? {} : { staticPaths: StaticPaths }))
     | {
         render: Extract<Render, 'dynamic'>;
         path: PathWithoutSlug<Path>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       }
     | {
         render: Extract<Render, 'dynamic'>;
         path: PathWithWildcard<Path, SlugKey, WildSlugKey>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       }
     | {
         component: null; // For build-time pruning
@@ -311,7 +311,7 @@ export type CreatePage = <
      * Per-render element tag (etag) for a `dynamic` page, computed from the
      * page's props without `children`. Ignored for `static` pages.
      */
-    unstable_getEtag?: GetEtag<PropsForPages<Path, ExactPath>>;
+    unstable_getEtag?: GetEtag<PropsForPages<Path, ExactPath, Render>>;
     /**
      * Bring-your-own search-params codec for this route. The server parses the
      * `query` with it (rejecting a malformed query as 400 and injecting a typed
@@ -1139,7 +1139,7 @@ export function createPages<
           (options) =>
             ({
               params: getParams(options.routePath) ?? {},
-              ...(options.query ? { query: options.query } : {}),
+              ...(isStatic ? {} : { query: options.query ?? '' }),
               ...(searchCodec
                 ? {
                     search: parseSearchOrThrow(

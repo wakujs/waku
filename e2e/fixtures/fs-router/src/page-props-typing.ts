@@ -11,6 +11,8 @@ export function assertPagePropsTyping(
   nestedSegmentProps: PageProps<'/page-with-segment/article/[slug]'>,
   catchAllProps: PageProps<'/subroute/[...catchAll]'>,
   exactProps: PageProps<'/exact/[slug]'>,
+  staticSlugProps: PageProps<'/static-nested/[name]'>,
+  noConfigProps: PageProps<'/css-split'>,
 ) {
   // @ts-expect-error an exact path has no params
   void exactProps.params.slug;
@@ -19,6 +21,12 @@ export function assertPagePropsTyping(
   void nestedSegmentProps.params.slug;
   const segments: string[] = catchAllProps.params.catchAll;
   void segments;
+  const query: string = dynamicProps.query;
+  void query;
+  // @ts-expect-error a static page has no query
+  void staticSlugProps.query;
+  // @ts-expect-error a page without getConfig is static
+  void noConfigProps.query;
 }
 
 // @ts-expect-error an unknown route literal is not a known page path
