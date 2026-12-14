@@ -352,15 +352,21 @@ type PathProp<Path extends string> = Path extends unknown
     : string
   : never;
 
+// The render mode is unknown to `PageProps`, so `query` is optional there.
 export type PropsForPages<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,
+  Render extends 'static' | 'dynamic' | undefined = undefined,
 > = Prettify<
   {
     path: PathProp<NormalizePath<Path>>;
-    query?: string;
     params: RouteParams<Path, ExactPath>;
-  } & SearchProps<Path>
+  } & (Render extends 'dynamic'
+    ? { query: string }
+    : Render extends 'static'
+      ? {}
+      : { query?: string }) &
+    SearchProps<Path>
 >;
 
 type GetResponseType<Response extends { render: string }> =

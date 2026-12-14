@@ -310,6 +310,21 @@ describe('type tests', () => {
         component: ({ params: { slug } }) => slug,
       });
     });
+    it('query props', () => {
+      const createPage: CreatePage = vi.fn();
+      createPage({
+        render: 'dynamic',
+        path: '/search',
+        component: ({ query }) => query.trim(),
+        unstable_getEtag: async ({ query }) => query.trim(),
+      });
+      createPage({
+        render: 'static',
+        path: '/about',
+        // @ts-expect-error: a static page gets no query
+        component: ({ query }) => query,
+      });
+    });
   });
   describe('createLayout', () => {
     it('static', () => {
