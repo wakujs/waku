@@ -20,6 +20,8 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
 });
 ```
 
+A custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Middleware](/guides/middleware).
+
 The AWS Lambda adapter adds a generated handler module during `waku build`:
 
 - generated file: `dist/serve-aws-lambda.js`
@@ -54,11 +56,12 @@ Create a `serverless.yml` with this content and change `service:` to your projec
 ```yml
 service: waku-aws-lambda
 frameworkVersion: '3'
-configValidationMode: error
+# Serverless v3 validates runtimes only up to nodejs20.x, which AWS has deprecated.
+configValidationMode: warn
 
 provider:
   name: aws
-  runtime: nodejs20.x
+  runtime: nodejs24.x
   architecture: arm64
   deploymentMethod: direct
   region: us-east-1
@@ -93,7 +96,7 @@ This configuration will include all files from the `./private` directory in the 
 ### Deploy
 
 ```sh
-pnpx serverless deploy
+pnpx serverless@3 deploy
 ```
 
 Output:
@@ -206,7 +209,6 @@ import * as cdk from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { HttpApi } from 'aws-cdk-lib/aws-apigatewayv2';
-import { spawnSync } from 'node:child_process';
 import { existsSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -216,13 +218,11 @@ export class WakuStack extends cdk.Stack {
 
     const fn = new lambda.Function(this, 'waku-lambda', {
       code: lambda.Code.fromAsset('dist', {
+        assetHashType: cdk.AssetHashType.OUTPUT,
         bundling: {
           image: cdk.DockerImage.fromRegistry('local'),
           local: {
             tryBundle(outputDir) {
-              spawnSync('pnpm', ['exec', 'waku', 'build'], {
-                stdio: 'inherit',
-              });
               cpSync('dist', outputDir, { recursive: true, dereference: true });
               if (existsSync('private')) {
                 cpSync('private', join(outputDir, 'private'), {
@@ -237,7 +237,7 @@ export class WakuStack extends cdk.Stack {
       }),
       handler: 'serve-aws-lambda.handler',
       architecture: lambda.Architecture.ARM_64,
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
     });
 
     const httpApi = new HttpApi(this, 'waku-http-api', {
@@ -259,21 +259,22 @@ export class WakuStack extends cdk.Stack {
 
 This configuration will include all files from the `./private` directory in the final deployment.
 
-Deploy to AWS:
+Deploy to AWS. The bundling step only copies `dist` and `private`, so build before every deploy:
 
 ```sh
+pnpm exec waku build
 pnpm cdk deploy WakuStack
 ```
 
 For more configuration options and how to use a custom domain, visit the AWS CDK [documentation](https://docs.aws.amazon.com/cdk/v2/guide/home.html).
 
-## sst.dev V3
+## SST
 
 This example uses Lambda response streaming, so set `streaming: true` in the adapter options.
 
 ### Setup
 
-1. Run `pnpm sst@latest init`
+1. Run `pnpx sst@latest init`
 
 ### Configuration
 
@@ -317,7 +318,10 @@ export default $config({
 
 ### Deploy
 
+SST deploys `dist` as built, so build before every deploy:
+
 ```sh
+pnpm exec waku build
 pnpx sst deploy
 ```
 

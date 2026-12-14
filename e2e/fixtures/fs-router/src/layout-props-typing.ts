@@ -16,16 +16,16 @@ export function assertLayoutPropsTyping(
   void layoutOnlyProps.children;
   void dynamicProps.children;
   // a dynamic layout path derives its own param via RouteParams
-  const id: string = dynamicProps.id;
+  const id: string = dynamicProps.params.id;
   void id;
   // @ts-expect-error a child page param ([sub]) does not leak into the layout
-  void dynamicProps.sub;
-  const sharedLang: string | undefined = sharedProps.lang;
+  void dynamicProps.params.sub;
+  const sharedLang: string | undefined = sharedProps.params.lang;
   void sharedLang;
   // @ts-expect-error a static layout shared by dynamic pages lacks its param
-  const sharedLangString: string = sharedProps.lang;
+  const sharedLangString: string = sharedProps.params.lang;
   void sharedLangString;
-  const staticPathsLang: string = staticPathsProps.lang;
+  const staticPathsLang: string = staticPathsProps.params.lang;
   void staticPathsLang;
 }
 

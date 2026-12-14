@@ -1,7 +1,7 @@
 import type { LayoutProps } from 'waku/router';
 
 const SharedLayout = ({
-  lang,
+  params: { lang },
   children,
 }: LayoutProps<'/shared-layout/[lang]'>) => {
   // eslint-disable-next-line react-hooks/purity
