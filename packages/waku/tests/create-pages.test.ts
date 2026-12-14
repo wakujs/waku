@@ -1,4 +1,4 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren, ReactElement, ReactNode } from 'react';
 import { expectType } from 'ts-expect';
 import type { TypeEqual } from 'ts-expect';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -3260,6 +3260,30 @@ describe('createPages pages and layouts', () => {
     expect(page.props).toEqual({
       params: { id: 'v[...rest]' },
       path: '/v[...rest]',
+      children: expect.anything(),
+    });
+  });
+
+  it('passes a static param named path in params, next to the path prop', async () => {
+    createPages(async ({ createPage }) => [
+      createPage({
+        render: 'static',
+        path: '/docs/[...path]',
+        staticPaths: [['guides', 'install']],
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    const [config] = Array.from(await getConfigs());
+    assert(config?.type === 'route');
+    const element = config.elements['page:/docs/guides/install']?.renderer({
+      routePath: '/docs/guides/install',
+      query: undefined,
+    }) as ReactElement<object, (props: object) => ReactElement>;
+    const page = element.type(element.props);
+    expect(page.props).toEqual({
+      params: { path: ['guides', 'install'] },
+      path: '/docs/guides/install',
       children: expect.anything(),
     });
   });
