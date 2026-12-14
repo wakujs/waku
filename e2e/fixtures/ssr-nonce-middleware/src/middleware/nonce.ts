@@ -8,7 +8,7 @@ const nonceMiddleware = (): MiddlewareHandler =>
     contextStorage(),
     secureHeaders({
       contentSecurityPolicy: {
-        scriptSrc: ["'self'", NONCE],
+        scriptSrc: [NONCE],
       },
     }),
   );
