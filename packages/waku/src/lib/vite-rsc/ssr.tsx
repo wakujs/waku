@@ -73,10 +73,14 @@ export const renderHtmlStream: RenderHtmlStream = async (
     // RSC stream needs to be deserialized inside SSR component.
     // This is for ReactDomServer preinit/preload (e.g. client reference modulepreload, css)
     // https://github.com/facebook/react/pull/31799#discussion_r1886166075
-    // Promise.resolve: the Flight thenable's then() returns nothing.
-    elementsPromise ??= Promise.resolve(
-      createFromReadableStream<RscElementsPayload>(stream1),
-    ).then(INTERNAL_adoptElements);
+    if (!elementsPromise) {
+      // Promise.resolve: the Flight thenable's then() returns nothing.
+      elementsPromise = Promise.resolve(
+        createFromReadableStream<RscElementsPayload>(stream1),
+      ).then(INTERNAL_adoptElements);
+      // Slots still get the error from use(), but none may read the payload.
+      elementsPromise.catch(() => {});
+    }
     htmlPromise ??= createFromReadableStream<RscHtmlPayload>(rscHtmlStream);
     return (
       <INTERNAL_ServerRoot elementsPromise={elementsPromise}>
