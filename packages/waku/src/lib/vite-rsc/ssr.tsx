@@ -73,7 +73,6 @@ export const renderHtmlStream: RenderHtmlStream = async (
     // RSC stream needs to be deserialized inside SSR component.
     // This is for ReactDomServer preinit/preload (e.g. client reference modulepreload, css)
     // https://github.com/facebook/react/pull/31799#discussion_r1886166075
-    // Adopt the payload like the client does, so slots see the same elements.
     // Promise.resolve: the Flight thenable's then() returns nothing.
     elementsPromise ??= Promise.resolve(
       createFromReadableStream<RscElementsPayload>(stream1),
