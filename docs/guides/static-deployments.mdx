@@ -49,7 +49,11 @@ Dynamic segments need `staticPaths` so Waku knows which concrete URLs to emit:
 
 ```tsx
 // src/pages/blog/[slug].tsx
-export default async function BlogPost({ slug }: { slug: string }) {
+export default async function BlogPost({
+  params: { slug },
+}: {
+  params: { slug: string };
+}) {
   return <article>...</article>;
 }
 

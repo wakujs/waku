@@ -13,11 +13,11 @@ export function assertPagePropsTyping(
   exactProps: PageProps<'/exact/[slug]'>,
 ) {
   // @ts-expect-error an exact path has no params
-  void exactProps.slug;
+  void exactProps.params.slug;
   void staticProps.path;
-  void dynamicProps.name;
-  void nestedSegmentProps.slug;
-  const segments: string[] = catchAllProps.catchAll;
+  void dynamicProps.params.name;
+  void nestedSegmentProps.params.slug;
+  const segments: string[] = catchAllProps.params.catchAll;
   void segments;
 }
 
