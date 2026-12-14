@@ -545,11 +545,13 @@ Import `PageProps` from `waku/router` for type-safe access to route parameters (
 
 ```ts
 PageProps<'/blog/[slug]'>;
-// => { path: string; query?: string; params: { slug: string } }
+// static => { path: string; params: { slug: string } }
 
 PageProps<'/shop/[category]/[product]'>;
-// => { path: string; query?: string; params: { category: string; product: string } }
+// dynamic => { path: string; params: { category: string; product: string }; query: string }
 ```
+
+`query` follows the render mode in the page's `getConfig`: a `string` on a dynamic page, absent on a static page, and optional when the mode is unknown, such as when `getConfig` doesn't return its config `as const`.
 
 ### Layouts
 

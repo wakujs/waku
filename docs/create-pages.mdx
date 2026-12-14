@@ -421,7 +421,7 @@ export const AboutPage = ({ params: { foo } }: PageProps<'/about/[foo]'>) => {
 
 The `path` prop is the URL pathname, so a page at `/café` receives `/caf%C3%A9`, and `PageProps` types such a path as `string`.
 
-A dynamic page receives `query` without the leading `?`, as an empty string when there is none; a static page receives no `query`. `PageProps` doesn't know the render mode, so it types `query` as optional; a component passed to `createPage` gets `query` typed by its `render`.
+A dynamic page receives `query` without the leading `?`, as an empty string when there is none; a static page receives no `query`. `PageProps` types `query` by the render mode in the registered route types, which fs-router generates from `getConfig`, and as optional when the mode is unknown; a component passed to `createPage` gets `query` typed by its `render`.
 
 The route patterns passed to `PageProps`, `useParams_UNSTABLE`, and href factories are not checked against this manual route table. Do not add the following augmentation:
 

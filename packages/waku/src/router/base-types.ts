@@ -4,6 +4,7 @@ import type {
   LayoutPath,
   PageExactPath,
   PagePath,
+  PageRender,
   PropsForPages,
 } from './create-pages-utils/inferred-path-types.js';
 
@@ -39,13 +40,18 @@ export interface SearchCodecsConfig {
  * Props for pages when using `createPages`. Route params arrive in `params`,
  * which is empty for a path without params and for an exact path. A dynamic
  * page gets `query` without the leading `?`, empty when the URL has none; a
- * static page gets no `query`.
+ * static page gets no `query`. The type follows the page's registered render
+ * mode, and `query` is optional when that mode is unknown.
  */
 export type PageProps<
   Path extends ([PagePath<CreatePagesConfig>] extends [never]
     ? string
     : PagePath<CreatePagesConfig>),
-> = PropsForPages<Path, PageExactPath<CreatePagesConfig, Path>>;
+> = PropsForPages<
+  Path,
+  PageExactPath<CreatePagesConfig, Path>,
+  PageRender<CreatePagesConfig, Path>
+>;
 
 /**
  * Props for layouts when using `createPages`: `children` and the layout's own

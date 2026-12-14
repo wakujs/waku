@@ -11,11 +11,6 @@ type StaticSlugPage = {
   staticPaths: readonly string[] | ReadOnlyStringTupleList;
 };
 
-type DynamicPage = {
-  path: string;
-  render: 'dynamic';
-};
-
 type ExactPathValue<Page> = Page[Extract<keyof Page, 'exactPath'>];
 
 type IsExactPathPage<Page> =
@@ -131,7 +126,7 @@ type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {
   : never;
 
 /** Simply replace all slugs with any string for dynamic pages.*/
-type CollectPathsForDynamicSlugPage<Page extends DynamicPage> = Page extends {
+type CollectPathsForDynamicSlugPage<Page extends AnyPage> = Page extends {
   path: infer Path extends string;
 }
   ? ReplaceAll<NormalizePath<Path>, `[${string}]`, string>
@@ -143,7 +138,7 @@ type CollectPaths<EachPage extends AnyPage> = EachPage extends unknown
     : IsPageWithSlug<EachPage> extends true
       ? EachPage extends StaticSlugPage
         ? CollectPathsForStaticSlugPage<EachPage>
-        : EachPage extends DynamicPage
+        : 'dynamic' extends EachPage['render']
           ? CollectPathsForDynamicSlugPage<EachPage>
           : never
       : NormalizePath<EachPage['path']>
@@ -225,6 +220,19 @@ export type PageExactPath<Config, Path extends string> = Config extends {
 }
   ? ExactPathMode<Extract<Page, { path: Path }>>
   : false;
+
+type RenderMode<Page> = [Page] extends [never]
+  ? undefined
+  : Page extends { render: infer Render }
+    ? Render
+    : undefined;
+
+/** The render mode of the page at a path, `undefined` when there is no page */
+export type PageRender<Config, Path extends string> = Config extends {
+  pages: infer Page;
+}
+  ? RenderMode<Extract<Page, { path: Path }>>
+  : undefined;
 
 /** Layout paths with slugs as string literals */
 export type LayoutPath<Config> = Config extends {
@@ -352,18 +360,18 @@ type PathProp<Path extends string> = Path extends unknown
     : string
   : never;
 
-// The render mode is unknown to `PageProps`, so `query` is optional there.
+// `query` is optional when the render mode is unknown or may be either.
 export type PropsForPages<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,
-  Render extends 'static' | 'dynamic' | undefined = undefined,
+  Render extends string | undefined = undefined,
 > = Prettify<
   {
     path: PathProp<NormalizePath<Path>>;
     params: RouteParams<Path, ExactPath>;
-  } & (Render extends 'dynamic'
+  } & ([Render] extends ['dynamic']
     ? { query: string }
-    : Render extends 'static'
+    : [Render] extends ['static']
       ? {}
       : { query?: string }) &
     SearchProps<Path>
@@ -372,7 +380,7 @@ export type PropsForPages<
 type GetResponseType<Response extends { render: string }> =
   Response extends unknown
     ? string extends Response['render']
-      ? { render: 'dynamic' } & Pick<
+      ? { render: 'static' | 'dynamic' } & Pick<
           Response,
           Extract<keyof Response, 'exactPath'>
         >
@@ -382,7 +390,7 @@ type GetResponseType<Response extends { render: string }> =
 /**
  * Helper used for generation of types with fs-router for
  * collecting the type of the getConfig function response and
- * falling back to {render: 'dynamic'} if inference fails.
+ * falling back to `{ render: 'static' | 'dynamic' }` if inference fails.
  */
 export type GetConfigResponse<
   Fn extends () => Promise<{ render: string }> | { render: string },
