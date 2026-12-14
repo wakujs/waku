@@ -125,4 +125,7 @@ describe('PageRender', () => {
     >(true);
     expectType<TypeEqual<PathsForPages<Page>, `/blog/${string}`>>(true);
   });
+  it('has no render mode for a path with no page', () => {
+    expectType<TypeEqual<PageRender<{ pages: never }, '/a'>, undefined>>(true);
+  });
 });

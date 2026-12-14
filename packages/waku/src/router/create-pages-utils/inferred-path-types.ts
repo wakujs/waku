@@ -223,11 +223,10 @@ export type PageExactPath<Config, Path extends string> = Config extends {
 
 type RenderMode<Page> = [Page] extends [never]
   ? undefined
-  : Page extends { render: infer Render }
+  : Page extends { render: infer Render extends string }
     ? Render
     : undefined;
 
-/** The render mode of the page at a path, `undefined` when there is no page */
 export type PageRender<Config, Path extends string> = Config extends {
   pages: infer Page;
 }
@@ -360,7 +359,6 @@ type PathProp<Path extends string> = Path extends unknown
     : string
   : never;
 
-// `query` is optional when the render mode is unknown or may be either.
 export type PropsForPages<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,

@@ -551,7 +551,7 @@ PageProps<'/shop/[category]/[product]'>;
 // dynamic => { path: string; params: { category: string; product: string }; query: string }
 ```
 
-`query` follows the render mode in the page's `getConfig`: a `string` on a dynamic page, absent on a static page, and optional when the mode is unknown, such as when `getConfig` doesn't return its config `as const`.
+`query` follows the page's render mode: a `string` on a dynamic page, absent on a static page (the default without `getConfig`), and optional when the mode is unknown, such as when `getConfig` doesn't return its config `as const`.
 
 ### Layouts
 
