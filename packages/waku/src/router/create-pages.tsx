@@ -731,7 +731,8 @@ export function createPages<
     } else if (
       page.render === 'static' &&
       numSlugs > 0 &&
-      'staticPaths' in page
+      'staticPaths' in page &&
+      page.staticPaths
     ) {
       forEachConcreteStaticPath(
         pathSpec,

@@ -1667,20 +1667,24 @@ describe('createPages pages and layouts', () => {
     expect(inner.props.params).toEqual({ id: 'foo' });
   });
 
-  it('static slug page fails when staticPaths is missing', async () => {
-    createPages(async ({ createPage }) => [
-      // @ts-expect-error: staticPaths is required for static slug pages
-      createPage({
-        render: 'static',
-        path: '/posts/[slug]',
-        component: () => null,
-      }),
-    ]);
-    const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      /Static page \/posts\/\[slug\] has params, so it needs staticPaths/,
-    );
-  });
+  it.each([{}, { staticPaths: undefined }])(
+    'static slug page fails without staticPaths: %o',
+    async (config) => {
+      createPages(async ({ createPage }) => [
+        // @ts-expect-error: staticPaths is required for static slug pages
+        createPage({
+          render: 'static',
+          path: '/posts/[slug]',
+          component: () => null,
+          ...config,
+        }),
+      ]);
+      const { getConfigs } = injectedFunctions();
+      await expect(getConfigs).rejects.toThrowError(
+        /Static page \/posts\/\[slug\] has params, so it needs staticPaths/,
+      );
+    },
+  );
 
   it('dynamic page fails with two catch-all segments', async () => {
     createPages(async ({ createPage }) => [

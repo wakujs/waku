@@ -685,7 +685,7 @@ Static APIs with dynamic segments can use `staticPaths`, similar to static pages
 ```tsx
 createApi({
   render: 'static',
-  path: '/feeds/[category]',
+  path: '/feeds/[category].txt',
   method: 'GET',
   staticPaths: ['news', 'docs'],
   handler: async (_req, { params }) => {
