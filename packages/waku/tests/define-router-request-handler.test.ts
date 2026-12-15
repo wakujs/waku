@@ -295,7 +295,7 @@ describe('request dispatch', () => {
       const utils = makeUtils();
       utils.renderHtml.mockImplementation(
         async (_stream, _html, options) =>
-          new Response('page', { status: options.status ?? 200 }),
+          new Response('page', { status: options?.status ?? 200 }),
       );
       const router = unstable_defineRouter({
         resolve: async (path) => ({
@@ -455,7 +455,7 @@ describe('request dispatch', () => {
       }));
       const utils = makeUtils();
       utils.renderHtml.mockImplementationOnce(
-        async (_stream, _html, { status }) =>
+        async (_stream, _html, { status } = {}) =>
           new Response('custom 404', { status: status ?? 200 }),
       );
       const router = unstable_defineRouter({
@@ -494,7 +494,6 @@ describe('request dispatch', () => {
       expect(tryAction).not.toHaveBeenCalled();
       expect(utils.renderHtml.mock.calls[0]![2]).toMatchObject({
         status: 404,
-        rscPath: encodeRoutePath('/404'),
         formState: undefined,
       });
       expect(utils.renderRsc.mock.calls[0]![0][ROUTE_ID]).toEqual([
@@ -625,7 +624,7 @@ describe('request dispatch', () => {
     async (has404) => {
       const utils = makeUtils();
       utils.renderHtml.mockImplementation(
-        async (_stream, _html, { status }) => {
+        async (_stream, _html, { status } = {}) => {
           const response = new Response('custom 404', {
             status: status ?? 200,
           });
@@ -671,7 +670,7 @@ describe('request dispatch', () => {
     });
     const utils = makeUtils();
     utils.renderHtml.mockImplementation(
-      async (_stream, _html, { status }) =>
+      async (_stream, _html, { status } = {}) =>
         new Response('page', { status: status ?? 200 }),
     );
     const seenStatuses: number[] = [];
@@ -706,7 +705,7 @@ describe('request dispatch', () => {
 
     expect(response.status).toBe(404);
     expect(seenStatuses).toEqual([404]);
-    expect(utils.renderHtml.mock.calls[0]![2].formState).toBe(formState);
+    expect(utils.renderHtml.mock.calls[0]![2]?.formState).toBe(formState);
     expect(tryAction).toHaveBeenCalledOnce();
     expect(utils.renderHtml).toHaveBeenCalledOnce();
   });
@@ -758,7 +757,7 @@ describe('request dispatch', () => {
     const api = vi.fn(async () => new Response('api body'));
     const utils = makeUtils();
     utils.renderHtml.mockImplementation(
-      async (_stream, _html, { status }) =>
+      async (_stream, _html, { status } = {}) =>
         new Response('custom 404', { status: status ?? 200 }),
     );
     const router = unstable_defineRouter({
@@ -835,7 +834,7 @@ describe('request dispatch', () => {
       });
       const utils = makeUtils();
       utils.renderHtml.mockImplementation(
-        async (_stream, _html, { status }) =>
+        async (_stream, _html, { status } = {}) =>
           new Response('custom 404', {
             status: status ?? 200,
             headers: {
@@ -885,7 +884,7 @@ describe('request dispatch', () => {
     });
     const utils = makeUtils();
     utils.renderHtml.mockImplementation(
-      async (_stream, _html, { status }) =>
+      async (_stream, _html, { status } = {}) =>
         new Response('custom 404', {
           status: status ?? 200,
           headers: { 'content-type': 'text/html' },

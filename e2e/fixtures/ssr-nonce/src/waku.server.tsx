@@ -15,7 +15,6 @@ export default adapter({
         await renderRsc({ App: <App /> }),
         <Slot id="App" />,
         {
-          rscPath: '',
           nonce: TEST_NONCE,
         },
       );

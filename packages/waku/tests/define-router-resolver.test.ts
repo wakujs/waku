@@ -1311,7 +1311,7 @@ describe('defineRouter route resolver', () => {
       unstable_registerPrunableFile: vi.fn(),
     });
     const script =
-      utils.renderHtml.mock.calls[0]![2].unstable_extraScriptContent!;
+      utils.renderHtml.mock.calls[0]![2]!.unstable_extraScriptContent!;
     const sandbox: {
       __WAKU_ROUTER_PREFETCH__?: (
         path: string,

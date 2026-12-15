@@ -55,6 +55,15 @@ test.describe('minimal examples coverage', () => {
     await expect(page.getByTestId('count')).toHaveText('Count: 1');
   });
 
+  test('hides reserved payload keys from elements during SSR', async ({
+    request,
+  }) => {
+    const html = await (
+      await request.get(`http://localhost:${port}/children`)
+    ).text();
+    expect(html).toContain('<p data-testid="element-ids">App</p>');
+  });
+
   test('passes client children through minimal Slot/Children', async ({
     page,
   }) => {

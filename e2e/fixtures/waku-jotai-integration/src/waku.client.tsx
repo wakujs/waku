@@ -14,7 +14,7 @@ const app = (
   </StrictMode>
 );
 
-if ((globalThis as Record<string, unknown>).__WAKU_HYDRATE__) {
+if (globalThis.__WAKU_HYDRATE__) {
   hydrateRoot(document, app, defaultRootOptions);
 } else {
   createRoot(document, defaultRootOptions).render(app);

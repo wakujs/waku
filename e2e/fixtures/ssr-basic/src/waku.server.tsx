@@ -33,25 +33,19 @@ export default adapter({
         return renderHtml(
           await renderRsc({ MixedForms: <MixedForms /> }),
           <Slot id="MixedForms" />,
-          { rscPath: 'mixed-forms', formState: formState as never },
+          { formState: formState as never },
         );
       }
       if (input.pathname === '/') {
         return renderHtml(
           await renderRsc({ App: <App name="Waku" /> }),
           <Slot id="App" />,
-          {
-            rscPath: '',
-          },
         );
       }
       if (input.pathname === '/test') {
         return renderHtml(
           await renderRsc({ TestApp: <TestApp /> }),
           <Slot id="TestApp" />,
-          {
-            rscPath: 'test',
-          },
         );
       }
     }

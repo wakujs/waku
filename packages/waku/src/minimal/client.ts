@@ -2,6 +2,11 @@
 
 export type { RscEnhancer as Unstable_RscEnhancer } from './client-utils/root-store.js';
 
+declare global {
+  /** Set when Waku's HTML has server-rendered content for `hydrateRoot`. */
+  var __WAKU_HYDRATE__: true | undefined;
+}
+
 export {
   Root as Root_UNSTABLE,
   Slot as Slot_UNSTABLE,

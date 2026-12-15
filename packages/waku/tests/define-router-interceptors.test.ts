@@ -62,7 +62,7 @@ const callHandleRequest = (
       renderHtml: vi
         .fn<RenderHtml>()
         .mockImplementation(
-          async (_stream, _html, { status }) =>
+          async (_stream, _html, { status } = {}) =>
             new Response('ok', { status: status ?? 200 }),
         ),
       renderHtmlFallback: vi.fn(),

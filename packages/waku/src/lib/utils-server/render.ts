@@ -96,15 +96,14 @@ export function createRenderUtils({
 
       const rscHtmlStream = renderToReadableStream(html, { onError });
       const htmlResult = await renderHtmlStream(elementsStream, rscHtmlStream, {
-        rscPath: options.rscPath,
-        formState: options.formState as never,
-        nonce: options.nonce,
-        extraScriptContent: options.unstable_extraScriptContent,
+        formState: options?.formState as never,
+        nonce: options?.nonce,
+        extraScriptContent: options?.unstable_extraScriptContent,
         debugId,
         onError,
       });
       return new Response(htmlResult.stream, {
-        status: htmlResult.status || options.status || 200,
+        status: htmlResult.status || options?.status || 200,
         headers: HTML_HEADERS,
       });
     },

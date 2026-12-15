@@ -116,10 +116,7 @@ export default adapter({
       const response = await renderHtml(
         await renderRsc({ App: <App /> }),
         <Slot id="App" />,
-        {
-          rscPath: '',
-          nonce,
-        },
+        { nonce },
       );
 
       response.headers.set(
