@@ -1,6 +1,5 @@
 import type { SearchCodecsConfig } from '../base-types.js';
 import type { PathWithoutSlug } from '../create-pages.js';
-import type { RouteProps } from '../isomorphic-utils/route-path.js';
 import type { SearchCodec } from '../isomorphic-utils/search-codec.js';
 import type { Join, Prettify, ReplaceAll, Split } from './util-types.js';
 
@@ -10,11 +9,6 @@ type StaticSlugPage = {
   path: string;
   render: 'static';
   staticPaths: readonly string[] | ReadOnlyStringTupleList;
-};
-
-type DynamicPage = {
-  path: string;
-  render: 'dynamic';
 };
 
 type ExactPathValue<Page> = Page[Extract<keyof Page, 'exactPath'>];
@@ -132,7 +126,7 @@ type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {
   : never;
 
 /** Simply replace all slugs with any string for dynamic pages.*/
-type CollectPathsForDynamicSlugPage<Page extends DynamicPage> = Page extends {
+type CollectPathsForDynamicSlugPage<Page extends AnyPage> = Page extends {
   path: infer Path extends string;
 }
   ? ReplaceAll<NormalizePath<Path>, `[${string}]`, string>
@@ -144,7 +138,7 @@ type CollectPaths<EachPage extends AnyPage> = EachPage extends unknown
     : IsPageWithSlug<EachPage> extends true
       ? EachPage extends StaticSlugPage
         ? CollectPathsForStaticSlugPage<EachPage>
-        : EachPage extends DynamicPage
+        : 'dynamic' extends EachPage['render']
           ? CollectPathsForDynamicSlugPage<EachPage>
           : never
       : NormalizePath<EachPage['path']>
@@ -226,6 +220,18 @@ export type PageExactPath<Config, Path extends string> = Config extends {
 }
   ? ExactPathMode<Extract<Page, { path: Path }>>
   : false;
+
+type RenderMode<Page> = [Page] extends [never]
+  ? undefined
+  : Page extends { render: infer Render extends string }
+    ? Render
+    : undefined;
+
+export type PageRender<Config, Path extends string> = Config extends {
+  pages: infer Page;
+}
+  ? RenderMode<Extract<Page, { path: Path }>>
+  : undefined;
 
 /** Layout paths with slugs as string literals */
 export type LayoutPath<Config> = Config extends {
@@ -327,22 +333,52 @@ type SearchProps<Path extends string> = [RouteSearch<Path>] extends [never]
   ? {}
   : { search: RouteSearch<Path> };
 
+type Chars<
+  Text extends string,
+  Found = never,
+> = Text extends `${infer Char}${infer Rest}`
+  ? Chars<Rest, Found | Char>
+  : Found;
+
+// The characters that `encodePath` keeps as written.
+type PathChar =
+  Chars<"!$&'()*+,-./0123456789:;=@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_abcdefghijklmnopqrstuvwxyz|~">;
+
+type IsSpelledAsUrl<Path extends string> = string extends Path
+  ? true
+  : Path extends `${infer Char}${infer Rest}`
+    ? Char extends PathChar
+      ? IsSpelledAsUrl<Rest>
+      : false
+    : true;
+
+// The `path` prop is the URL pathname, which spells `/a b` as `/a%20b`.
+type PathProp<Path extends string> = Path extends unknown
+  ? IsSpelledAsUrl<ReplaceAll<Path, `[${string}]`, ''>> extends true
+    ? ReplaceAll<Path, `[${string}]`, string>
+    : string
+  : never;
+
 export type PropsForPages<
   Path extends string,
   ExactPath extends boolean | undefined = undefined,
+  Render extends string | undefined = undefined,
 > = Prettify<
-  Omit<
-    RouteProps<ReplaceAll<NormalizePath<Path>, `[${string}]`, string>>,
-    'hash'
-  > &
-    (ExactPath extends true ? {} : SlugTypes<Path>) &
+  {
+    path: PathProp<NormalizePath<Path>>;
+    params: RouteParams<Path, ExactPath>;
+  } & ([Render] extends ['dynamic']
+    ? { query: string }
+    : [Render] extends ['static']
+      ? {}
+      : { query?: string }) &
     SearchProps<Path>
 >;
 
 type GetResponseType<Response extends { render: string }> =
   Response extends unknown
     ? string extends Response['render']
-      ? { render: 'dynamic' } & Pick<
+      ? { render: 'static' | 'dynamic' } & Pick<
           Response,
           Extract<keyof Response, 'exactPath'>
         >
@@ -352,7 +388,7 @@ type GetResponseType<Response extends { render: string }> =
 /**
  * Helper used for generation of types with fs-router for
  * collecting the type of the getConfig function response and
- * falling back to {render: 'dynamic'} if inference fails.
+ * falling back to `{ render: 'static' | 'dynamic' }` if inference fails.
  */
 export type GetConfigResponse<
   Fn extends () => Promise<{ render: string }> | { render: string },

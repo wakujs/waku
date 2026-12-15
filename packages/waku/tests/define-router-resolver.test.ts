@@ -445,7 +445,7 @@ describe('defineRouter route resolver', () => {
     });
     expect(resolve).toHaveBeenCalledWith(path, '');
     expect(generateFile).toHaveBeenCalledWith(
-      path + '/index.html',
+      '/caf\u00e9+[x].txt/index.html',
       expect.anything(),
     );
     const patterns = JSON.parse(

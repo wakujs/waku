@@ -1,4 +1,9 @@
-import { getPathMapping } from '../isomorphic-utils/path-spec.js';
+import {
+  encodePath,
+  getPathMapping,
+  getPathMappingFromSegments,
+  getPathSegments,
+} from '../isomorphic-utils/path-spec.js';
 import type { PathSpec } from '../isomorphic-utils/path-spec.js';
 import type { RuntimeConfig, SliceConfig } from './config.js';
 import { assertNonReservedSlotId } from './element-ids.js';
@@ -49,19 +54,25 @@ export function createConfigRegistry(
     return cachedHas404;
   };
 
-  const findPathConfig = (routePath: string) =>
-    getAll().find(
+  const findPathConfig = (routePath: string) => {
+    const configs = getAll();
+    const segments = getPathSegments(routePath);
+    if (!segments) {
+      return undefined;
+    }
+    return configs.find(
       (item): item is typeof item & { type: 'route' | 'api' } =>
         (item.type === 'route' || item.type === 'api') &&
-        !!getPathMapping(item.pathSpec, routePath),
+        !!getPathMappingFromSegments(item.pathSpec, segments),
     );
+  };
 
   const findSliceConfig = (
     sliceId: string,
   ):
     | { sliceConfig: SliceConfig; params?: Record<string, string | string[]> }
     | undefined => {
-    const slicePath = '/' + sliceId;
+    const slicePath = '/' + encodePath(sliceId);
     for (const item of getAll()) {
       if (item.type !== 'slice') {
         continue;

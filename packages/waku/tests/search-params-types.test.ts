@@ -42,7 +42,7 @@ describe('search params type foundation', () => {
 
     type Props = PropsForPages<'/typed-search/[id]'>;
     expectType<TypeEqual<Props['search'], Search>>(true);
-    expectType<TypeEqual<Props['id'], string>>(true);
+    expectType<TypeEqual<Props['params'], { id: string }>>(true);
     type Plain = PropsForPages<'/plain/[id]'>;
     expectType<TypeEqual<'search' extends keyof Plain ? true : false, false>>(
       true,
