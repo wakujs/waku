@@ -5,7 +5,7 @@ export const getConfig = () =>
   ({ render: 'dynamic', unstable_searchCodec: productSearchCodec }) as const;
 
 export default function ProductPage({
-  id,
+  params: { id },
   search,
 }: PageProps<'/products/[id]'>) {
   // @ts-expect-error typed search cannot be widened to any

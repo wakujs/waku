@@ -24,10 +24,10 @@ declare module '../src/router/base-types.js' {
 }
 
 describe('LayoutProps', () => {
-  it('adds children, derives its own params, and drops path/query/search', () => {
+  it('adds children, nests its own params, and drops path/query/search', () => {
     type Props = LayoutProps<'/foo/[aaa]'>;
     expectType<TypeEqual<Props['children'], ReactNode>>(true);
-    expectType<TypeEqual<Props['aaa'], string>>(true);
+    expectType<TypeEqual<Props['params'], { aaa: string }>>(true);
     expectType<TypeEqual<'path' extends keyof Props ? true : false, false>>(
       true,
     );
@@ -35,10 +35,10 @@ describe('LayoutProps', () => {
       true,
     );
     // parent-path-only scope: a child page param (bbb of /foo/[aaa]/[bbb])
-    // never leaks into the layout's props
-    expectType<TypeEqual<'bbb' extends keyof Props ? true : false, false>>(
-      true,
-    );
+    // never leaks into the layout's params
+    expectType<
+      TypeEqual<'bbb' extends keyof Props['params'] ? true : false, false>
+    >(true);
     // a page at this path receives a typed `search`, but the layout does not
     expectType<TypeEqual<PropsForPages<'/foo/[aaa]'>['search'], { q: string }>>(
       true,
@@ -46,8 +46,8 @@ describe('LayoutProps', () => {
     expectType<TypeEqual<'search' extends keyof Props ? true : false, false>>(
       true,
     );
-    const props: Props = { children: null, aaa: 'x' };
-    expect(props.aaa).toBe('x');
+    const props: Props = { children: null, params: { aaa: 'x' } };
+    expect(props.params.aaa).toBe('x');
   });
 });
 
