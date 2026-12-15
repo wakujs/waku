@@ -217,6 +217,51 @@ describe('define-router handleBuild', () => {
     );
   });
 
+  it('warns when a static API response has metadata its file cannot keep', async () => {
+    const api = (name: string, handler: () => Promise<Response>) => ({
+      type: 'api' as const,
+      handler,
+      isStatic: true,
+      pathSpec: [{ type: 'literal' as const, name }],
+    });
+    const { handleBuild } = createConfiguredRouter({
+      getConfigs: async () => [
+        api('health', async () => new Response('OK')),
+        api('missing.json', async () => Response.json({}, { status: 404 })),
+        api('feed.xml', async () => {
+          return new Response('<rss />', {
+            headers: { 'content-type': 'application/rss+xml' },
+          });
+        }),
+        api('empty', async () => new Response(null)),
+      ],
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: vi.fn().mockResolvedValue(new Response('<!doctype html>')),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn().mockResolvedValue(undefined),
+        generateFile: vi.fn().mockResolvedValue(undefined),
+        generateDefaultHtml: vi.fn().mockResolvedValue(undefined),
+        unstable_registerPrunableFile: vi.fn(),
+      });
+      const messages = warn.mock.calls.map(([message]) => String(message));
+      expect(messages).toHaveLength(2);
+      expect(messages).toContainEqual(
+        expect.stringContaining(
+          '/health returns Content-Type text/plain;charset=UTF-8 on a path without a file extension',
+        ),
+      );
+      expect(messages).toContainEqual(
+        expect.stringContaining('/missing.json returns status 404,'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('wraps EEXIST on static wildcard emit with a clear error', async () => {
     const { handleBuild } = createConfiguredRouter({
       getConfigs: async () => [
