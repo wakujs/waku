@@ -21,7 +21,7 @@ const app = (
   </StrictMode>
 );
 
-if ((globalThis as { __WAKU_HYDRATE__?: boolean }).__WAKU_HYDRATE__) {
+if (globalThis.__WAKU_HYDRATE__) {
   hydrateRoot(document, app, defaultRootOptions);
 } else {
   createRoot(document, defaultRootOptions).render(app);

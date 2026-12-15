@@ -9,8 +9,11 @@ import { injectRSCPayload } from 'rsc-html-stream/server';
 import htmlShell from 'virtual:vite-rsc-waku/html-shell';
 import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
 // Layering rule: src/lib must not import src modules outside src/lib.
-// Exception: SSR must share Minimal's slot context.
-import { INTERNAL_ServerRoot } from '../../minimal/client-runtime.js';
+// Exception: SSR must share Minimal's slot context and payload adoption.
+import {
+  INTERNAL_ServerRoot,
+  INTERNAL_adoptElements,
+} from '../../minimal/client-runtime.js';
 import { hasRenderCancellationDigest } from '../utils-isomorphic/render-cancellation.js';
 import { batchReadableStream } from '../utils-isomorphic/stream.js';
 import {
@@ -69,9 +72,14 @@ export const renderHtmlStream: RenderHtmlStream = async (
     // RSC stream needs to be deserialized inside SSR component.
     // This is for ReactDomServer preinit/preload (e.g. client reference modulepreload, css)
     // https://github.com/facebook/react/pull/31799#discussion_r1886166075
-    // FIXME unlike the client, this does not adopt the payload, so it keeps
-    // its reserved keys and unstable_isImmutableElement reads no etags from it
-    elementsPromise ??= createFromReadableStream<RscElementsPayload>(stream1);
+    if (!elementsPromise) {
+      // Promise.resolve: the Flight thenable's then() returns nothing.
+      elementsPromise = Promise.resolve(
+        createFromReadableStream<RscElementsPayload>(stream1),
+      ).then(INTERNAL_adoptElements);
+      // Avoid unhandledRejection if no Slot reads the payload; use() still gets the error.
+      elementsPromise.catch(() => {});
+    }
     htmlPromise ??= createFromReadableStream<RscHtmlPayload>(rscHtmlStream);
     return (
       <INTERNAL_ServerRoot elementsPromise={elementsPromise}>
