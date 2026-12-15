@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Children_UNSTABLE as Children } from 'waku/minimal/client';
 import { CookieInfo } from './cookie-info';
+import { ElementIds } from './element-ids';
 import { Island } from './island';
 import { JotaiApp } from './jotai-app';
 // eslint-disable-next-line import/no-unresolved
@@ -30,6 +31,7 @@ export function App({
         {mode === 'children' && (
           <section>
             <p data-testid="children-marker">server children wrapper</p>
+            <ElementIds />
             <Children />
             {children}
           </section>

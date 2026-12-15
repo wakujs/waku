@@ -518,6 +518,8 @@ export function Slot({ id, children }: { id: string; children?: ReactNode }) {
   );
 }
 
+export { adoptElements as INTERNAL_adoptElements };
+
 export function INTERNAL_ServerRoot({
   elementsPromise,
   children,
