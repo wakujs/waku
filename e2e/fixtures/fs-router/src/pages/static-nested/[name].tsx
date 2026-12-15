@@ -1,6 +1,6 @@
 import type { PageProps } from 'waku/router';
 
-const Page = ({ name }: PageProps<'/nested/[name]'>) => (
+const Page = ({ params: { name } }: PageProps<'/nested/[name]'>) => (
   <div>
     <h2>Nested / {name}</h2>
   </div>
@@ -9,7 +9,7 @@ const Page = ({ name }: PageProps<'/nested/[name]'>) => (
 export const getConfig = () => {
   return {
     render: 'static',
-    staticPaths: ['encoded%20path', 'encoded%E6%B8%AC%E8%A9%A6path'],
+    staticPaths: ['encoded path', 'encoded\u6e2c\u8a66path'],
   } as const;
 };
 

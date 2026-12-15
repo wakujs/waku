@@ -1,6 +1,6 @@
 import type { PageProps } from 'waku/router';
 
-const Page = ({ username }: PageProps<'/@[username]'>) => (
+const Page = ({ params: { username } }: PageProps<'/@[username]'>) => (
   <div>
     <h2>Profile / {username}</h2>
   </div>
