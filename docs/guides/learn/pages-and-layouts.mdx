@@ -100,7 +100,7 @@ Square brackets in a file name declare a route segment whose value comes from th
 import type { PageProps } from 'waku/router';
 
 export default async function BlogPostPage({
-  slug,
+  params: { slug },
 }: PageProps<'/blog/[slug]'>) {
   return (
     <div>
@@ -117,7 +117,7 @@ export const getConfig = async () => {
 };
 ```
 
-Visit `/blog/hello-world` and the page receives `slug: 'hello-world'` as a prop, typed via `PageProps`.
+Visit `/blog/hello-world` and the page receives `params.slug` as `'hello-world'`, typed via `PageProps`.
 
 The `getConfig` export is required here: a segment page must declare how its concrete paths come about: either it renders on demand (`render: 'dynamic'`, as above) or you list the paths to prerender at build time. Rendering modes are the subject of [Static and Dynamic Rendering](/guides/static-and-dynamic-rendering), where we will revisit this page.
 

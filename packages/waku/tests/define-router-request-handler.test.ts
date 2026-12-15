@@ -1215,6 +1215,25 @@ describe('request dispatch', () => {
     );
   });
 
+  it('serves a slice requested by its non-ASCII id under that id', async () => {
+    const { handleRequest } = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'slice' as const,
+          id: 'caf\u00e9',
+          isStatic: false,
+          renderer: async () => 'CAFE',
+        },
+      ],
+    });
+    const utils = makeUtils();
+    await handleRequest(rscInput('S/caf%C3%A9'), utils);
+    expect(utils.renderRsc).toHaveBeenCalledWith(
+      expect.objectContaining({ 'slice:caf\u00e9': 'CAFE' }),
+      expect.anything(),
+    );
+  });
+
   it('exposes the call request to a server function', async () => {
     const { handleRequest } = createConfiguredRouter({
       getConfigs: async () => [],

@@ -1,6 +1,8 @@
 import type { PageProps } from 'waku/router';
 
-const Page = ({ lang, slug }: PageProps<'/i18n/[lang]/post/[slug]'>) => (
+const Page = ({
+  params: { lang, slug },
+}: PageProps<'/i18n/[lang]/post/[slug]'>) => (
   <h2>
     {lang} / {slug}
   </h2>

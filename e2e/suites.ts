@@ -27,6 +27,7 @@ export const UBUNTU_LTS_ONLY_SPECS = [
   'ssg-performance.prd.spec.ts',
   'ssg-render-error.prd.spec.ts',
   'ssg-wildcard.spec.ts',
+  'ssg-write-error.prd.spec.ts',
   'ssr-catch-error.spec.ts',
   'ssr-context-provider.spec.ts',
   'ssr-nonce-middleware.spec.ts',
@@ -68,6 +69,7 @@ export const CHROMIUM_ONLY_SPECS = [
   'ssg-performance.prd.spec.ts',
   'ssg-render-error.prd.spec.ts',
   'ssg-wildcard.spec.ts',
+  'ssg-write-error.prd.spec.ts',
   'ssr-context-provider.spec.ts',
   'ssr-target-bundle.spec.ts',
   'styled-components.spec.ts',
@@ -89,6 +91,7 @@ export const PRD_ONLY_SPECS = [
   'render-type.prd.spec.ts',
   'ssg-performance.prd.spec.ts',
   'ssg-render-error.prd.spec.ts',
+  'ssg-write-error.prd.spec.ts',
 ] as const;
 
 export const DEV_ONLY_SPECS = [
