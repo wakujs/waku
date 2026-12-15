@@ -218,7 +218,10 @@ describe('define-router handleBuild', () => {
   });
 
   it('warns when a static API response has metadata its file cannot keep', async () => {
-    const api = (name: string, handler: () => Promise<Response>) => ({
+    const createStaticApiConfig = (
+      name: string,
+      handler: () => Promise<Response>,
+    ) => ({
       type: 'api' as const,
       handler,
       isStatic: true,
@@ -226,14 +229,16 @@ describe('define-router handleBuild', () => {
     });
     const { handleBuild } = createConfiguredRouter({
       getConfigs: async () => [
-        api('health', async () => new Response('OK')),
-        api('missing.json', async () => Response.json({}, { status: 404 })),
-        api('feed.xml', async () => {
+        createStaticApiConfig('health', async () => new Response('OK')),
+        createStaticApiConfig('missing.json', async () =>
+          Response.json({}, { status: 404 }),
+        ),
+        createStaticApiConfig('feed.xml', async () => {
           return new Response('<rss />', {
             headers: { 'content-type': 'application/rss+xml' },
           });
         }),
-        api('empty', async () => new Response(null)),
+        createStaticApiConfig('empty', async () => new Response(null)),
       ],
     });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
