@@ -438,14 +438,14 @@ supported only as top-level RSC elements.
 
 The build utilities are:
 
-| Utility                                     | Purpose                                                                                              |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `renderRsc(elements, options?)`             | Render an RSC payload stream. Use `options.value` for a server function result.                      |
-| `renderHtml(elementsStream, html, options)` | Render HTML from an RSC stream and client shell.                                                     |
-| `rscPathToFileName(rscPath)`                | Convert an RSC path into the file name of its RSC payload, relative to `dist/public`.                |
-| `saveBuildMetadata(key, value)`             | Persist metadata that will later be available through `loadBuildMetadata(...)` in `handleRequest`.   |
-| `generateFile(fileName, body)`              | Write a file to `dist/public`. Accepts `ReadableStream` or `string`.                                 |
-| `generateDefaultHtml(fileName, options?)`   | Write the default client-rendered HTML shell to `dist/public`, optionally with extra bootstrap code. |
+| Utility                                      | Purpose                                                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `renderRsc(elements, options?)`              | Render an RSC payload stream. Use `options.value` for a server function result.                      |
+| `renderHtml(elementsStream, html, options?)` | Render HTML from an RSC stream and client shell.                                                     |
+| `rscPathToFileName(rscPath)`                 | Convert an RSC path into the file name of its RSC payload, relative to `dist/public`.                |
+| `saveBuildMetadata(key, value)`              | Persist metadata that will later be available through `loadBuildMetadata(...)` in `handleRequest`.   |
+| `generateFile(fileName, body)`               | Write a file to `dist/public`. Accepts `ReadableStream` or `string`.                                 |
+| `generateDefaultHtml(fileName, options?)`    | Write the default client-rendered HTML shell to `dist/public`, optionally with extra bootstrap code. |
 
 A `fileName` is a path under `dist/public` with `/` separators. `generateFile` and `generateDefaultHtml` throw for a name that leaves the directory or has a backslash.
 
