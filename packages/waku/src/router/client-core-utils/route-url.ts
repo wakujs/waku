@@ -12,8 +12,29 @@ export function pathnameToCurrentRoutePath(pathname: string) {
   );
 }
 
+// Clean and escape the href as the browser would, keeping the rest as written.
+const encodeHref = (href: string) => {
+  if (!/^[/?#]/.test(href) || href.startsWith('//')) {
+    return href;
+  }
+  // the URL parser drops trailing C0 controls and spaces
+  let end = href.length;
+  while (end > 0 && href.charCodeAt(end - 1) <= 0x20) {
+    end--;
+  }
+  return (
+    href
+      .slice(0, end)
+      // and tabs and newlines anywhere
+      .replace(/[\t\n\r]/g, '')
+      // with the `u` flag, the surrogate range matches only lone surrogates
+      .replace(/[\ud800-\udfff]/gu, '\ufffd')
+      .replace(/[^\x21-\x7e]+/g, encodeURI)
+  );
+};
+
 export function resolveRouteHref(to: NavigationHref): string {
-  return addBase(to, import.meta.env.WAKU_CONFIG_BASE_PATH);
+  return encodeHref(addBase(to, import.meta.env.WAKU_CONFIG_BASE_PATH));
 }
 
 export function parseRoute(url: URL): RouteProps {

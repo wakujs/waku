@@ -89,6 +89,8 @@ export default adapter({
 
 This answers every HTTP request with the fallback HTML, so the router never sees them: `_api` routes return HTML instead of their responses, unknown URLs return 200 instead of 404, and form posts without JavaScript never reach their actions. Limit it to the document paths you mean.
 
+A custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Middleware](/guides/middleware).
+
 You can also make this conditional:
 
 ```tsx

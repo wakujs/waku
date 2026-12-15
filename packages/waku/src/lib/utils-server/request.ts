@@ -26,26 +26,23 @@ const REFERENCE_CACHE_TAG = '$$cache=';
 
 const isObjectPrototypeKey = (key: string) => key in Object.prototype;
 
-const isServerReference = (value: object) =>
+const isServerReference = (
+  value: unknown,
+): value is (...args: unknown[]) => unknown =>
+  typeof value === 'function' &&
   (value as { $$typeof?: unknown }).$$typeof === SERVER_REFERENCE_TAG;
 
 const loadServerFunction = async (
   serverFunctionId: string,
   loadServerAction: (id: string) => Promise<unknown>,
 ) => {
-  const [file = '', name = ''] = serverFunctionId.split('#');
+  const [file = ''] = serverFunctionId.split('#');
   const [moduleId = ''] = file.split(REFERENCE_CACHE_TAG);
   if (isObjectPrototypeKey(moduleId)) {
     return undefined;
   }
   const loaded = await loadServerAction(serverFunctionId);
-  if (
-    typeof loaded !== 'function' ||
-    (isObjectPrototypeKey(name) && !isServerReference(loaded))
-  ) {
-    return undefined;
-  }
-  return loaded as (...args: unknown[]) => unknown;
+  return isServerReference(loaded) ? loaded : undefined;
 };
 
 export async function getInput(
@@ -129,7 +126,7 @@ export async function getInput(
           (parsing ??= (async () => {
             const formData = (await readRequestBody(req)) as FormData;
             const decodedAction = await decodeAction(formData);
-            if (typeof decodedAction !== 'function') {
+            if (!isServerReference(decodedAction)) {
               return { action: false as const, formData };
             }
             validateSameOriginPost(req);

@@ -62,14 +62,10 @@ const getPathMappingWithoutGroups: typeof getPathMapping = (
 };
 export const getPathMappingWithoutGroupsForTest = getPathMappingWithoutGroups;
 
-const sanitizeSlug = (slug: string) => slug.replace(/ /g, '-');
-
 const normalizeStaticPaths = (
   staticPaths: readonly (string | readonly string[])[],
 ): string[][] =>
-  staticPaths.map((item) =>
-    (Array.isArray(item) ? item : [item]).map(sanitizeSlug),
-  );
+  staticPaths.map((item) => (Array.isArray(item) ? [...item] : [item]));
 
 const assertStaticPathArity = (
   staticSegments: readonly string[],
@@ -78,6 +74,20 @@ const assertStaticPathArity = (
 ) => {
   if (staticSegments.length !== slugCount && wildcardCount === 0) {
     throw new Error('staticPaths does not match with slug pattern');
+  }
+};
+
+// An href always reads `%` as an escape, and clients disagree on escaping `^` and `|`.
+const assertSpelledText = (text: string, label: 'path' | 'slice ID') => {
+  if (/[%^|]/.test(text)) {
+    throw new Error(
+      `Invalid ${label}: ${text}. A ${label} cannot contain "%", "^" or "|"; write the text itself, such as "caf\u00e9", not its percent-encoding.`,
+    );
+  }
+  if (/[?#\\]|\p{Cc}/u.test(text)) {
+    throw new Error(
+      `Invalid ${label}: ${text}. A ${label} cannot contain "?", "#", "\\" or a control character.`,
+    );
   }
 };
 
@@ -259,22 +269,22 @@ export type CreatePage = <
     | {
         render: Extract<Render, 'static'>;
         path: PathWithoutSlug<Path>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       }
     | ({
         render: Extract<Render, 'static'>;
         path: PathWithStaticSlugs<Path>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       } & (ExactPath extends true ? {} : { staticPaths: StaticPaths }))
     | {
         render: Extract<Render, 'dynamic'>;
         path: PathWithoutSlug<Path>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       }
     | {
         render: Extract<Render, 'dynamic'>;
         path: PathWithWildcard<Path, SlugKey, WildSlugKey>;
-        component: FunctionComponent<PropsForPages<Path, ExactPath>>;
+        component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       }
     | {
         component: null; // For build-time pruning
@@ -298,10 +308,10 @@ export type CreatePage = <
      */
     unstable_sourceFile?: string | undefined;
     /**
-     * Per-render element tag (etag) for a `dynamic` page. Ignored for `static`
-     * pages.
+     * Per-render element tag (etag) for a `dynamic` page, computed from the
+     * page's props without `children`. Ignored for `static` pages.
      */
-    unstable_getEtag?: GetEtag<PropsForPages<Path, ExactPath>>;
+    unstable_getEtag?: GetEtag<PropsForPages<Path, ExactPath, Render>>;
     /**
      * Bring-your-own search-params codec for this route. The server parses the
      * `query` with it (rejecting a malformed query as 400 and injecting a typed
@@ -327,19 +337,21 @@ export type CreateLayout = <
     | {
         render: 'dynamic';
         path: Path;
-        component: FunctionComponent<
-          { children: ReactNode } & RouteParams<Path>
-        >;
+        component: FunctionComponent<{
+          children: ReactNode;
+          params: RouteParams<Path>;
+        }>;
         unstable_sourceFile?: string | undefined;
       }
     | {
         render: 'static';
         path: Path;
-        component: FunctionComponent<
-          { children: ReactNode } & (StaticPaths extends undefined
+        component: FunctionComponent<{
+          children: ReactNode;
+          params: StaticPaths extends undefined
             ? SharedLayoutParams<Path>
-            : RouteParams<Path>)
-        >;
+            : RouteParams<Path>;
+        }>;
         /**
          * The param values to prerender the layout with. Dynamic pages below
          * it answer only these values; other values are not found. Without
@@ -353,10 +365,10 @@ export type CreateLayout = <
       }
   ) & {
     /**
-     * Per-render element tag (etag) for a `dynamic` layout. Ignored for `static`
-     * layouts.
+     * Per-render element tag (etag) for a `dynamic` layout, computed from its
+     * `params`. Ignored for `static` layouts.
      */
-    unstable_getEtag?: GetEtag<RouteParams<Path>>;
+    unstable_getEtag?: GetEtag<{ params: RouteParams<Path> }>;
   },
 ) => void;
 
@@ -390,13 +402,6 @@ export type CreateApi = <Path extends string>(
       },
 ) => void;
 
-type SlugPropsFromId<ID extends string> =
-  GetSlugs<`/${ID}`> extends never[]
-    ? {}
-    : GetSlugs<`/${ID}`> extends string[]
-      ? { [K in GetSlugs<`/${ID}`>[number]]: string }
-      : {};
-
 export type CreateSlice = <
   ID extends string,
   StaticPaths extends StaticSlugRoutePaths<`/${ID}`>,
@@ -405,16 +410,17 @@ export type CreateSlice = <
     | {
         render: 'dynamic';
         id: ID;
-        component: FunctionComponent<
-          { children: ReactNode } & SlugPropsFromId<ID>
-        >;
+        component: FunctionComponent<{
+          children: ReactNode;
+          params: RouteParams<`/${ID}`>;
+        }>;
         unstable_sourceFile?: string | undefined;
       }
     | {
         // Static slice without a slug in its id.
         render: 'static';
         id: PathWithoutSlug<`/${ID}`> extends never ? never : ID;
-        component: FunctionComponent<{ children: ReactNode }>;
+        component: FunctionComponent<{ children: ReactNode; params: {} }>;
         unstable_sourceFile?: string | undefined;
       }
     | {
@@ -422,9 +428,10 @@ export type CreateSlice = <
         // enumerates the concrete slug values to pre-build.
         render: 'static';
         id: PathWithStaticSlugs<`/${ID}`> extends never ? never : ID;
-        component: FunctionComponent<
-          { children: ReactNode } & SlugPropsFromId<ID>
-        >;
+        component: FunctionComponent<{
+          children: ReactNode;
+          params: RouteParams<`/${ID}`>;
+        }>;
         staticPaths: StaticPaths;
         unstable_sourceFile?: string | undefined;
       }
@@ -433,10 +440,10 @@ export type CreateSlice = <
       }
   ) & {
     /**
-     * Per-render element tag (etag) for a `dynamic` slice. Ignored for `static`
-     * slices.
+     * Per-render element tag (etag) for a `dynamic` slice, computed from its
+     * `params`. Ignored for `static` slices.
      */
-    unstable_getEtag?: GetEtag<SlugPropsFromId<ID>>;
+    unstable_getEtag?: GetEtag<{ params: RouteParams<`/${ID}`> }>;
   },
 ) => void;
 
@@ -623,10 +630,10 @@ export function createPages<
   const sliceEntryById = new Map<string, SliceEntry>();
   let rootItem: RootItem | undefined = undefined;
 
-  const createPathPropsMapper = (pathSpec: PathSpec) => (pathname: string) =>
-    getPathMappingWithoutGroups(pathSpec, pathname);
+  const createPathParamsMapper = (pathSpec: PathSpec) => (routePath: string) =>
+    getPathMappingWithoutGroups(pathSpec, routePath);
 
-  const createLayoutPropsMapper = (layoutPath: string) => {
+  const createLayoutParamsMapper = (layoutPath: string) => {
     const pathSpec = parsePathWithSlug(layoutPath);
     const numSegments = pathSpec.filter(
       (segment) =>
@@ -679,6 +686,7 @@ export function createPages<
         { render: 'static' | 'dynamic' }
       >;
     }
+    assertSpelledText(getGrouplessPath(page.path), 'path');
     const pagePathPattern = pathnameToRoutePath(page.path);
     const pathKey = pathnameToRoutePath(getGrouplessPath(page.path));
     const unnamedPattern = eraseParamNames(
@@ -740,7 +748,7 @@ export function createPages<
               component: (props: Record<string, unknown>) =>
                 createElement(page.component as never, {
                   ...props,
-                  ...mapping,
+                  params: mapping,
                 }),
             },
             concretePath,
@@ -762,6 +770,7 @@ export function createPages<
     if (!layout.component) {
       return;
     }
+    assertSpelledText(getGrouplessPath(layout.path), 'path');
     const pathPattern = pathnameToRoutePath(layout.path);
     assertUniqueParamNames(parsePathWithSlug(pathPattern), layout.path);
     if (layoutByPath.has(pathPattern)) {
@@ -800,6 +809,7 @@ export function createPages<
         return;
       }
     }
+    assertSpelledText(options.path, 'path');
     const apiPathPattern = pathnameToRoutePath(options.path);
     const pathSpec = parsePathWithSlug(apiPathPattern);
     const unnamedPattern = eraseParamNames(pathSpec);
@@ -883,6 +893,7 @@ export function createPages<
     if (!slice.component) {
       return;
     }
+    assertSpelledText(slice.id, 'slice ID');
     const slicePathSpec = parsePathWithSlug(slice.id);
     assertUniqueParamNames(slicePathSpec, slice.id);
     const { numSlugs } = countSlugsAndWildcards(slicePathSpec);
@@ -904,7 +915,10 @@ export function createPages<
             throw new Error(`Duplicated slice id: ${concreteId}`);
           }
           const WrappedComponent = (props: Record<string, unknown>) =>
-            createElement(slice.component as never, { ...props, ...mapping });
+            createElement(slice.component as never, {
+              ...props,
+              params: mapping,
+            });
           sliceEntryById.set(concreteId, {
             component: WrappedComponent,
             isStatic: true,
@@ -1081,10 +1095,12 @@ export function createPages<
       ): ElementSpec => {
         const layout = layoutByPath.get(layoutPath)!;
         if (layout.render === 'dynamic') {
-          const getLayoutPropsMapping = createLayoutPropsMapper(layoutPath);
+          const getLayoutParams = createLayoutParamsMapper(layoutPath);
           return buildElementSpec(
             layout.component,
-            (options) => getLayoutPropsMapping(options.routePath),
+            (options) => ({
+              params: getLayoutParams(options.routePath),
+            }),
             false,
             layout.sourceFile,
             layout.getEtag,
@@ -1095,7 +1111,7 @@ export function createPages<
           : layout.sourceFile;
         return buildElementSpec(
           layout.component,
-          () => params,
+          () => ({ params }),
           true,
           prunableSourceFile,
           undefined,
@@ -1112,7 +1128,7 @@ export function createPages<
         );
       const buildPageElement = <Props,>(
         component: FunctionComponent<Props>,
-        getPropsMapping: (routePath: string) => Record<string, unknown> | null,
+        getParams: (routePath: string) => Record<string, unknown> | null,
         isStatic: boolean,
         sourceFile?: string,
         getEtag?: GetEtag<Props>,
@@ -1122,8 +1138,8 @@ export function createPages<
           component,
           (options) =>
             ({
-              ...getPropsMapping(options.routePath),
-              ...(options.query ? { query: options.query } : {}),
+              params: getParams(options.routePath) ?? {},
+              ...(isStatic ? {} : { query: options.query ?? '' }),
               ...(searchCodec
                 ? {
                     search: parseSearchOrThrow(
@@ -1189,7 +1205,7 @@ export function createPages<
               buildLayoutElements(layouts);
             elements[getPageSlotId(pathKey)] = buildPageElement(
               entry.component,
-              createPathPropsMapper(entry.pathSpec),
+              createPathParamsMapper(entry.pathSpec),
               true,
               entry.sourceFile,
             );
@@ -1224,7 +1240,7 @@ export function createPages<
               buildLayoutElements(layouts);
             elements[getPageSlotId(pathKey)] = buildPageElement(
               entry.component,
-              createPathPropsMapper(entry.pathSpec),
+              createPathParamsMapper(entry.pathSpec),
               false,
               entry.sourceFile,
               entry.getEtag,
@@ -1313,10 +1329,19 @@ export function createPages<
                 if (!slice) {
                   throw new Error('Slice not found: ' + id);
                 }
-                return createElement(slice.component, params, <Children />);
+                return createElement(
+                  slice.component,
+                  { params: params ?? {} },
+                  <Children />,
+                );
               },
               ...(sourceFile ? { sourceFile } : {}),
-              ...(getEtag ? { getEtagFromParams: getEtag } : {}),
+              ...(getEtag
+                ? {
+                    getEtagFromParams: (params?: RouteParamValues) =>
+                      getEtag({ params: params ?? {} }),
+                  }
+                : {}),
             };
           },
         );
@@ -1359,7 +1384,7 @@ const assertStaticPathSegment = (
   if (
     typeof slug !== 'string' ||
     slug === '' ||
-    /[/\\?#]|\p{Cc}/u.test(slug) ||
+    /[/\\?#%^|]|\p{Cc}/u.test(slug) ||
     hasDotSegment(segment) ||
     (hasRouteGroups && segment.startsWith('('))
   ) {
