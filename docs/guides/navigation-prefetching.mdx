@@ -142,7 +142,9 @@ The page it streams in is an ordinary dynamic route:
 ```tsx
 import type { PageProps } from 'waku/router';
 
-export default async function Post({ id }: PageProps<'/posts/[id]'>) {
+export default async function Post({
+  params: { id },
+}: PageProps<'/posts/[id]'>) {
   const post = await loadPost(id); // request-specific work
   return <article>{post.body}</article>;
 }

@@ -32,7 +32,7 @@ For application-level redirects implemented inside Waku routes or server functio
 
 ### Redirect via middleware
 
-Create a new middleware file in `src/middleware/`. Waku automatically discovers and loads middleware from this directory.
+Create a new middleware file in `src/middleware/`. In the default setup, Waku loads middleware from this directory automatically. With your own `src/waku.server.tsx`, pass it to the adapter; see [Middleware](/guides/middleware).
 
 ```typescript
 // ./src/middleware/redirects.ts

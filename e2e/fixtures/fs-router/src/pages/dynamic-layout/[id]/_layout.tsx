@@ -1,7 +1,7 @@
 import type { LayoutProps } from 'waku/router';
 
 const DynamicLayout = ({
-  id,
+  params: { id },
   children,
 }: LayoutProps<'/dynamic-layout/[id]'>) => (
   <div>

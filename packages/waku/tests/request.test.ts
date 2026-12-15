@@ -34,6 +34,9 @@ const makeRequest = (
     ...init,
   });
 
+const asServerReference = <T extends object>(fn: T) =>
+  Object.assign(fn, { $$typeof: Symbol.for('react.server.reference') });
+
 const makeInput = (req: Request, config = makeConfig()) =>
   getInput(
     req,
@@ -42,7 +45,7 @@ const makeInput = (req: Request, config = makeConfig()) =>
     vi.fn().mockResolvedValue([]),
     vi.fn(),
     vi.fn(),
-    vi.fn().mockResolvedValue(vi.fn()),
+    vi.fn().mockResolvedValue(asServerReference(vi.fn())),
   );
 
 describe('getInput request URLs', () => {
@@ -173,7 +176,7 @@ describe('getInput server action request validation', () => {
           decodeReply,
           vi.fn(),
           vi.fn(),
-          vi.fn().mockResolvedValue(vi.fn()),
+          vi.fn().mockResolvedValue(asServerReference(vi.fn())),
         ),
       );
       expect(status, `${req.url} ${req.headers.get('content-type')}`).toBe(400);
@@ -190,7 +193,7 @@ describe('getInput server action request validation', () => {
           vi.fn().mockResolvedValue(decoded),
           vi.fn(),
           vi.fn(),
-          vi.fn().mockResolvedValue(vi.fn()),
+          vi.fn().mockResolvedValue(asServerReference(vi.fn())),
         ),
       );
       expect(status, JSON.stringify(decoded)).toBe(400);
@@ -220,8 +223,8 @@ describe('getInput server action request validation', () => {
     expect(await getStatus(input.tryAction())).toBe(400);
   });
 
-  it('answers 404 when the server function id names no function', async () => {
-    for (const exported of [undefined, 'text', { call: () => {} }]) {
+  it('answers 404 when the server function id names no server reference', async () => {
+    for (const exported of [undefined, 'text', { call: () => {} }, () => {}]) {
       const decodeReply = vi.fn().mockResolvedValue([]);
       const status = await getStatus(
         getInput(
@@ -240,10 +243,8 @@ describe('getInput server action request validation', () => {
   });
 
   it('answers 404 for an inherited name and calls an own export of that name', async () => {
-    const bar = vi.fn();
-    const ownToString = Object.assign(vi.fn(), {
-      $$typeof: Symbol.for('react.server.reference'),
-    });
+    const bar = asServerReference(vi.fn());
+    const ownToString = asServerReference(vi.fn());
     const references: Record<string, () => Record<string, unknown>> = {
       foo: () => ({ bar }),
       baz: () => ({ toString: ownToString }),
@@ -299,10 +300,12 @@ describe('getInput server action request validation', () => {
 
   it('completes hydrated and form actions after cancellation without continuing their bodies', async () => {
     const continued = vi.fn();
-    const action = vi.fn(async () => {
-      cancelRender();
-      continued();
-    });
+    const action = asServerReference(
+      vi.fn(async () => {
+        cancelRender();
+        continued();
+      }),
+    );
     const decodeFormState = vi.fn().mockResolvedValue(undefined);
     const call = await getInput(
       makeRequest({ origin: 'https://app.test' }),
@@ -539,7 +542,7 @@ describe('getInput server action request validation', () => {
   it('rejects cross-origin posts only when an action is decoded', async () => {
     const formData = new FormData();
     formData.set('key', 'value');
-    const decodedAction = vi.fn();
+    const decodedAction = asServerReference(vi.fn());
 
     const input = await getInput(
       new Request('https://app.test/', {
@@ -618,6 +621,30 @@ describe('getInput server action request validation', () => {
       throw new Error('unreachable');
     }
     expect(result.formData.get('key')).toBe('value');
+  });
+
+  it('resolves form action requests that name a plain export as form data', async () => {
+    const exported = vi.fn();
+
+    const input = await getInput(
+      new Request('https://app.test/', {
+        method: 'POST',
+        body: new FormData(),
+        headers: { origin: 'https://app.test' },
+      }),
+      makeConfig(),
+      undefined,
+      vi.fn(),
+      vi.fn().mockResolvedValue(exported),
+      vi.fn(),
+      vi.fn(),
+    );
+
+    if (input.type !== 'http') {
+      throw new Error('unreachable');
+    }
+    await expect(input.tryAction!()).resolves.toMatchObject({ action: false });
+    expect(exported).not.toHaveBeenCalled();
   });
 });
 

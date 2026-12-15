@@ -1,4 +1,4 @@
-const Page = ({ wildcard }: { wildcard: string[] }) => (
+const Page = ({ params: { wildcard } }: { params: { wildcard: string[] } }) => (
   <div>
     <h1>/{wildcard.join('/')}</h1>
   </div>

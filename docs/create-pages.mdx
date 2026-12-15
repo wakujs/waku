@@ -70,6 +70,22 @@ const pages = createPages(
 export default adapter(pages);
 ```
 
+### Starting from the default template
+
+The default template has no `src/waku.server.tsx`: Waku builds the server entry from `src/pages` and `src/middleware` itself. Once you write your own entry, two template files need attention.
+
+- `src/middleware` is no longer loaded automatically. Pass its modules to the adapter, or they are skipped without a warning:
+
+  ```ts
+  export default adapter(pages, {
+    middlewareModules: import.meta.glob('./middleware/*.{ts,tsx}'),
+  });
+  ```
+
+  See [Middleware](/guides/middleware) for test files and `middlewareFns`.
+
+- `src/pages.gen.ts` holds route types generated from `src/pages`, and `createPages` doesn't regenerate it. Delete it, together with `src/pages` if you no longer use the file-system router; otherwise its stale routes conflict with your own `RouteConfig`.
+
 ### Pages
 
 #### Single routes
@@ -105,9 +121,9 @@ export default adapter(pages);
 
 #### Segment routes
 
-Pages can also render a segment route (e.g., `/blog/[slug]`). The rendered React component automatically receives a prop named by the segment (e.g, `slug`) with the value of the rendered segment (e.g., `'introducing-waku'`). If statically prerendering a segment route at build time, a `staticPaths` array must also be provided.
+Pages can also render a segment route (e.g., `/blog/[slug]`). The rendered React component receives the segment values in its `params` prop, keyed by segment name (e.g., `params.slug` is `'introducing-waku'`). If statically prerendering a segment route at build time, a `staticPaths` array must also be provided.
 
-**Note:** When using `staticPaths`, spaces in slug values are sanitized to `-`. Each value must be one path segment, so the build fails for an empty value, for a value that has a `.` or `..` segment once percent-decoded (`%2e%2e` and `..%2Fa` both count), and for a value that contains `/`, `\\`, `?`, `#` or a control character. A page or layout segment also cannot start with `(`, which reads as a route group, and a page or API route cannot end in `index.html`.
+**Note:** Each `staticPaths` value is the param's text, the same value the page receives in its `params` prop. Waku encodes it for the URL (`'café'` is served at `/blog/caf%C3%A9`, `'a b'` at `/blog/a%20b`), `<Link>` percent-encodes the spaces and non-ASCII text in its hrefs (like the browser, it drops a space at the end of an href, so build such a link with `unstable_createRouteHref`), and the prerendered files are written under the decoded name, which is what static file servers look up. Windows also forbids `<`, `>`, `:`, `"` and `*` in file names and drops a trailing space or period, so on Windows a prerendered path cannot contain the former or end a segment with the latter. The default file systems on macOS and Windows cannot keep two prerendered paths that differ only in letter case, or on macOS in Unicode normalization (`é` as one code point or as `e` with an accent), so the build warns about them. Each value must be one path segment, so the build fails for an empty value, for a `.` or `..` value, and for a value that contains `/`, `\`, `?`, `#`, `%`, `^`, `|` or a control character. Write text such as `'café'`, not its percent-encoding: an href always reads `%` as an escape, and clients disagree on whether to escape `^` and `|`, so none of them has one URL spelling. Paths (apart from page and layout route group names, which stay out of the URL) and slice IDs follow the same rule. A page or layout segment also cannot start with `(`, which reads as a route group, and a page or API route cannot end in `index.html`.
 
 ```tsx
 // ./src/waku.server.tsx
@@ -119,7 +135,7 @@ import { ProductCategoryPage } from './templates/product-category-page';
 
 const pages = createPages(async ({ createPage }) => [
   // Create blog article pages
-  // `<BlogArticlePage>` receives `slug` prop
+  // `<BlogArticlePage>` receives `params.slug`
   createPage({
     render: 'static',
     path: '/blog/[slug]',
@@ -128,7 +144,7 @@ const pages = createPages(async ({ createPage }) => [
   }),
 
   // Create product category pages
-  // `<ProductCategoryPage>` receives `category` prop
+  // `<ProductCategoryPage>` receives `params.category`
   createPage({
     render: 'dynamic',
     path: '/shop/[category]',
@@ -178,7 +194,7 @@ import { ProductDetailPage } from './templates/product-detail-page';
 
 const pages = createPages(async ({ createPage }) => [
   // Create product detail pages
-  // `<ProductDetailPage>` receives `category` and `product` props
+  // `<ProductDetailPage>` receives `params.category` and `params.product`
   createPage({
     render: 'dynamic',
     path: '/shop/[category]/[product]',
@@ -200,7 +216,7 @@ import { ProductDetailPage } from './templates/product-detail-page';
 
 const pages = createPages(async ({ createPage }) => [
   // Create product detail pages
-  // `<ProductDetailPage>` receives `category` and `product` props
+  // `<ProductDetailPage>` receives `params.category` and `params.product`
   createPage({
     render: 'static',
     path: '/shop/[category]/[product]',
@@ -217,9 +233,9 @@ export default adapter(pages);
 
 #### Catch-all routes
 
-Catch-all or "wildcard" routes (e.g., `/app/[...catchAll]`) have indefinite segments. Wildcard routes receive a prop with segment values as an ordered array.
+Catch-all or "wildcard" routes (e.g., `/app/[...catchAll]`) have indefinite segments. Wildcard routes receive the segment values in `params` as an ordered array.
 
-For example, the `/app/profile/settings` route would receive a `catchAll` prop with the value `['profile', 'settings']`. These values can then be used to determine what to render in the component.
+For example, the `/app/profile/settings` route would receive `params.catchAll` with the value `['profile', 'settings']`. These values can then be used to determine what to render in the component.
 
 ```tsx
 // ./src/waku.server.tsx
@@ -230,7 +246,7 @@ import { DashboardPage } from './templates/dashboard-page';
 
 const pages = createPages(async ({ createPage }) => [
   // Create account dashboard
-  // `<DashboardPage>` receives `catchAll` prop (string[])
+  // `<DashboardPage>` receives `params.catchAll` (string[])
   createPage({
     render: 'dynamic',
     path: '/app/[...catchAll]',
@@ -397,11 +413,15 @@ The `PageProps` type derives the page path and slug parameter types.
 // ./src/templates/about-page.tsx
 import type { PageProps } from 'waku/router';
 
-// PageProps<'/about/[foo]'> => { path: `/about/${string}`; foo: string; query: string; }
-export const AboutPage = ({ foo }: PageProps<'/about/[foo]'>) => {
+// PageProps<'/about/[foo]'> => { path: `/about/${string}`; query?: string; params: { foo: string } }
+export const AboutPage = ({ params: { foo } }: PageProps<'/about/[foo]'>) => {
   return <>{/* ...*/}</>;
 };
 ```
+
+The `path` prop is the URL pathname, so a page at `/café` receives `/caf%C3%A9`, and `PageProps` types such a path as `string`.
+
+A dynamic page receives `query` without the leading `?`, as an empty string when there is none; a static page receives no `query`. `PageProps` types `query` by the render mode in the registered route types, which fs-router generates from `getConfig`, and as optional when the mode is unknown; a component passed to `createPage` gets `query` typed by its `render`.
 
 The route patterns passed to `PageProps`, `useParams_UNSTABLE`, and href factories are not checked against this manual route table. Do not add the following augmentation:
 
@@ -515,10 +535,10 @@ export const BlogLayout = async ({ children }) => {
 
 #### Layouts with params
 
-A layout at a path with params, such as `path: '/[lang]'`, receives them as props. A static layout renders at build time, once per value that a `staticPaths` on its route lists: its own, another layout's or a static page's. Above dynamic pages:
+A layout at a path with params, such as `path: '/[lang]'`, receives them in its `params` prop. A static layout renders at build time, once per value that a `staticPaths` on its route lists: its own, another layout's or a static page's. Above dynamic pages:
 
 - With `staticPaths`, it renders once per listed value, as a static page does. The dynamic pages below it answer only these values, and other values are not found.
-- Without `staticPaths`, params that no other `staticPaths` lists are `undefined`, and it renders once for all their values. Its props type its params as possibly `undefined`.
+- Without `staticPaths`, params that no other `staticPaths` lists are `undefined`, and it renders once for all their values. Its props type those params as possibly `undefined`.
 - With `render: 'dynamic'`, it renders on each request with the request's values.
 
 ```tsx
@@ -541,7 +561,7 @@ File-based layouts set `staticPaths` in `getConfig`:
 
 ```tsx
 // ./src/pages/[lang]/_layout.tsx
-export default async function LangLayout({ lang, children }) {
+export default async function LangLayout({ params: { lang }, children }) {
   return <div lang={lang}>{children}</div>;
 }
 
@@ -826,14 +846,18 @@ This allows you to have a `dynamic` slice component while keeping the rest of th
 
 #### Slug slices
 
-Slug slices support dynamic segments in their ID, similar to dynamic route paths. This lets you create a single slice definition that handles many concrete IDs by extracting parameters from the path and passing them as props.
+Slug slices support dynamic segments in their ID, similar to dynamic route paths. This lets you create a single slice definition that handles many concrete IDs by extracting parameters from the path and passing them in the `params` prop.
 
 Slug slices use `render: 'dynamic'` and are always loaded lazily, since concrete IDs are not known at build time.
 
 ```tsx
 // ./src/components/tooltip-slice.tsx
 
-export const TooltipSlice = ({ id }: { id: string }) => {
+export const TooltipSlice = ({
+  params: { id },
+}: {
+  params: { id: string };
+}) => {
   // fetch tooltip data based on id...
   return <p>Tooltip content for {id}</p>;
 };
@@ -878,13 +902,13 @@ export const HomePage = () => {
 };
 ```
 
-When `<Slice id="tooltip/123" lazy />` is requested, Waku matches it against the `tooltip/[id]` pattern, extracts `{ id: "123" }`, and passes those params as props to the component.
+When `<Slice id="tooltip/123" lazy />` is requested, Waku matches it against the `tooltip/[id]` pattern, extracts `{ id: "123" }`, and passes it to the component as `params`.
 
-A lazy slice is requested by its ID as a URL path. An ID that starts with `/`, contains `//`, `?`, `#`, `\` or a control character, or has a `.` or `..` segment once percent-decoded (`..%2F` counts), throws.
+A lazy slice is requested by its ID as a URL path, percent-encoded like one. An ID that starts with `/`, contains `//`, `?`, `#`, `%`, `^`, `|`, `\` or a control character, or has a `.` or `..` segment, throws.
 
 With the file-system router, slug slices work the same way as slug pages: create a file at `src/pages/_slices/tooltip/[id].tsx` and the ID pattern is derived from the file path.
 
-Multiple dynamic segments are also supported (e.g., `items/[category]/[id]`), and each extracted parameter is passed as a separate prop.
+Multiple dynamic segments are also supported (e.g., `items/[category]/[id]`), and each extracted parameter is a separate key of `params`.
 
 A slug slice's pattern should not match the ID of a static slice. The production build drops the static slice's code, so a page that lists that ID in `slices` gets the slug slice.
 
@@ -952,4 +976,4 @@ const pages = createPages(
 );
 ```
 
-This option only affects build output. It does not remove the route from runtime routing.
+This option only affects build output. It does not remove the route from runtime routing. Return the same answer each time for a path, as the build may ask more than once.
