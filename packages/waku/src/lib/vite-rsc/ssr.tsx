@@ -78,7 +78,7 @@ export const renderHtmlStream: RenderHtmlStream = async (
       elementsPromise = Promise.resolve(
         createFromReadableStream<RscElementsPayload>(stream1),
       ).then(INTERNAL_adoptElements);
-      // Slots still get the error from use(), but none may read the payload.
+      // Avoid unhandledRejection if no Slot reads the payload; use() still gets the error.
       elementsPromise.catch(() => {});
     }
     htmlPromise ??= createFromReadableStream<RscHtmlPayload>(rscHtmlStream);
