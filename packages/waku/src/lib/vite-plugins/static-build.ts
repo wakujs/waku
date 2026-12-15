@@ -61,7 +61,7 @@ export function staticBuildPlugin({
           progress.update(`generating a file ${pc.dim(filePath)}`);
           await mkdir(joinPath(destFile, '..'), { recursive: true });
           await pipeline(
-            Readable.fromWeb(body as never),
+            Readable.fromWeb(body.pipeThrough(new TransformStream()) as never),
             fs.createWriteStream(destFile),
           );
         };

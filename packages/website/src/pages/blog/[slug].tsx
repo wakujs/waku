@@ -3,10 +3,12 @@ import { PostPage } from '../../components/post-page';
 import { readPostPaths } from '../../lib/find-file-name';
 
 type BlogArticlePageProps = {
-  slug: string;
+  params: { slug: string };
 };
 
-export default async function BlogArticlePage({ slug }: BlogArticlePageProps) {
+export default async function BlogArticlePage({
+  params: { slug },
+}: BlogArticlePageProps) {
   return (
     <PostPage
       slug={slug}

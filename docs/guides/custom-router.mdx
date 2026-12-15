@@ -67,6 +67,8 @@ export default adapter(
 );
 ```
 
+To run `src/middleware` with a custom router, pass `middlewareModules` in the adapter's second argument, as in [Middleware](/guides/middleware); it isn't loaded automatically.
+
 The `root` source renders the document and places the active route with `Children_UNSTABLE`. The `route` source renders the current route. Add other element sources under IDs you own and compose them with `Slot_UNSTABLE` when independently reusable content is useful.
 
 Each source uses Minimal's `Unstable_ElementSource`:
@@ -138,7 +140,7 @@ The request body can be read only once. If resolution needs to inspect it before
 
 ## Build Paths
 
-The optional `getBuildPaths` returns pathname strings, without queries or fragments. These use the same `resolve` callback as runtime requests.
+The optional `getBuildPaths` returns pathname strings, without queries or fragments. These use the same `resolve` callback as runtime requests. Spell a path that writes a static file as a browser sends it (`/caf%C3%A9`, not `/caf%c3%a9`): a static file server reads the file for any spelling of its name, so another spelling can stand in for a different route's file, such as `/%5Froot` for the RSC file of `/`.
 
 - Routes with only immutable sources emit RSC and HTML files.
 - Mutable routes cache only their immutable sources; mutable content is rendered at runtime.

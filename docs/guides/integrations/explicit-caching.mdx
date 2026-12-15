@@ -73,13 +73,13 @@ Wrap a server component; its rendered subtree is serialized once and replayed on
 ```tsx
 import { cache } from '../lib/cache.js';
 
-const ProductCard = async ({ id }: { id: string }) => {
+const ProductCard = async ({ params: { id } }: { params: { id: string } }) => {
   const product = await getProduct(id);
   return <article>{product.name}</article>;
 };
 
 const { Component, getEtag } = cache.rsc(ProductCard, {
-  key: ({ id }) => ['product', id, 'card'],
+  key: ({ params: { id } }) => ['product', id, 'card'],
   ttl: 60_000,
 });
 

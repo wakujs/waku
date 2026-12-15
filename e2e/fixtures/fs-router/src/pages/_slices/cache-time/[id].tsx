@@ -1,4 +1,8 @@
-export default function CacheTimeSlice({ id }: { id: string }) {
+export default function CacheTimeSlice({
+  params: { id },
+}: {
+  params: { id: string };
+}) {
   // Render `Date.now()` at render-time so an e2e test can detect
   // whether this static slug slice was rendered at build time and
   // served from the cache, or rendered live at runtime.

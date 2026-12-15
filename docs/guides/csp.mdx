@@ -64,7 +64,7 @@ const nonceInterceptor: HandlerInterceptor = (next) => {
 export default nonceInterceptor;
 ```
 
-With a custom `waku.server.tsx` using `createPages`, register the same logic through `createInterceptor`:
+With a custom `waku.server.tsx` using `createPages`, register the same logic through `createInterceptor`. A custom entry doesn't load `src/middleware` on its own; see [Middleware](/guides/middleware).
 
 ```ts
 import { tryGetContext } from 'hono/context-storage';
