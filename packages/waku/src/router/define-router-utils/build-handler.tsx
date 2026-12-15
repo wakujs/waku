@@ -294,8 +294,10 @@ export function createBuildHandler({
         });
       });
     }
-    const prefetchCode = getRouterPrefetchCode(moduleIdsByPrefetchRegExp);
-    htmlTasks.forEach((task) => runTask(() => task(prefetchCode)));
+    if (htmlTasks.length) {
+      const prefetchCode = getRouterPrefetchCode(moduleIdsByPrefetchRegExp);
+      htmlTasks.forEach((task) => runTask(() => task(prefetchCode)));
+    }
     await waitForTasks();
     await utils.saveBuildMetadata(
       ROUTER_METADATA.cachedElements,
