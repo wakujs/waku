@@ -43,7 +43,7 @@ const warnLostStaticResponseMetadata = (
   }
   if (lost.length) {
     console.warn(
-      `[waku] Static API route ${routePath} returns ${lost.join(' and ')}, but its static file keeps only the body. Use render: 'dynamic' to keep them.`,
+      `[waku] Static API route ${routePath} returns ${lost.join(' and ')}, but its static file keeps only the body. Use render: 'dynamic' to keep the full response.`,
     );
   }
 };
