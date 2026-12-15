@@ -267,6 +267,35 @@ describe('define-router handleBuild', () => {
     }
   });
 
+  it('checks the extension of the decoded static file name', async () => {
+    const handler = async () => new Response('OK');
+    const router = defineRouter({
+      resolve: async () => null,
+      getBuildPaths: async () => [
+        { pathname: '/feed%2Etxt', routerDefinition: handler },
+        { pathname: '/trailing.', routerDefinition: handler },
+      ],
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      });
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]![0]).toContain(
+        '/trailing. returns Content-Type',
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('wraps EEXIST on static wildcard emit with a clear error', async () => {
     const { handleBuild } = createConfiguredRouter({
       getConfigs: async () => [

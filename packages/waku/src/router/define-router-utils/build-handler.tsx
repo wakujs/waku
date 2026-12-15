@@ -28,6 +28,7 @@ import type {
 
 const warnLostStaticResponseMetadata = (
   routePath: string,
+  fileName: string,
   response: Response,
 ) => {
   const lost: string[] = [];
@@ -35,8 +36,9 @@ const warnLostStaticResponseMetadata = (
     lost.push(`status ${response.status}`);
   }
   const contentType = response.headers.get('content-type');
-  const fileName = routePath.slice(routePath.lastIndexOf('/') + 1);
-  if (contentType && fileName.lastIndexOf('.') <= 0) {
+  const baseName = fileName.slice(fileName.lastIndexOf('/') + 1);
+  const dotIndex = baseName.lastIndexOf('.');
+  if (contentType && (dotIndex <= 0 || dotIndex === baseName.length - 1)) {
     lost.push(`Content-Type ${contentType} on a path without a file extension`);
   }
   if (lost.length) {
@@ -165,7 +167,7 @@ export function createBuildHandler({
             const fileName = decodeFileName(routePath);
             claimFiles(routePath, [fileName]);
             const response = await resolved(req);
-            warnLostStaticResponseMetadata(routePath, response);
+            warnLostStaticResponseMetadata(routePath, fileName, response);
             try {
               await utils.generateFile(fileName, response.body || '');
             } catch (error) {

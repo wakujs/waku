@@ -26,6 +26,15 @@ export function runImmutableRender<T>(cacheId: string, fn: () => T): T {
   return immutableRenderCacheIdStorage.run(cacheId, fn);
 }
 
+export function warnIfImmutableRender(caller: string) {
+  const cacheId = immutableRenderCacheIdStorage.getStore();
+  if (cacheId !== undefined) {
+    console.warn(
+      `[waku] ${caller} ran while rendering a static element (${cacheId}). Static output is cached, so later requests and production builds ignore the intent. Use render: 'dynamic' for it.`,
+    );
+  }
+}
+
 const createRouteIntent = (signal: AbortSignal) => {
   const { promise, resolve } = createWeakPromise();
   let value: RouteIntentData | undefined;
@@ -37,12 +46,6 @@ const createRouteIntent = (signal: AbortSignal) => {
     record(intent: RouteIntentData) {
       if (value || signal.aborted) {
         return;
-      }
-      const cacheId = immutableRenderCacheIdStorage.getStore();
-      if (cacheId !== undefined) {
-        console.warn(
-          `[waku] requestRedirect() or requestNotFound() ran while rendering a static element (${cacheId}). Static output is cached, so later requests and production builds ignore the intent. Use render: 'dynamic' for it.`,
-        );
       }
       value = intent;
       resolve(JSON.stringify(intent));

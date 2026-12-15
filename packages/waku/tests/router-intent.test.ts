@@ -506,12 +506,22 @@ describe('intent metadata', () => {
         });
       });
       expect(warn).toHaveBeenCalledOnce();
-      expect(warn.mock.calls[0]![0]).toContain('(slot/page:/static)');
+      expect(warn.mock.calls[0]![0]).toContain(
+        'requestRedirect() ran while rendering a static element (slot/page:/static)',
+      );
       warn.mockClear();
       await withinRequest(async () => {
         requestRedirect('/login');
+        expect(warn).not.toHaveBeenCalled();
+        await createElementCache().set('slot/page:/later', async () => {
+          requestNotFound();
+          return 'page';
+        });
       });
-      expect(warn).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]![0]).toContain(
+        'requestNotFound() ran while rendering a static element (slot/page:/later)',
+      );
     } finally {
       warn.mockRestore();
     }
