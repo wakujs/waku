@@ -20,11 +20,10 @@ type RouterStore = {
 
 const routerStorage = new AsyncLocalStorage<RouterStore>();
 
-// The cache ID of the immutable element being rendered for the cache.
-const immutableRenderStorage = new AsyncLocalStorage<string>();
+const immutableRenderCacheIdStorage = new AsyncLocalStorage<string>();
 
 export function runImmutableRender<T>(cacheId: string, fn: () => T): T {
-  return immutableRenderStorage.run(cacheId, fn);
+  return immutableRenderCacheIdStorage.run(cacheId, fn);
 }
 
 const createRouteIntent = (signal: AbortSignal) => {
@@ -39,7 +38,7 @@ const createRouteIntent = (signal: AbortSignal) => {
       if (value || signal.aborted) {
         return;
       }
-      const cacheId = immutableRenderStorage.getStore();
+      const cacheId = immutableRenderCacheIdStorage.getStore();
       if (cacheId !== undefined) {
         console.warn(
           `[waku] requestRedirect() or requestNotFound() ran while rendering a static element (${cacheId}). Static output is cached, so later requests and production builds ignore the intent. Use render: 'dynamic' for it.`,

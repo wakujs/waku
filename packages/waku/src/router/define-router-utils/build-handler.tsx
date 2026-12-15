@@ -26,8 +26,6 @@ import type {
   createRouteEntries,
 } from './route-entries.js';
 
-// A static file keeps only the body. The server sends it with status 200 and
-// a type inferred from the file extension.
 const warnLostStaticResponseMetadata = (
   routePath: string,
   response: Response,
