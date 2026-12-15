@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Unstable_ElementSource as ElementSource } from 'waku/minimal/server';
 import { deserializeRsc, serializeRsc } from 'waku/server';
+import { runImmutableRender } from './request-store.js';
 
 const bytesToBase64 = (bytes: Uint8Array) => {
   let binary = '';
@@ -32,14 +33,14 @@ export function createElementCache(
       if (cache.has(cacheId)) {
         return;
       }
-      const entry = (async () => serializeRsc(await render()))().catch(
-        (error) => {
-          if (cache.get(cacheId) === entry) {
-            cache.delete(cacheId);
-          }
-          throw error;
-        },
-      );
+      const entry = runImmutableRender(cacheId, async () =>
+        serializeRsc(await render()),
+      ).catch((error) => {
+        if (cache.get(cacheId) === entry) {
+          cache.delete(cacheId);
+        }
+        throw error;
+      });
       cache.set(cacheId, entry);
       const result = await entry;
       onSerialize?.(cacheId, bytesToBase64(result));
