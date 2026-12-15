@@ -23,7 +23,6 @@ const closed = () => new ReadableStream({ start: (c) => c.close() });
 
 const renderHtml = async () => {
   const { stream } = await renderHtmlStream(closed(), closed(), {
-    rscPath: undefined,
     formState: undefined,
     nonce: undefined,
     extraScriptContent: undefined,
