@@ -41,7 +41,6 @@ type RenderHtmlStream = (
   rscStream: ReadableStream<Uint8Array>,
   rscHtmlStream: ReadableStream<Uint8Array>,
   options: {
-    rscPath: string | undefined;
     formState: ReactFormState | undefined;
     nonce: string | undefined;
     extraScriptContent: string | undefined;

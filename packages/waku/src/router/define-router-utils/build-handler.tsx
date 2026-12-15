@@ -238,7 +238,6 @@ export function createBuildHandler({
                     route={{ path: routePath, query: '', hash: '' }}
                   />,
                   {
-                    rscPath,
                     unstable_extraScriptContent: prefetchCode,
                   },
                 );

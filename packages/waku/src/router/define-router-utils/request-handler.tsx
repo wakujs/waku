@@ -321,7 +321,6 @@ export function createRequestHandler({
               route={{ path: routePath, query, hash: '' }}
             />,
             {
-              rscPath,
               formState,
               status,
               ...(nonce ? { nonce } : {}),

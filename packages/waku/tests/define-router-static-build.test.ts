@@ -75,7 +75,7 @@ describe('define-router handleBuild', () => {
       _html,
       options,
     ) => {
-      scripts.push(options.unstable_extraScriptContent ?? '');
+      scripts.push(options?.unstable_extraScriptContent ?? '');
       return new Response('<!doctype html>');
     };
 

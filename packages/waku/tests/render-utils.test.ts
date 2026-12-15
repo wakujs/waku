@@ -165,9 +165,7 @@ describe('createRenderUtils', () => {
       onError,
     });
 
-    const res = await renderUtils.renderHtml(new ReadableStream(), 'app', {
-      rscPath: '',
-    });
+    const res = await renderUtils.renderHtml(new ReadableStream(), 'app');
 
     expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8');
   });
@@ -188,9 +186,7 @@ describe('createRenderUtils', () => {
     });
 
     for (const response of [
-      await renderUtils.renderHtml(new ReadableStream(), 'app', {
-        rscPath: '',
-      }),
+      await renderUtils.renderHtml(new ReadableStream(), 'app'),
       await renderUtils.renderHtmlFallback(),
     ]) {
       expect(response.headers.get('cache-control')).toBe('private, no-store');
@@ -214,7 +210,6 @@ describe('createRenderUtils', () => {
     });
 
     await renderUtils.renderHtml(new ReadableStream(), 'app', {
-      rscPath: '',
       unstable_extraScriptContent: 'globalThis.prefetch = true;',
     });
 
@@ -246,7 +241,7 @@ describe('createRenderUtils', () => {
     });
 
     await renderUtils.renderRsc({ App: 'app' });
-    await renderUtils.renderHtml(new ReadableStream(), 'html', { rscPath: '' });
+    await renderUtils.renderHtml(new ReadableStream(), 'html');
 
     type RenderOptions = {
       onError: (error: unknown) => string | undefined;

@@ -22,8 +22,7 @@ export type RenderRsc = (
 export type RenderHtml = (
   elementsStream: ReadableStream,
   html: ReactNode,
-  options: {
-    rscPath: string;
+  options?: {
     formState?: unknown;
     status?: number;
     nonce?: string;

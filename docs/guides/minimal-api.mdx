@@ -131,11 +131,9 @@ const handlers: Handlers = {
       return renderRsc({ App: <App name={input.rscPath || 'Waku'} /> });
     }
     if (input.type === 'http' && input.pathname === '/') {
-      const rscPath = '';
       return renderHtml(
         await renderRsc({ App: <App name="Waku" /> }),
         <Slot id="App" />,
-        { rscPath },
       );
     }
     return null;
@@ -151,7 +149,7 @@ const handlers: Handlers = {
     const stream = await renderRsc({ App: <App name="Waku" /> });
     const [rscStream, htmlStream] = stream.tee();
     await generateFile(rscPathToFileName(rscPath), rscStream);
-    const html = await renderHtml(htmlStream, <Slot id="App" />, { rscPath });
+    const html = await renderHtml(htmlStream, <Slot id="App" />);
     await generateFile('index.html', html.body!);
   },
 };
@@ -194,7 +192,7 @@ In the example above, a request to `/` looks like this:
 2. `handleRequest` renders an RSC payload with `renderRsc(...)`.
 3. `handleRequest` passes that payload to `renderHtml(...)` together with an HTML tree containing `<Slot id="App" />`.
 4. The browser loads `src/waku.client.tsx`.
-5. `<Root>` fetches the RSC payload for `rscPath === ''`.
+5. `<Root>` reads the RSC payload streamed with the HTML. Later refetches of the whole page, such as development reloads, use its `initialRscPath`, which defaults to `''`.
 6. `<Slot id="App" />` renders the server element stored under the `App` key.
 
 ### Server API
@@ -309,10 +307,7 @@ if (input.type === 'http' && input.pathname === '/') {
   return renderHtml(
     await renderRsc({ App: <App name="Waku" /> }),
     <Slot id="App" />,
-    {
-      rscPath: '',
-      formState,
-    },
+    { formState },
   );
 }
 ```
@@ -324,7 +319,6 @@ if (input.type === 'http' && input.pathname === '/') {
   return renderHtml(
     await renderRsc({ App: <App name="Waku" /> }),
     <Slot id="App" />,
-    { rscPath: '' },
   );
 }
 
@@ -335,12 +329,12 @@ if (input.type === 'http' && input.pathname === '/api/hello') {
 
 The `utils` argument provides these helpers:
 
-| Utility                                     | Purpose                                                                                                                    |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `renderRsc(elements, options?)`             | Render an RSC payload as a `ReadableStream`. Object keys become RSC IDs; use `options.value` for a server function result. |
-| `renderHtml(elementsStream, html, options)` | Render the full HTML response that boots the client.                                                                       |
-| `renderHtmlFallback(options?)`              | Return the client-rendered HTML shell, without rendering an RSC tree.                                                      |
-| `loadBuildMetadata(key)`                    | Read metadata saved during `handleBuild`.                                                                                  |
+| Utility                                      | Purpose                                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `renderRsc(elements, options?)`              | Render an RSC payload as a `ReadableStream`. Object keys become RSC IDs; use `options.value` for a server function result. |
+| `renderHtml(elementsStream, html, options?)` | Render the full HTML response that boots the client.                                                                       |
+| `renderHtmlFallback(options?)`               | Return the client-rendered HTML shell, without rendering an RSC tree.                                                      |
+| `loadBuildMetadata(key)`                     | Read metadata saved during `handleBuild`.                                                                                  |
 
 `handleRequest` may return any of the following:
 
@@ -352,7 +346,7 @@ The `utils` argument provides these helpers:
 
 Important details:
 
-- `renderHtml` expects an options object such as `{ rscPath: '' }`.
+- `renderHtml` options are `formState`, `status` (default `200`) and `nonce`. The client `<Root>`'s `initialRscPath` decides which payload a page refetches.
 - `renderHtmlFallback({ nonce })` sets the CSP nonce on the client bootstrap script without rendering a route. Use the nonce from your response's CSP header for request-time fallback HTML, including dynamic routes with document SSR disabled. See [Configure CSP](/guides/csp).
 - `renderHtml` and `renderHtmlFallback` accept `unstable_extraScriptContent` for additional bootstrap code. `generateDefaultHtml(fileName, options)` accepts the fallback options for build-time bootstrap code; use request-specific nonces only with request-time HTML, not static files.
 - RSC IDs starting with `_` are reserved for Waku internals.
@@ -444,14 +438,14 @@ supported only as top-level RSC elements.
 
 The build utilities are:
 
-| Utility                                     | Purpose                                                                                              |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `renderRsc(elements, options?)`             | Render an RSC payload stream. Use `options.value` for a server function result.                      |
-| `renderHtml(elementsStream, html, options)` | Render HTML from an RSC stream and client shell.                                                     |
-| `rscPathToFileName(rscPath)`                | Convert an RSC path into the file name of its RSC payload, relative to `dist/public`.                |
-| `saveBuildMetadata(key, value)`             | Persist metadata that will later be available through `loadBuildMetadata(...)` in `handleRequest`.   |
-| `generateFile(fileName, body)`              | Write a file to `dist/public`. Accepts `ReadableStream` or `string`.                                 |
-| `generateDefaultHtml(fileName, options?)`   | Write the default client-rendered HTML shell to `dist/public`, optionally with extra bootstrap code. |
+| Utility                                      | Purpose                                                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `renderRsc(elements, options?)`              | Render an RSC payload stream. Use `options.value` for a server function result.                      |
+| `renderHtml(elementsStream, html, options?)` | Render HTML from an RSC stream and client shell.                                                     |
+| `rscPathToFileName(rscPath)`                 | Convert an RSC path into the file name of its RSC payload, relative to `dist/public`.                |
+| `saveBuildMetadata(key, value)`              | Persist metadata that will later be available through `loadBuildMetadata(...)` in `handleRequest`.   |
+| `generateFile(fileName, body)`               | Write a file to `dist/public`. Accepts `ReadableStream` or `string`.                                 |
+| `generateDefaultHtml(fileName, options?)`    | Write the default client-rendered HTML shell to `dist/public`, optionally with extra bootstrap code. |
 
 A `fileName` is a path under `dist/public` with `/` separators. `generateFile` and `generateDefaultHtml` throw for a name that leaves the directory or has a backslash.
 
@@ -478,7 +472,7 @@ handleBuild: async ({
 
   await generateFile(rscPathToFileName(rscPath), rscStream);
 
-  const html = await renderHtml(htmlStream, <Slot id="App" />, { rscPath });
+  const html = await renderHtml(htmlStream, <Slot id="App" />);
   await generateFile('index.html', html.body!);
 },
 ```
@@ -870,7 +864,6 @@ export default adapter({
       return renderHtml(
         await renderRsc({ App: <App name="Waku" /> }),
         <Slot id="App" />,
-        { rscPath: '' },
       );
     }
     return null;
@@ -911,10 +904,7 @@ if (input.type === 'http' && input.pathname === '/') {
   return renderHtml(
     await renderRsc({ App: <App name="Waku" /> }),
     <Slot id="App" />,
-    {
-      rscPath: '',
-      formState,
-    },
+    { formState },
   );
 }
 ```

@@ -72,7 +72,6 @@ export default adapter(
             sibling: <p>Sibling survived</p>,
           }),
           <CancelRender />,
-          { rscPath: 'cancel-render' },
         );
       }
       if (input.type === 'rsc') {
@@ -119,7 +118,6 @@ export default adapter(
                   <span data-testid="client-child">client child</span>
                 ) : null}
               </Slot>,
-              { rscPath: mode === 'basic' ? '' : mode },
             );
             if (mode === 'cookie') {
               html.headers.append(
