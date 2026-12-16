@@ -21,15 +21,22 @@ const GLOB_SYMBOLS_RE =
 const escapeGlob = (filePath: string) =>
   filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
 
-const resolveRealPath = (file: string) =>
-  fs.existsSync(file) ? normalizePath(fs.realpathSync(file)) : file;
-
-// Vite resolves symlinks in module ids, so a symlinked privateDir is also checked at its target
-const resolvePrivateDirPaths = (root: string, privateDir: string) => {
-  const dir = joinPath(root, privateDir);
-  const realDir = resolveRealPath(dir);
-  return realDir === dir ? [dir] : [dir, realDir];
+const resolveRealPath = (filePath: string) => {
+  try {
+    return normalizePath(fs.realpathSync.native(filePath));
+  } catch {
+    return filePath;
+  }
 };
+
+// Vite may resolve symlinks in the root and in module ids, so privateDir is checked in every form
+const resolvePrivateDirPaths = (root: string, privateDir: string) => [
+  ...new Set([
+    joinPath(root, privateDir),
+    joinPath(resolveRealPath(root), privateDir),
+    resolveRealPath(joinPath(root, privateDir)),
+  ]),
+];
 
 export function privateDirPlugin({
   privateDir,
@@ -40,8 +47,11 @@ export function privateDirPlugin({
     throw new Error('privateDir must be relative to the project root');
   }
   let privatePaths: string[];
-  const isPrivate = (file: string) =>
-    privatePaths.some((privatePath) => file.startsWith(privatePath));
+  // Matches case-insensitively, as Vite's server.fs.deny does
+  const isPrivate = (filePath: string) =>
+    privatePaths.some((privatePath) =>
+      filePath.toLowerCase().startsWith(privatePath),
+    );
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
@@ -51,16 +61,12 @@ export function privateDirPlugin({
         const root = normalizePath(
           viteConfig.root ? path.resolve(viteConfig.root) : process.cwd(),
         );
-        // Vite resolves symlinks in the root after this hook
-        const resolvedRoot = viteConfig.resolve?.preserveSymlinks
-          ? root
-          : resolveRealPath(root);
         return {
           server: {
             fs: {
               deny: [
                 ...(viteConfig.server?.fs?.deny ? [] : VITE_DEFAULT_FS_DENY),
-                ...resolvePrivateDirPaths(resolvedRoot, privateDir).map(
+                ...resolvePrivateDirPaths(root, privateDir).map(
                   (dir) => escapeGlob(dir) + '/**',
                 ),
               ],
@@ -71,13 +77,13 @@ export function privateDirPlugin({
     },
     configResolved(viteConfig) {
       privatePaths = resolvePrivateDirPaths(viteConfig.root, privateDir).map(
-        (dir) => dir + '/',
+        (dir) => dir.toLowerCase() + '/',
       );
     },
     configureServer(server) {
       // @vitejs/plugin-rsc answers this with the module's source
       server.middlewares.use((req, res, next) => {
-        const url = URL.parse(req.url!, 'http://localhost');
+        const url = URL.parse(req.url ?? '', 'http://localhost');
         const filename = url?.searchParams.get('filename');
         if (
           url?.pathname === '/__vite_rsc_findSourceMapURL' &&

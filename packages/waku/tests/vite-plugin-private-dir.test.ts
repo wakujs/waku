@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -23,8 +24,10 @@ import {
   privateDirPlugin,
 } from '../src/lib/vite-plugins/private-dir.js';
 
+// The real temp path, so a symlinked tmpdir (as on macOS) does not change the results
+const tmpRoot = realpathSync(tmpdir());
 const root = normalizePath(
-  mkdtempSync(path.join(tmpdir(), 'waku (private) [dir]+')),
+  mkdtempSync(path.join(tmpRoot, 'waku (private) [dir]+')),
 );
 const inlineConfig = (overrides: InlineConfig = {}): InlineConfig => ({
   root,
@@ -81,6 +84,7 @@ test('refuses files under privateDir however the request names them', async () =
     encodeURI(`/@fs${root}/private/hi.txt`),
     encodeURI(`/@fs/../abcd${root}/private/hi.txt`),
     '/shared/hi.txt',
+    `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${root}/PRIVATE/hi.txt`)}`,
   ]) {
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
@@ -160,7 +164,7 @@ const startRscServer = async (rscRoot: string) => {
 };
 
 test("keeps private modules out of plugin-rsc's source map endpoint", async () => {
-  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc-')));
+  const rscRoot = normalizePath(mkdtempSync(path.join(tmpRoot, 'waku-rsc-')));
   mkdirSync(`${rscRoot}/private`);
   mkdirSync(`${rscRoot}/src`);
   writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
@@ -175,7 +179,7 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
 });
 
 test('refuses a symlinked privateDir at its target', async () => {
-  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc-')));
+  const rscRoot = normalizePath(mkdtempSync(path.join(tmpRoot, 'waku-rsc-')));
   mkdirSync(`${rscRoot}/vault`);
   writeFileSync(`${rscRoot}/vault/secret.ts`, 'export const secret = 1;');
   writeFileSync(`${rscRoot}/vault/hi.txt`, 'hello');
@@ -191,27 +195,44 @@ test('refuses a symlinked privateDir at its target', async () => {
   }
 });
 
-test('refuses a privateDir created later under a symlinked root', async () => {
-  const realRoot = normalizePath(
-    mkdtempSync(path.join(tmpdir(), 'waku-real-')),
-  );
+test('refuses privateDir under a symlinked root in both forms', async () => {
+  const realRoot = normalizePath(mkdtempSync(path.join(tmpRoot, 'waku-real-')));
   const linkRoot = `${realRoot}-link`;
   symlinkSync(realRoot, linkRoot, 'junction');
-  const linkServer = await createServer(
-    inlineConfig({ root: linkRoot, server: { host: '127.0.0.1' } }),
-  );
-  await linkServer.listen();
   try {
-    mkdirSync(`${realRoot}/private`);
-    writeFileSync(`${realRoot}/private/hi.txt`, 'hello');
-    expect(
-      await requestStatus(
-        '/private/hi.txt',
-        (linkServer.httpServer!.address() as AddressInfo).port,
-      ),
-    ).toBe(403);
+    for (const preserveSymlinks of [false, true]) {
+      const linkServer = await createServer(
+        inlineConfig({
+          root: linkRoot,
+          resolve: { preserveSymlinks },
+          server: {
+            host: '127.0.0.1',
+            fs: { allow: [normalizePath(tmpRoot)] },
+          },
+        }),
+      );
+      await linkServer.listen();
+      const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
+      // Created after startup
+      mkdirSync(`${realRoot}/private`, { recursive: true });
+      writeFileSync(`${realRoot}/private/hi.txt`, 'hello');
+      try {
+        for (const rawPath of [
+          '/private/hi.txt',
+          encodeURI(`/@fs${linkRoot}/private/hi.txt`),
+          encodeURI(`/@fs${realRoot}/private/hi.txt`),
+        ]) {
+          expect(
+            await requestStatus(rawPath, linkPort),
+            `${rawPath} preserveSymlinks: ${preserveSymlinks}`,
+          ).toBe(403);
+        }
+      } finally {
+        await linkServer.close();
+        rmSync(`${realRoot}/private`, { recursive: true, force: true });
+      }
+    }
   } finally {
-    await linkServer.close();
     rmSync(linkRoot, { force: true });
     rmSync(realRoot, { recursive: true, force: true });
   }
