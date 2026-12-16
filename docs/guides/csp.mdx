@@ -90,7 +90,7 @@ For more on request context and handler interceptors, see [Request Context](/gui
 
 ### Pass nonce in `waku.server.tsx`
 
-If your adapter allows you to customize `handleRequest`, you can pass it manually:
+With the [Minimal API](/guides/minimal-api), where `waku.server.tsx` handles requests itself, pass the nonce to `renderHtml`. This entry also needs that guide's client entry, `src/waku.client.tsx` with `<Root>` and `<Slot id="App" />`:
 
 ```tsx
 import adapter from 'waku/adapters/default';
@@ -101,9 +101,7 @@ import { encodeBase64 } from 'hono/utils/encode';
 const generateNonce = () => {
   const arrayBuffer = new Uint8Array(16);
   crypto.getRandomValues(arrayBuffer);
-  return 'toBase64' in arrayBuffer
-    ? arrayBuffer.toBase64()
-    : encodeBase64(arrayBuffer.buffer);
+  return encodeBase64(arrayBuffer.buffer);
 };
 
 export default adapter({
@@ -137,5 +135,7 @@ We set a minimal CSP header here. In practice, CSP should be as minimal or stric
 ### Limitation
 
 In the case of SSG, a nonce is not secure because it must be randomly generated for every response. Since SSG produces static HTML, this is not possible. If your security requirements prioritize a nonce over static HTML benefits, consider disabling HTML pre-rendering, or use [SSR Stream Interception](/guides/stream-intercept) if your host platform provides a similar middleware mechanism (e.g. Netlify's Edge Function).
+
+In production, static pages are also served before middleware runs, so they get no CSP header from it at all, while development sends one. Set headers for static pages at the host, or make the pages dynamic.
 
 For this reason `unstable_setNonce` applies to dynamic (request-time) rendering only and has no effect on statically generated HTML. It must be called from within a render scope such as a handler interceptor; called elsewhere it is a no-op. It currently uses an `unstable_` name and may change.

@@ -86,7 +86,35 @@ export const getConfig = async () => {
 };
 ```
 
-For file-system-router apps, wrap the route tree with `RouterProvider`:
+For file-system-router apps, install `jotai` and `waku-jotai`, then create the Jotai integration in the client entry. Mount its `Provider` around Waku's `Router` and pass its enhancer to the `Router`; without this, every page fails with "Wrap Waku Root or Router with the Provider returned by createJotaiIntegration":
+
+```tsx
+// src/waku.client.tsx
+import { StrictMode } from 'react';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
+import { Router } from 'waku/router/client';
+import { createJotaiIntegration } from 'waku-jotai/router/client';
+
+const jotai = createJotaiIntegration();
+const rscEnhancers = [jotai.rscEnhancer];
+
+const app = (
+  <StrictMode>
+    <jotai.Provider>
+      <Router unstable_rscEnhancers={rscEnhancers} />
+    </jotai.Provider>
+  </StrictMode>
+);
+
+if (globalThis.__WAKU_HYDRATE__) {
+  hydrateRoot(document, app, defaultRootOptions);
+} else {
+  createRoot(document, defaultRootOptions).render(app);
+}
+```
+
+Then wrap the route tree with `RouterProvider`:
 
 ```tsx
 // src/pages/_layout.tsx
@@ -106,13 +134,30 @@ export const getConfig = async () => {
 
 Every page or layout that reads `getStore()` or mounts `RouterProvider` must render dynamically: the store is request-scoped and the atom values arrive with each RSC request, so a static render would bake in build-time values.
 
-If you use the Minimal API, use `Provider` and `getStore` from `waku-jotai/minimal`. Unlike `RouterProvider`, this `Provider` needs the RSC request identity as props:
+If you use the Minimal API, create the integration with `createJotaiIntegration` from `waku-jotai/minimal/client` and mount it around Waku's `Root` in the client entry:
+
+```tsx
+const jotai = createJotaiIntegration();
+const rscEnhancers = [jotai.rscEnhancer];
+
+const app = (
+  <jotai.Provider>
+    <Root rscEnhancers={rscEnhancers}>
+      <Slot id="App" />
+    </Root>
+  </jotai.Provider>
+);
+```
+
+On the server, use `Provider` and `getStore` from `waku-jotai/minimal`. Unlike `RouterProvider`, this `Provider` needs the RSC request identity as props:
 
 ```tsx
 <Provider rscPath="" rscParams={rscParams}>
   {children}
 </Provider>
 ```
+
+See the [waku-jotai README](https://github.com/wakujs/waku-jotai) for complete examples.
 
 ## Prefer a Neutral Module When Possible
 
