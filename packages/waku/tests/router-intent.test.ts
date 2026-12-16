@@ -491,6 +491,42 @@ describe('intent metadata', () => {
     expect(renderHtmlFallback).not.toHaveBeenCalled();
   });
 
+  it('warns when a cached static render records an intent', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await withinRequest(async () => {
+        const cache = createElementCache();
+        await cache.set('slot/page:/static', async () => {
+          requestRedirect('/login');
+          return 'page';
+        });
+        expect(getRouteIntent().value).toEqual({
+          status: 307,
+          location: '/login',
+        });
+      });
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]![0]).toContain(
+        'requestRedirect() ran while rendering a static element (slot/page:/static)',
+      );
+      warn.mockClear();
+      await withinRequest(async () => {
+        requestRedirect('/login');
+        expect(warn).not.toHaveBeenCalled();
+        await createElementCache().set('slot/page:/later', async () => {
+          requestNotFound();
+          return 'page';
+        });
+      });
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]![0]).toContain(
+        'requestNotFound() ran while rendering a static element (slot/page:/later)',
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('records navigation without throwing or consuming the normal return value', async () => {
     await withinRequest(async () => {
       const intent = getRouteIntent();

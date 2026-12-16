@@ -217,6 +217,85 @@ describe('define-router handleBuild', () => {
     );
   });
 
+  it('warns when a static API response has metadata its file cannot keep', async () => {
+    const createStaticApiConfig = (
+      name: string,
+      handler: () => Promise<Response>,
+    ) => ({
+      type: 'api' as const,
+      handler,
+      isStatic: true,
+      pathSpec: [{ type: 'literal' as const, name }],
+    });
+    const { handleBuild } = createConfiguredRouter({
+      getConfigs: async () => [
+        createStaticApiConfig('health', async () => new Response('OK')),
+        createStaticApiConfig('missing.json', async () =>
+          Response.json({}, { status: 404 }),
+        ),
+        createStaticApiConfig('feed.xml', async () => {
+          return new Response('<rss />', {
+            headers: { 'content-type': 'application/rss+xml' },
+          });
+        }),
+        createStaticApiConfig('empty', async () => new Response(null)),
+      ],
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: vi.fn().mockResolvedValue(new Response('<!doctype html>')),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn().mockResolvedValue(undefined),
+        generateFile: vi.fn().mockResolvedValue(undefined),
+        generateDefaultHtml: vi.fn().mockResolvedValue(undefined),
+        unstable_registerPrunableFile: vi.fn(),
+      });
+      const messages = warn.mock.calls.map(([message]) => String(message));
+      expect(messages).toHaveLength(2);
+      expect(messages).toContainEqual(
+        expect.stringContaining(
+          '/health returns Content-Type text/plain;charset=UTF-8 on a path without a file extension',
+        ),
+      );
+      expect(messages).toContainEqual(
+        expect.stringContaining('/missing.json returns status 404,'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('checks the extension of the decoded static file name', async () => {
+    const handler = async () => new Response('OK');
+    const router = defineRouter({
+      resolve: async () => null,
+      getBuildPaths: async () => [
+        { pathname: '/feed%2Etxt', routerDefinition: handler },
+        { pathname: '/trailing.', routerDefinition: handler },
+      ],
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await router.handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: async () => new Response(''),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: vi.fn(),
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      });
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]![0]).toContain(
+        '/trailing. returns Content-Type',
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('wraps EEXIST on static wildcard emit with a clear error', async () => {
     const { handleBuild } = createConfiguredRouter({
       getConfigs: async () => [

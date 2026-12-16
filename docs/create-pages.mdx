@@ -59,10 +59,11 @@ const pages = createPages(
 
     // Create API endpoint
     createApi({
-      render: 'static',
+      render: 'dynamic',
       path: '/health',
-      method: 'GET',
-      handler: async () => new Response('OK'),
+      handlers: {
+        GET: async () => new Response('OK'),
+      },
     }),
   ],
 );
@@ -636,7 +637,7 @@ composition and integration migration examples.
 
 APIs are created with `createApi` inside `createPages`. Unlike file-system API routes, programmatic API paths are used as written.
 
-Static APIs support `GET` handlers and can be emitted at build time:
+Static APIs support `GET` handlers and can be emitted at build time. The build writes only the response body to a file, which is then served with status `200` and a content type inferred from the file extension, so give the path an extension such as `.xml` or `.json`. Use `render: 'dynamic'` when the response needs its own status or headers; the build warns when a static API returns a non-200 status or sets `Content-Type` on a path without an extension.
 
 ```tsx
 // ./src/waku.server.tsx
@@ -684,7 +685,7 @@ Static APIs with dynamic segments can use `staticPaths`, similar to static pages
 ```tsx
 createApi({
   render: 'static',
-  path: '/feeds/[category]',
+  path: '/feeds/[category].txt',
   method: 'GET',
   staticPaths: ['news', 'docs'],
   handler: async (_req, { params }) => {

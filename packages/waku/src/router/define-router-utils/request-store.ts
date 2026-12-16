@@ -20,6 +20,21 @@ type RouterStore = {
 
 const routerStorage = new AsyncLocalStorage<RouterStore>();
 
+const immutableRenderCacheIdStorage = new AsyncLocalStorage<string>();
+
+export function runImmutableRender<T>(cacheId: string, fn: () => T): T {
+  return immutableRenderCacheIdStorage.run(cacheId, fn);
+}
+
+export function warnIfImmutableRender(caller: string) {
+  const cacheId = immutableRenderCacheIdStorage.getStore();
+  if (cacheId !== undefined) {
+    console.warn(
+      `[waku] ${caller} ran while rendering a static element (${cacheId}). Static output is cached, so later requests and production builds ignore the intent. Render it dynamically instead (render: 'dynamic', or a mutable source in a custom router).`,
+    );
+  }
+}
+
 const createRouteIntent = (signal: AbortSignal) => {
   const { promise, resolve } = createWeakPromise();
   let value: RouteIntentData | undefined;
