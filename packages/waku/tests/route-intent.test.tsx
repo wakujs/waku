@@ -183,6 +183,52 @@ test('a navigation commits while its intent stays pending', async () => {
   expect(controls.elements[INTENT_ID]).toBe(pending.promise);
 });
 
+test('a follow reloads at most once per build on a build mismatch', async () => {
+  vi.stubEnv('WAKU_BUILD_ID', 'current');
+  sessionStorage.setItem('waku:build-id-mismatch-reload:current', '');
+  const reload = vi
+    .spyOn(window.location, 'reload')
+    .mockImplementation(() => {});
+  const caught = vi
+    .spyOn(ErrorBoundary.prototype, 'componentDidCatch')
+    .mockImplementation(() => {});
+  const appRoot = (
+    <>
+      <Probe />
+      <ErrorBoundary>
+        <Children />
+      </ErrorBoundary>
+    </>
+  );
+  try {
+    const intent = deferIntent();
+    mocks.queue.push({
+      ...payload('/one', intent.promise),
+      root: appRoot,
+      _buildId: 'current',
+    });
+    await mount();
+    mocks.queue.push({
+      ...payload('/two'),
+      root: appRoot,
+      _buildId: 'previous',
+    });
+    await act(async () => {
+      intent.resolve({ status: 307, location: '/two' });
+      await flush();
+    });
+    expect(reload).not.toHaveBeenCalled();
+    expect(caught).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'RSC response is from a different build',
+      }),
+      expect.anything(),
+    );
+  } finally {
+    sessionStorage.clear();
+  }
+});
+
 test('a ready redirect retains content until its destination loads', async () => {
   mocks.queue.push(payload('/one'));
   const view = await mount();
