@@ -25,6 +25,9 @@ export function privateDirPlugin({
 }: {
   privateDir: string;
 }): Plugin {
+  if (path.isAbsolute(privateDir)) {
+    throw new Error('privateDir must be relative to the project root');
+  }
   let privatePath: string;
   return {
     name: 'waku:vite-plugins:private-dir',
@@ -49,6 +52,21 @@ export function privateDirPlugin({
     },
     configResolved(viteConfig) {
       privatePath = joinPath(viteConfig.root, privateDir) + '/';
+    },
+    configureServer(server) {
+      // @vitejs/plugin-rsc answers this with the module's source
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url!, 'http://localhost');
+        if (
+          url.pathname === '/__vite_rsc_findSourceMapURL' &&
+          url.searchParams.get('filename')?.startsWith(privatePath)
+        ) {
+          res.statusCode = 403;
+          res.end();
+          return;
+        }
+        next();
+      });
     },
     load(id) {
       if (this.environment.name === 'rsc') {

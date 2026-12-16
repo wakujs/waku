@@ -74,6 +74,7 @@ test('refuses files under privateDir however the request names them', async () =
     encodeURI(`/@fs${root}/private/hi.txt`),
     encodeURI(`/@fs/../abcd${root}/private/hi.txt`),
     '/shared/hi.txt',
+    `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${root}/private/hi.txt`)}`,
   ]) {
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
@@ -82,6 +83,11 @@ test('refuses files under privateDir however the request names them', async () =
 test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
+  expect(
+    await requestStatus(
+      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${root}/src/hi.txt`)}`,
+    ),
+  ).toBe(404);
 });
 
 test("keeps Vite's default deny list", async () => {
@@ -112,4 +118,10 @@ test('denies a custom privateDir only', async () => {
   expect(isFileLoadingAllowed(config, `${root}/secrets/hi.txt`)).toBe(false);
   expect(isFileLoadingAllowed(config, `${root}/private/hi.txt`)).toBe(true);
   expect(isFileLoadingAllowed(config, `${root}/src/secrets/hi.txt`)).toBe(true);
+});
+
+test('refuses an absolute privateDir', () => {
+  expect(() => privateDirPlugin({ privateDir: `${root}/private` })).toThrow(
+    'privateDir must be relative to the project root',
+  );
 });
