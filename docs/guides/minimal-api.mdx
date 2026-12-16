@@ -21,7 +21,7 @@ If you are building an application, use `waku/router` instead. The minimal API d
 - automatic prerender planning
 - page conventions such as `layout.tsx`, `page.tsx`, or `404.tsx`
 
-If you need programmatic routing while keeping Waku's router behavior, see the [`createPages` reference](/create-pages) or [Custom Router](/guides/custom-router). If you are implementing a deployment/runtime adapter, start with [Adapter Authoring](/guides/adapter-authoring).
+If you need programmatic routing while keeping Waku's router behavior, see the [`createPages` reference](https://github.com/wakujs/waku/blob/main/docs/create-pages.mdx) or [Custom Router](/guides/custom-router). If you are implementing a deployment/runtime adapter, start with [Adapter Authoring](/guides/adapter-authoring).
 
 Waku Router's use of these primitives is described in [Router Protocol](/guides/router-protocol). Its route IDs and navigation policy belong to Router, not Minimal.
 
@@ -763,7 +763,7 @@ function for effect cleanup and is a no-op in production.
 
 Pass a fixed array of `Unstable_RscEnhancer` functions to `Root_UNSTABLE.rscEnhancers`. An enhancer can rewrite inputs, wrap the supplied transport, or transform decoded results. The last array entry is outermost: `[A, B]` sends requests through `B → A → server` and returns results through `server → A → B`.
 
-Configure the array in your [client entry](/create-pages#client-entry-point):
+Configure the array in your [client entry](https://github.com/wakujs/waku/blob/main/docs/create-pages.mdx#client-entry-point):
 
 ```tsx
 import { StrictMode } from 'react';
