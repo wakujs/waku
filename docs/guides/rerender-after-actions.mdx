@@ -97,7 +97,7 @@ See [Redirects and Not Found](/guides/redirects-and-not-found).
 
 ## Forms Without JavaScript
 
-Without JavaScript, the form posts to the page and Waku renders that page after the action runs, so the document already includes the change. Calling `requestRefresh()` there also works; it renders the same page.
+Without JavaScript, a form whose `action` is the server function itself posts to the page, and Waku renders that page after the action runs, so the document already includes the change. A form whose `action` is a client function, like `AddToCart` above, needs JavaScript. Calling `requestRefresh()` there also works; it renders the same page.
 
 ## Avoid Rerendering From an Effect
 

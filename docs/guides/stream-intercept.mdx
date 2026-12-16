@@ -57,6 +57,6 @@ export default streamInterceptor;
 
 ### Step 2: Verify the changes
 
-After restarting the server, inspect the HTML source of your page. You should see the `lang` attribute on the `<html>` element.
+After restarting the server, inspect the HTML source of your page. You should see the `lang` attribute on the `<html>` element. In production this applies to dynamic pages only: static pages are served from `dist/public` before middleware runs, so set their `lang` in the root component instead.
 
 For more on request-scoped data, see [Request Context](/guides/request-context).

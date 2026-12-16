@@ -28,16 +28,16 @@ Waku adds conventions, not a parallel programming model. Routing is files in `sr
 
 ### 5. Portable across runtimes
 
-The same application deploys through adapters to Node.js, Vercel, Netlify, Cloudflare, AWS Lambda, Deno, and Bun. The React programming model does not change per host; only runtime-specific capabilities (like filesystem access) vary.
+The same application deploys through adapters to Node.js, Vercel, Netlify, and Cloudflare, and experimentally to AWS Lambda, Deno, and Bun. The React programming model does not change per host; only runtime-specific capabilities (like filesystem access) vary.
 
 ## Where code runs
 
-| Code                        | Where it runs          | When it runs              |
-| --------------------------- | ---------------------- | ------------------------- |
-| Static page or layout       | Server (build machine) | Once, at build time       |
-| Dynamic page or layout      | Server                 | On every request          |
-| Server function / API route | Server                 | When invoked              |
-| Client component            | Browser                | On render and interaction |
+| Code                        | Where it runs          | When it runs                                             |
+| --------------------------- | ---------------------- | -------------------------------------------------------- |
+| Static page or layout       | Server (build machine) | Once, at build time                                      |
+| Dynamic page or layout      | Server                 | On every request                                         |
+| Server function / API route | Server                 | When invoked; a static API route runs once at build time |
+| Client component            | Browser                | On render and interaction                                |
 
 One nuance: client components also execute once on the server per page render to produce the initial HTML (server-side rendering), then hydrate in the browser.
 

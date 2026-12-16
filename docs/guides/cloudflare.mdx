@@ -214,12 +214,12 @@ import { env } from 'cloudflare:workers'; // eslint-disable-line import/no-unres
 
 const get404Html = async () => {
   return env.ASSETS
-    ? await (await env.ASSETS.fetch('https://example.com/404.html')).text()
+    ? await (await env.ASSETS.fetch('http://localhost/404.html')).text()
     : '';
 };
 ```
 
-Note that `ASSETS.fetch` requires a fully qualified URL, but the origin is ignored. You can use `https://example.com` or any valid origin. It is just an internal request.
+Note that `ASSETS.fetch` requires a fully qualified URL, but the origin is ignored in production; it is just an internal request. Use `http://localhost`: under `waku dev`, Vite's `server.allowedHosts` rejects other hosts such as `example.com`.
 
 It is also possible to always run the worker before serving static assets. See the documentation for [`run_worker_first`](https://developers.cloudflare.com/workers/static-assets/binding/#run_worker_first).
 

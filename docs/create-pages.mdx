@@ -849,7 +849,7 @@ This allows you to have a `dynamic` slice component while keeping the rest of th
 
 Slug slices support dynamic segments in their ID, similar to dynamic route paths. This lets you create a single slice definition that handles many concrete IDs by extracting parameters from the path and passing them in the `params` prop.
 
-Slug slices use `render: 'dynamic'` and are always loaded lazily, since concrete IDs are not known at build time.
+A dynamic slug slice is loaded lazily, since its concrete IDs are not known at build time. A static slug slice lists its IDs with `staticPaths` instead, like a static slug page, and its concrete slices are prerendered.
 
 ```tsx
 // ./src/components/tooltip-slice.tsx
