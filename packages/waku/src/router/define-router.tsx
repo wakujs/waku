@@ -14,6 +14,7 @@ import {
   getServerFunctionContext,
   runWithRouterStore,
   setNonce,
+  warnIfImmutableRender,
 } from './define-router-utils/request-store.js';
 import type { HandlerInterceptor } from './define-router-utils/request-store.js';
 import { createRouteEntries } from './define-router-utils/route-entries.js';
@@ -69,6 +70,7 @@ export function requestRefresh(): void {
  * are not guaranteed to be aborted.
  */
 export function requestNotFound(): void {
+  warnIfImmutableRender('requestNotFound()');
   getRouteIntent().record({ status: 404 });
 }
 
@@ -127,6 +129,7 @@ export function requestRedirect(
   to: NavigationHref | `http://${string}` | `https://${string}` | URL,
   status: 303 | 307 | 308 = 307,
 ): void {
+  warnIfImmutableRender('requestRedirect()');
   const intent = getRouteIntent();
   if (!intent.value) {
     intent.record({ status, location: getRedirectLocation(to) });

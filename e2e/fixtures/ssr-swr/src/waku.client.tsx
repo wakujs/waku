@@ -14,7 +14,7 @@ const rootElement = (
   </StrictMode>
 );
 
-if ((globalThis as any).__WAKU_HYDRATE__) {
+if (globalThis.__WAKU_HYDRATE__) {
   hydrateRoot(document, rootElement, defaultRootOptions);
 } else {
   createRoot(document, defaultRootOptions).render(rootElement);

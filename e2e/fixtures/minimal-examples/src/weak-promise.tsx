@@ -93,5 +93,5 @@ export const handleWeakPromise: Unstable_HandleRequest = async (
   if (input.type === 'rsc' || input.pathname === '/weak-flight') {
     return stream;
   }
-  return renderHtml(stream, <Slot id={WEAK_APP_ID} />, { rscPath: 'weak' });
+  return renderHtml(stream, <Slot id={WEAK_APP_ID} />);
 };

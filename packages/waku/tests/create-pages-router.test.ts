@@ -183,8 +183,8 @@ describe('createPages router integration', () => {
         async (
           _elements: unknown,
           _html: unknown,
-          options: { status?: number },
-        ) => new Response('html', { status: options.status ?? 200 }),
+          options?: { status?: number },
+        ) => new Response('html', { status: options?.status ?? 200 }),
       ),
       renderHtmlFallback: vi.fn(),
       loadBuildMetadata: vi.fn(),

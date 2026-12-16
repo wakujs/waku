@@ -116,7 +116,7 @@ const app = (
     <Router />
   </ErrorBoundary>
 );
-if ((globalThis as any).__WAKU_HYDRATE__) {
+if (globalThis.__WAKU_HYDRATE__) {
   hydrateRoot(document, app, defaultRootOptions);
 } else {
   createRoot(document, defaultRootOptions).render(app);
@@ -144,7 +144,7 @@ The optional `getBuildPaths` returns pathname strings, without queries or fragme
 
 - Routes with only immutable sources emit RSC and HTML files.
 - Mutable routes cache only their immutable sources; mutable content is rendered at runtime.
-- HTTP handlers emit their response bodies as static files.
+- HTTP handlers emit their response bodies as static files. The status and headers are not kept; the file is served with status `200` and a content type inferred from its extension.
 - Immutable routes with `noSsr` emit RSC and a default client-rendered HTML document.
 
 For explicit build planning, return `{ pathname, routerDefinition?, prerender?, prefetchRegExp? }` targets. `routerDefinition` supplies a build-specific router definition or an HTTP handler rather than calling `resolve`. `prerender: false` caches only immutable sources without emitting a page, even when every source is immutable. `prefetchRegExp` is a regular expression matching paths that share the target's client modules.

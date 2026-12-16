@@ -731,7 +731,8 @@ export function createPages<
     } else if (
       page.render === 'static' &&
       numSlugs > 0 &&
-      'staticPaths' in page
+      'staticPaths' in page &&
+      page.staticPaths
     ) {
       forEachConcreteStaticPath(
         pathSpec,
@@ -757,6 +758,14 @@ export function createPages<
       );
     } else if (page.render === 'dynamic' && numWildcards <= 1) {
       addRoute(pathKey, pageEntry, page.path);
+    } else if (page.render === 'static' && numSlugs > 0) {
+      throw new Error(
+        `Static page ${page.path} has params, so it needs staticPaths. Add staticPaths, or set render: 'dynamic' (for a file in src/pages, in its getConfig).`,
+      );
+    } else if (page.render === 'dynamic') {
+      throw new Error(
+        `Page ${page.path} has more than one catch-all segment. Use at most one.`,
+      );
     } else {
       throw new Error('Invalid page configuration ' + JSON.stringify(page));
     }

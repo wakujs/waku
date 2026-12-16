@@ -80,7 +80,7 @@ export const getConfig = async () => {
 };
 ```
 
-API routes are dynamic by default. If an API route produces a build-time resource, mark it static too:
+API routes are dynamic by default. If an API route produces a build-time resource, mark it static too. Only the body is written; the host serves the file with a content type inferred from its extension, so keep one in the file name:
 
 ```ts
 // src/pages/_api/rss.xml.ts

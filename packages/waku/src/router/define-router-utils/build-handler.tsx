@@ -26,6 +26,28 @@ import type {
   createRouteEntries,
 } from './route-entries.js';
 
+const warnLostStaticResponseMetadata = (
+  routePath: string,
+  fileName: string,
+  response: Response,
+) => {
+  const lost: string[] = [];
+  if (response.status !== 200) {
+    lost.push(`status ${response.status}`);
+  }
+  const contentType = response.headers.get('content-type');
+  const baseName = fileName.slice(fileName.lastIndexOf('/') + 1);
+  const dotIndex = baseName.lastIndexOf('.');
+  if (contentType && (dotIndex <= 0 || dotIndex === baseName.length - 1)) {
+    lost.push(`Content-Type ${contentType} on a path without a file extension`);
+  }
+  if (lost.length) {
+    console.warn(
+      `[waku] Static API route ${routePath} returns ${lost.join(' and ')}, but its static file keeps only the body. Serve it dynamically instead (render: 'dynamic', or leave it out of getBuildPaths in a custom router).`,
+    );
+  }
+};
+
 export type BuildPath =
   | string
   | {
@@ -145,6 +167,7 @@ export function createBuildHandler({
             const fileName = decodeFileName(routePath);
             claimFiles(routePath, [fileName]);
             const response = await resolved(req);
+            warnLostStaticResponseMetadata(routePath, fileName, response);
             try {
               await utils.generateFile(fileName, response.body || '');
             } catch (error) {
@@ -238,7 +261,6 @@ export function createBuildHandler({
                     route={{ path: routePath, query: '', hash: '' }}
                   />,
                   {
-                    rscPath,
                     unstable_extraScriptContent: prefetchCode,
                   },
                 );
