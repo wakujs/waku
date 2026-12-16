@@ -666,6 +666,8 @@ export const getConfig = async () => {
 
 Slices are reusable components that are defined in the `src/pages/_slices` directory. They allow you to compose pages by assembling components like normal React components while specifying alternate rendering patterns.
 
+Any client can request a slice by its ID, whether or not a page renders it. Check access inside a slice that shows private data, as you would in a page.
+
 #### Creating slices
 
 Slices are created by placing files in the `src/pages/_slices` directory. The slice ID corresponds to the filename, and nested slices use the full path as the ID.
@@ -1041,6 +1043,8 @@ export const getConfig = async () => {
   } as const;
 };
 ```
+
+Read these files at runtime, as above. Importing one as an asset, such as `import url from '../../private/report.pdf?url'` in a page, publishes it: the build copies it to the public output, or inlines a small file in the page.
 
 ## Middleware
 
@@ -1447,6 +1451,8 @@ By default all environment variables are considered private and are accessible o
 
 A special `WAKU_PUBLIC_` prefix is required to make an environment variable public and accessible in client components. They will be present as cleartext in the production JavaScript bundle sent to users' browsers.
 
+Vite also exposes variables that start with `VITE_` to client code, so they are public too. Don't give a secret that prefix.
+
 ### Runtime agnostic (recommended)
 
 Environment variables are available on the server via the Waku `getEnv` function and on the client via `import.meta.env`.
@@ -1478,6 +1484,8 @@ export const ClientComponent = () => {
 In Node.js environments, `process.env` may also be used.
 
 ## Deployment
+
+Some targets below use your own `./src/waku.server.tsx`, which does not load `./src/middleware` on its own; see [Middleware](https://waku.gg/guides/middleware) to pass it to the adapter.
 
 ### Node.js (default)
 

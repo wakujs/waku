@@ -330,7 +330,8 @@ root layout, read during render, is enough.
 - Waku projects are ESM. A `postcss.config.js` using `module.exports` must become
   `export default` (or be renamed `.cjs`).
 - `NEXT_PUBLIC_*` variables become `WAKU_PUBLIC_*`, read in client code as
-  `import.meta.env.WAKU_PUBLIC_*`; every other variable stays on the server.
+  `import.meta.env.WAKU_PUBLIC_*`. Vite also exposes `VITE_*` variables to the
+  client; every other variable stays on the server.
   Read those with `getEnv()` from `waku` rather than `process.env`, which not
   every runtime provides: code copied from `lib/` that reads `process.env` can
   pass on Node.js and fail after deploying elsewhere.
