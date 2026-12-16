@@ -4,6 +4,7 @@ import {
   realpathSync,
   rmSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import http from 'node:http';
@@ -94,6 +95,32 @@ test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
   expect(await requestStatus('//')).toBe(404);
+});
+
+test('follows a root that a later config hook sets', async () => {
+  const movedServer = await createServer(
+    inlineConfig({
+      server: { host: '127.0.0.1' },
+      plugins: [
+        privateDirPlugin({ privateDir: 'private' }),
+        {
+          name: 'move-root',
+          config: { order: 'post', handler: () => ({ root: `${root}/src` }) },
+        },
+      ],
+    }),
+  );
+  await movedServer.listen();
+  try {
+    expect(
+      await requestStatus(
+        `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${root}/src/private/hi.txt`)}`,
+        (movedServer.httpServer!.address() as AddressInfo).port,
+      ),
+    ).toBe(403);
+  } finally {
+    await movedServer.close();
+  }
 });
 
 test("keeps Vite's default deny list", async () => {
@@ -235,7 +262,7 @@ test('refuses privateDir under a symlinked root in both forms', async () => {
       }
     }
   } finally {
-    rmSync(linkRoot, { force: true });
+    unlinkSync(linkRoot);
     rmSync(realRoot, { recursive: true, force: true });
   }
 });

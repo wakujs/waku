@@ -75,6 +75,15 @@ export function privateDirPlugin({
         };
       },
     },
+    configResolved(viteConfig) {
+      // A later config hook may have changed the root
+      privateDirPaths = [
+        ...new Set([
+          ...privateDirPaths,
+          ...resolvePrivateDirPaths(viteConfig.root, privateDir),
+        ]),
+      ];
+    },
     configureServer(server) {
       // @vitejs/plugin-rsc answers this with the module's source
       server.middlewares.use((req, res, next) => {
