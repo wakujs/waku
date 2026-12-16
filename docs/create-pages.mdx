@@ -580,21 +580,25 @@ Root component is a special component that is rendered at the root of html docum
 
 ```tsx
 // ./src/components/root.tsx
+import type { ReactNode } from 'react';
+import { ErrorBoundary } from 'waku/router/client';
 
-export const Root = ({ children }) => {
+export const Root = ({ children }: { children: ReactNode }) => {
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </head>
-      <body>{children}</body>
-    </html>
+    <ErrorBoundary>
+      <html lang="en">
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        </head>
+        <body>{children}</body>
+      </html>
+    </ErrorBoundary>
   );
 };
 ```
 
-Add this with `createRoot` function inside `createPages`.
+Add this with `createRoot` function inside `createPages`. It replaces Waku's default root, so keep its `ErrorBoundary`; without it, a render error leaves a blank page.
 
 #### Note About `<head>`
 

@@ -61,17 +61,20 @@ document shell is `src/pages/_root.tsx` and `_layout.tsx` renders inside it.
 ```tsx
 // src/pages/_root.tsx
 import type { ReactNode } from 'react';
+import { ErrorBoundary } from 'waku/router/client';
 import '../styles.css';
 
 export default function RootElement({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </head>
-      <body>{children}</body>
-    </html>
+    <ErrorBoundary>
+      <html lang="en">
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        </head>
+        <body>{children}</body>
+      </html>
+    </ErrorBoundary>
   );
 }
 
@@ -79,7 +82,8 @@ export const getConfig = async () => ({ render: 'static' }) as const;
 ```
 
 Next.js adds the charset and viewport tags for you. A `_root.tsx` replaces
-Waku's default document head, so it declares them itself.
+Waku's default root, so it declares them itself and keeps the root's
+`ErrorBoundary`; without it, a render error leaves a blank page.
 
 ### Dynamic pages declare it
 

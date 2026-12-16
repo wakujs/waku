@@ -33,8 +33,8 @@ To enable Lambda response streaming, set `streaming: true` in the adapter option
 
 ```ts
 // src/waku.server.tsx
+import { fsRouter } from 'waku';
 import adapter from 'waku/adapters/aws-lambda';
-import { fsRouter } from 'waku/router/server';
 
 export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
   streaming: true,

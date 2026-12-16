@@ -68,7 +68,7 @@ With a custom `waku.server.tsx` using `createPages`, register the same logic thr
 
 ```ts
 import { tryGetContext } from 'hono/context-storage';
-import { unstable_setNonce as setNonce } from 'waku/router/server';
+import { createPages, unstable_setNonce as setNonce } from 'waku/router/server';
 
 createPages(async ({ createPage, createInterceptor }) => {
   createInterceptor((next) => {
