@@ -12,7 +12,7 @@ The entry point for programmatic routing in Waku projects is `./src/waku.server.
 
 Static React components produce content only. Components that call
 `requestRedirect()` or `requestNotFound()` during rendering must use
-`render: 'dynamic'`; see [Redirects and Not Found](/guides/redirects-and-not-found).
+`render: 'dynamic'`; see [Redirects and Not Found](https://waku.gg/guides/redirects-and-not-found).
 
 For example, you can statically prerender a global header and footer in the root layout at build time, but dynamically render the rest of a home page at request time for personalized user experiences.
 
@@ -83,7 +83,7 @@ The default template has no `src/waku.server.tsx`: Waku builds the server entry 
   });
   ```
 
-  See [Middleware](/guides/middleware) for test files and `middlewareFns`.
+  See [Middleware](https://waku.gg/guides/middleware) for test files and `middlewareFns`.
 
 - `src/pages.gen.ts` holds route types generated from `src/pages`, and `createPages` doesn't regenerate it. Delete it, together with `src/pages` if you no longer use the file-system router; otherwise its stale routes conflict with your own `RouteConfig`.
 
@@ -404,7 +404,7 @@ export default adapter(pages);
 
 Once this is done, string navigation targets use the inferred paths. In this case, the one valid use would be `<Link to="/" />`, but as you add more pages to the router, this type will grow to include them.
 
-For parameterized URLs, use `unstable_createRouteHref` from `waku/router`. Its factories infer params and search from a local pattern and optional codec. This augmentation checks raw string hrefs, not factory patterns: without generated route metadata, a factory for an unknown path is accepted by navigation. See [Typed Routes](/guides/typed-routes#what-the-types-check).
+For parameterized URLs, use `unstable_createRouteHref` from `waku/router`. Its factories infer params and search from a local pattern and optional codec. This augmentation checks raw string hrefs, not factory patterns: without generated route metadata, a factory for an unknown path is accepted by navigation. See [Typed Routes](https://waku.gg/guides/typed-routes#what-the-types-check).
 
 #### PageProps
 
@@ -634,7 +634,7 @@ You can omit `./src/waku.client.tsx` unless you need to modify it.
 
 To configure a request pipeline, pass `unstable_rscEnhancers` to `Router` here.
 Router snapshots the array for its lifetime and wraps it with its built-in server
-function routing. See [Request enhancers](/guides/minimal-api#request-enhancers) for
+function routing. See [Request enhancers](https://waku.gg/guides/minimal-api#request-enhancers) for
 composition and integration migration examples.
 
 ### APIs
@@ -703,6 +703,8 @@ Wildcard API params are passed as `string[]`, and named segment params are passe
 ### Slices
 
 Slices are reusable components that can be rendered `static` or `dynamic` in their own right. This allows for patterns like adding `static` components wherever they'll compose nicely inside your `dynamic` or `static` layouts & pages.
+
+Any client can request a slice by its ID, whether or not a page renders it. Check access inside a slice that shows private data, as you would in a page.
 
 #### Creating slices
 
@@ -960,7 +962,7 @@ export default adapter(pages);
 
 The `HandlerInterceptor` type is available from `waku/router/server`. The file-system router has an equivalent `src/pages/_interceptors/` convention, where modules are registered in sorted filename order (so the first becomes the outermost wrapper).
 
-See [Request Context](/guides/request-context) for seeding your own store and [Configure CSP](/guides/csp) for the nonce recipe.
+See [Request Context](https://waku.gg/guides/request-context) for seeding your own store and [Configure CSP](https://waku.gg/guides/csp) for the nonce recipe.
 
 ### Build options
 
