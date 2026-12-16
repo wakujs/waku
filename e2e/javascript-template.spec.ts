@@ -55,6 +55,7 @@ test.describe('javascript template', () => {
         `http://localhost:${port}//example.com/`,
         { maxRedirects: 0 },
       );
+      expect(doubleSlash.status()).toBe(301);
       expect(doubleSlash.headers().location).toBe('/example.com');
     },
   );

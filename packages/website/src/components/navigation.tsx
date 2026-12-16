@@ -114,6 +114,7 @@ const DocLink = ({ link }: LinkProps) => {
         href={link.to}
         onClick={(event) => {
           if (
+            event.button !== 0 ||
             event.metaKey ||
             event.ctrlKey ||
             event.shiftKey ||
