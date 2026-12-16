@@ -42,8 +42,12 @@ const warnLostStaticResponseMetadata = (
     lost.push(`Content-Type ${contentType} on a path without a file extension`);
   }
   if (lost.length) {
+    const extensionFix =
+      response.status === 200
+        ? ', or give its path the file extension of its content type'
+        : '';
     console.warn(
-      `[waku] Static API route ${routePath} returns ${lost.join(' and ')}, but its static file keeps only the body. Serve it dynamically instead (render: 'dynamic', or leave it out of getBuildPaths in a custom router).`,
+      `[waku] Static API route ${routePath} returns ${lost.join(' and ')}, but its static file keeps only the body. Serve it dynamically instead (render: 'dynamic', or leave it out of getBuildPaths in a custom router)${extensionFix}.`,
     );
   }
 };
