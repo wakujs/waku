@@ -541,7 +541,7 @@ pages/
 
 ### Router paths type safety
 
-Import `PageProps` from `waku/router` for type-safe access to route parameters (as shown in the examples above). The type provides `path`, `query`, and the segment parameters in `params`:
+Import `PageProps` from `waku/router` for type-safe access to route parameters (as shown in the examples above). The type provides `path`, the segment parameters in `params`, and, on dynamic pages, `query`:
 
 ```ts
 PageProps<'/blog/[slug]'>;
