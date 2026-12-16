@@ -190,3 +190,29 @@ test('refuses a symlinked privateDir at its target', async () => {
     await close();
   }
 });
+
+test('refuses a privateDir created later under a symlinked root', async () => {
+  const realRoot = normalizePath(
+    mkdtempSync(path.join(tmpdir(), 'waku-real-')),
+  );
+  const linkRoot = `${realRoot}-link`;
+  symlinkSync(realRoot, linkRoot, 'junction');
+  const linkServer = await createServer(
+    inlineConfig({ root: linkRoot, server: { host: '127.0.0.1' } }),
+  );
+  await linkServer.listen();
+  try {
+    mkdirSync(`${realRoot}/private`);
+    writeFileSync(`${realRoot}/private/hi.txt`, 'hello');
+    expect(
+      await requestStatus(
+        '/private/hi.txt',
+        (linkServer.httpServer!.address() as AddressInfo).port,
+      ),
+    ).toBe(403);
+  } finally {
+    await linkServer.close();
+    rmSync(linkRoot, { force: true });
+    rmSync(realRoot, { recursive: true, force: true });
+  }
+});

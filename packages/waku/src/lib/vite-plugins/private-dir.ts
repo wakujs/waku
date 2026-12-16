@@ -21,12 +21,13 @@ const GLOB_SYMBOLS_RE =
 const escapeGlob = (filePath: string) =>
   filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
 
+const resolveRealPath = (file: string) =>
+  fs.existsSync(file) ? normalizePath(fs.realpathSync(file)) : file;
+
 // Vite resolves symlinks in module ids, so a symlinked privateDir is also checked at its target
-const privateDirPaths = (root: string, privateDir: string) => {
+const resolvePrivateDirPaths = (root: string, privateDir: string) => {
   const dir = joinPath(root, privateDir);
-  const realDir = fs.existsSync(dir)
-    ? normalizePath(fs.realpathSync(dir))
-    : dir;
+  const realDir = resolveRealPath(dir);
   return realDir === dir ? [dir] : [dir, realDir];
 };
 
@@ -50,12 +51,16 @@ export function privateDirPlugin({
         const root = normalizePath(
           viteConfig.root ? path.resolve(viteConfig.root) : process.cwd(),
         );
+        // Vite resolves symlinks in the root after this hook
+        const resolvedRoot = viteConfig.resolve?.preserveSymlinks
+          ? root
+          : resolveRealPath(root);
         return {
           server: {
             fs: {
               deny: [
                 ...(viteConfig.server?.fs?.deny ? [] : VITE_DEFAULT_FS_DENY),
-                ...privateDirPaths(root, privateDir).map(
+                ...resolvePrivateDirPaths(resolvedRoot, privateDir).map(
                   (dir) => escapeGlob(dir) + '/**',
                 ),
               ],
@@ -65,7 +70,7 @@ export function privateDirPlugin({
       },
     },
     configResolved(viteConfig) {
-      privatePaths = privateDirPaths(viteConfig.root, privateDir).map(
+      privatePaths = resolvePrivateDirPaths(viteConfig.root, privateDir).map(
         (dir) => dir + '/',
       );
     },
