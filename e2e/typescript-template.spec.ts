@@ -48,7 +48,12 @@ test.describe('typescript template', () => {
         maxRedirects: 0,
       });
       expect(response.status()).toBe(301);
-      expect(response.headers().location).toMatch(/\/about$/);
+      expect(response.headers().location).toBe('/about');
+      const doubleSlash = await request.get(
+        `http://localhost:${port}//example.com/`,
+        { maxRedirects: 0 },
+      );
+      expect(doubleSlash.headers().location).toBe('/example.com');
     },
   );
 
