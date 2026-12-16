@@ -34,6 +34,8 @@ work as expected:
 
 ```tsx
 // src/pages/blog/_layout.tsx
+import type { ReactNode } from 'react';
+
 export default function BlogLayout({ children }: { children: ReactNode }) {
   return (
     <div>
@@ -96,19 +98,26 @@ two tags. Most notably:
 ## Overriding charset and viewport
 
 Waku's defaults live in the root component. Adding `src/pages/_root.tsx`
-replaces it, and with it the entire document head:
+replaces it, and with it the entire document head and the `ErrorBoundary` the
+default root wraps around the document. Keep the boundary, or a render error
+leaves a blank page:
 
 ```tsx
 // src/pages/_root.tsx
+import type { ReactNode } from 'react';
+import { ErrorBoundary } from 'waku/router/client';
+
 export default function Root({ children }: { children: ReactNode }) {
   return (
-    <html>
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </head>
-      <body>{children}</body>
-    </html>
+    <ErrorBoundary>
+      <html>
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        </head>
+        <body>{children}</body>
+      </html>
+    </ErrorBoundary>
   );
 }
 ```

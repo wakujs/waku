@@ -76,7 +76,7 @@ Matching on `parsed.path` covers both requests with one entry per route, and kee
 
 > In a production build the adapter serves statically generated files before middleware runs, so a middleware redirect does not fire for a route rendered with `render: 'static'`. Redirect those from the hosting environment instead, or make the route dynamic.
 
-Note the `type` check: a server function called from the client is addressed by its id, so it parses as `'call'` and a redirect rule leaves it alone. Its `path` is the route the call would render again, not a route it asks for. A progressively enhanced form submitted without JavaScript is the other way around — it posts to the route's own url, so it parses as `'route'` and a rule for that path does apply to it. Either way, a path rule is a redirect, not an authorization boundary; see [Authentication](/guides/integrations/authentication) for where to put checks that must not be bypassed.
+Note the `type` check: a server function called from the client is addressed by its id, so it parses as `'call'` and a redirect rule leaves it alone. Its `path` is the route the call would render again, not a route it asks for. A progressively enhanced form submitted without JavaScript is the other way around — it posts to the route's own url, so it parses as `'route'` and a rule for that path does apply to it. Either way, a path rule is a redirect, not an authorization boundary; see [Authentication](/guides/authentication) for where to put checks that must not be bypassed.
 
 ### Redirect via hosting environment
 
@@ -97,7 +97,7 @@ This very much depends on the hosting environment you are using. For example, on
 }
 ```
 
-[Netlify](https://docs.netlify.com/routing/redirects/#syntax-for-the-redirects-file) and [Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/redirects/) will respect a `_redirects` file that you can place in the `public` folder:
+[Netlify](https://docs.netlify.com/routing/redirects/#syntax-for-the-redirects-file) and [Cloudflare Workers static assets](https://developers.cloudflare.com/workers/static-assets/redirects/), which the Cloudflare adapter deploys to, will respect a `_redirects` file that you can place in the `public` folder:
 
 ```
 /old /new 301

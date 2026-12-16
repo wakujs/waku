@@ -61,17 +61,20 @@ document shell is `src/pages/_root.tsx` and `_layout.tsx` renders inside it.
 ```tsx
 // src/pages/_root.tsx
 import type { ReactNode } from 'react';
+import { ErrorBoundary } from 'waku/router/client';
 import '../styles.css';
 
 export default function RootElement({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </head>
-      <body>{children}</body>
-    </html>
+    <ErrorBoundary>
+      <html lang="en">
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        </head>
+        <body>{children}</body>
+      </html>
+    </ErrorBoundary>
   );
 }
 
@@ -79,17 +82,19 @@ export const getConfig = async () => ({ render: 'static' }) as const;
 ```
 
 Next.js adds the charset and viewport tags for you. A `_root.tsx` replaces
-Waku's default document head, so it declares them itself.
+Waku's default root, so it declares them itself and keeps the root's
+`ErrorBoundary`; without it, a render error leaves a blank page.
 
-### Every page declares how it renders
+### Dynamic pages declare it
 
-This is the one addition Waku asks for on every route. Next.js infers static or
-dynamic from what a page touches; Waku wants it stated:
+Next.js infers static or dynamic from what a page touches. Waku renders a page or
+layout statically unless its `getConfig` says otherwise, so a route that needs
+request-time data states it:
 
 ```tsx
-export const getConfig = async () => ({ render: 'static' }) as const;
-// or
 export const getConfig = async () => ({ render: 'dynamic' }) as const;
+// or
+export const getConfig = async () => ({ render: 'static' }) as const;
 ```
 
 A dynamic segment that renders statically also lists its paths, which is where
@@ -145,6 +150,8 @@ hoists any `<title>`, `<meta>` and `<link>` into the document head, so
 "generated" metadata is just data you already fetched:
 
 ```tsx
+import type { PageProps } from 'waku/router';
+
 export default async function ProductPage({
   params: { handle },
 }: PageProps<'/product/[handle]'>) {
@@ -174,8 +181,8 @@ emitted as written rather than replaced; and `charset` and `viewport` belong in
 | `import Link from 'next/link'`, `<Link href>` | `import { Link } from 'waku'`, `<Link to>`                                                                                                                                                                   |
 | `useRouter()` from `next/navigation`          | `useRouter()` from `waku`                                                                                                                                                                                    |
 | `usePathname()`                               | `useRouter().path`                                                                                                                                                                                           |
-| `useSearchParams()`                           | `new URLSearchParams(useRouter().query)`                                                                                                                                                                     |
-| `redirect()`                                  | `requestRedirect()` from `waku/router/server`, then return from the component or server function                                                                                                             |
+| `useSearchParams()`                           | `new URLSearchParams(useRouter().query)`, in `useMemo` keyed on `query` if it is an effect dependency                                                                                                        |
+| `redirect()`                                  | `requestRedirect()` from `waku/router/server`, then return from the component or server function; to the current route, use `requestRefresh()`                                                               |
 | `notFound()`                                  | `requestNotFound()` from `waku/router/server`, then return from the component or server function                                                                                                             |
 | `revalidatePath()`                            | from a server function, `requestRefresh()` for the calling route; on the client, `useRouter().reload()`; unavailable in API handlers; see [Rerendering After Server Actions](/guides/rerender-after-actions) |
 
@@ -346,13 +353,16 @@ root layout, read during render, is enough.
 2. Rename `NEXT_PUBLIC_*` variables to `WAKU_PUBLIC_*`, read on the client
    through `import.meta.env`, and switch server reads from `process.env` to
    `getEnv()`.
-3. Move pages and layouts into `src/pages`, adding `getConfig` to each.
+3. Move pages and layouts into `src/pages`, adding `getConfig` with
+   `render: 'dynamic'` to those that read request-time data.
 4. Replace `metadata` exports with rendered tags in the same layouts and pages.
-5. Swap `next/link` and `next/navigation` for `waku`. On a large app, a six-line
+5. Swap `next/link` and `next/navigation` for `waku`. On a large app, a small
    compatibility module keeps that step to one import line per file —
    `nextjs-commerce` does this and `nextjs-dashboard` does it the direct way.
 6. Delete the caching layer.
 7. Port route handlers to `_api/`, and `sitemap`/`robots`/OG images with them.
+   Delete the template's `public/robots.txt` first: a file in `public` is
+   served before the API route.
 8. Move authorization out of middleware and into the data layer, with the
    redirect in a layout, and rebuild cookie writes around a jar — the
    [Authentication](/guides/authentication) guide has both.

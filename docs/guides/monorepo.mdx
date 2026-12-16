@@ -23,24 +23,24 @@ For local workspace packages, prefer declaring React packages as peer dependenci
 ```json
 {
   "peerDependencies": {
-    "react": "latest",
-    "react-dom": "latest"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "react": "latest",
-    "react-dom": "latest"
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1"
   }
 }
 ```
 
-The Waku app should keep the actual runtime dependencies:
+The Waku app should keep the actual runtime dependencies, at the versions in Waku's `peerDependencies` (currently `~19.3.1`). Avoid `latest` for React packages: once a newer React is released, it installs a version Waku does not support, which can also leave a second copy next to the one Waku uses.
 
 ```json
 {
   "dependencies": {
-    "react": "latest",
-    "react-dom": "latest",
-    "react-server-dom-webpack": "latest",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1",
+    "react-server-dom-webpack": "~19.3.1",
     "waku": "latest"
   }
 }
@@ -48,13 +48,14 @@ The Waku app should keep the actual runtime dependencies:
 
 ## Dedupe React in Vite
 
-If your package manager still resolves multiple React copies, configure Vite through `waku.config.ts`:
+If your package manager still resolves multiple React copies, add `resolve.dedupe` to the `vite` options in `waku.config.ts`, next to the plugins it already has:
 
 ```ts
 import { defineConfig } from 'waku/config';
 
 export default defineConfig({
   vite: {
+    // plugins: [...],
     resolve: {
       dedupe: ['react', 'react-dom'],
     },

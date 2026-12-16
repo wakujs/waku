@@ -130,7 +130,8 @@ spreads discard the validators associated with their values.
 
 `requestRedirect` and `requestNotFound` record navigation in `INTENT` without
 throwing. The client observes it independently from slot rendering, including
-when the requesting component stops with `cancelRender()`. Do not await an
+when the requesting component stops with `unstable_cancelRender()` from
+`waku/minimal/server`. Do not await an
 unused intent to decide whether a route has loaded. HTTP document requests use
 redirect statuses or render the 404 page when the shell has not been sent.
 Router does not start a form action if an intent has already been recorded.
@@ -351,7 +352,8 @@ cache-free binding does not need to construct a cache-shaped adapter.
 Network results contain response patches; omitted entries are not filled from
 the request-time base. A response from a different build, including an adopted
 prefetch, fails the load; reload at `outcome.url` when
-`unstable_shouldReloadForBuildIdMismatch(outcome.error, true)` returns `true`.
+`unstable_shouldReloadForBuildIdMismatch(outcome.error, true)` from
+`waku/minimal/client` returns `true`.
 Cached prefetches return their stored element maps.
 Bindings that read a complete snapshot can materialize a loaded result:
 
@@ -544,8 +546,8 @@ useServerFunctionRouting_UNSTABLE(serverFunctionRouting, {
 });
 ```
 
-`applyRouteResponse(elements)` replaces the former `onRouteChange(route)`
-callback. A custom binding must apply all response elements, not just update its URL. It can pass `adopt: Promise.resolve(elements)` to `cache.load` and use its
+A custom binding's `applyRouteResponse(elements)` must apply all response
+elements, not just update its URL. It can pass `adopt: Promise.resolve(elements)` to `cache.load` and use its
 ordinary navigation outcome handler. To match the built-in Router, adopted
 responses use the same navigation and cancellation path as ordinary navigation:
 they supersede older work and yield to newer navigation. Resolve ready intents

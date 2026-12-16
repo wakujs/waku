@@ -19,7 +19,9 @@ This guide covers app-level redirects and not-found handling. For infrastructure
 rendering, in server functions, and in runtime handler interceptors before
 `next()`. Static pages, layouts, slices, and other immutable or cached sources
 produce content only; do not record routing intents from their render functions
-or nested server components.
+or nested server components. A handler interceptor does not run for a static
+route in production either: its prerendered files are served without it, so
+make a route dynamic when an interceptor must decide where it goes.
 
 On static-only deployments, configure redirects at the host. Exclude invalid
 paths from the static build or render fallback content. A custom `/404` page can
@@ -47,7 +49,7 @@ redirect or not-found intent.
 
 ## Redirect from Server Code
 
-Use `requestRedirect` from `waku/router/server` in dynamic server components or server functions, then return. API handlers own their HTTP responses: return `Response.redirect()` or a response with status `404` there.
+Use `requestRedirect` from `waku/router/server` in dynamic server components or server functions, then return. API handlers own their HTTP responses: return a redirect response or a response with status `404` there. `Response.redirect()` needs an absolute URL, such as `Response.redirect(new URL('/login', req.url))`; a relative one throws.
 
 ```tsx
 // src/pages/account.tsx
@@ -146,7 +148,7 @@ the destination. Without JavaScript, a redirect requested before the shell is
 sent produces an HTTP redirect; a form POST uses `303` so the destination receives
 a `GET`.
 
-To stay on the page and show the action's changes instead, see [Rerendering After Server Actions](/guides/rerender-after-actions).
+With JavaScript, a server function cannot redirect to the route it was called from (the same path and query): the client stops with a "detected a navigation loop" error and shows the error boundary, after the mutation has run. Without JavaScript the same form works, because the browser follows the `303`. To stay on the page and show the action's changes, call `requestRefresh()` instead; see [Rerendering After Server Actions](/guides/rerender-after-actions).
 
 ## Render Not Found for Missing Data
 
@@ -221,7 +223,7 @@ const legacy = (): MiddlewareHandler => async (c, next) => {
 export default legacy;
 ```
 
-This also replaces the `/404` page and `requestNotFound()` responses, so leave out the `/404` page while another app owns unmatched paths.
+This also replaces the `/404` page and `requestNotFound()` responses, so leave out the `/404` page while another app owns unmatched paths. It applies to document requests only: a client navigation fetches an RSC payload, which the other app cannot answer, so link to its paths with a plain `<a>` instead of `<Link>`.
 
 ## Pending Client Intents
 
@@ -235,7 +237,8 @@ A navigation already in flight also takes precedence.
 
 Start mount-time slice requests and server function calls in `useEffect`, after
 the Router has committed the route. Requests started from `useLayoutEffect` can
-capture the previous navigation state.
+capture the previous navigation state, and a server function called there on the
+first load can reject.
 
 If an application needs different behavior, return a destination as the server
 function's result and let the client decide whether to call `router.replace()`.

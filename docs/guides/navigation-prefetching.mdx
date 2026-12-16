@@ -268,6 +268,6 @@ export const AnimatedPage = ({ children }: { children: ReactNode }) => (
 );
 ```
 
-Call `addTransitionType` alongside a `router.push()` to vary the animation per navigation. A browser without the View Transitions API just applies the update without animating it.
+Call `addTransitionType` inside the `startTransition` that calls `router.push()` to vary the animation per navigation. A browser without the View Transitions API just applies the update without animating it.
 
 The prefetch and instant-navigation props in this guide are experimental and may change.

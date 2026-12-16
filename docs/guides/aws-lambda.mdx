@@ -32,6 +32,10 @@ If the deployment package root is your project root, use `dist/serve-aws-lambda.
 To enable Lambda response streaming, set `streaming: true` in the adapter options:
 
 ```ts
+// src/waku.server.tsx
+import { fsRouter } from 'waku';
+import adapter from 'waku/adapters/aws-lambda';
+
 export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
   streaming: true,
 });

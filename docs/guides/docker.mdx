@@ -47,7 +47,7 @@ CMD ["npm", "run", "start"]
 This Dockerfile uses Docker's [multi-stage build](https://docs.docker.com/build/building/multi-stage/) pattern:
 
 - the `builder` stage installs all dependencies and runs `npm run build`
-- the `runner` stage installs production dependencies and copies only the built `dist` output
+- the `runner` stage installs production dependencies and copies only the built `dist` output. If your server reads files from `./private` at runtime, copy that folder too: `COPY --from=builder /app/private ./private`
 - the container starts the app with `npm run start`
 
 A health check command can be optionally included at the end of the Dockerfile. An example would be:

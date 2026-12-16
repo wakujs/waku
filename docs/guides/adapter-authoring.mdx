@@ -71,7 +71,7 @@ import adapter from './my-waku-adapter';
 export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')));
 ```
 
-This direct shape is useful for learning the contract, but most production adapters need middleware and platform-specific build output.
+This direct shape is useful for learning the contract, but most production adapters need middleware and platform-specific build output. It also does not serve the built client assets in `dist/public`, so a production build of it needs them served by the host or a CDN; see [Static Assets](#static-assets). `waku start` runs `dist/serve-node.js`, which only the Node adapter emits, so run a custom adapter's build with your platform's runtime.
 
 ## Hono-Based Adapter
 
@@ -125,7 +125,7 @@ import { unstable_constants as constants } from 'waku/internals';
 const { DIST_PUBLIC } = constants;
 ```
 
-Use `config.distDir` with `DIST_PUBLIC` to locate the generated public files. Many adapters only add static-file middleware while `isBuild` is true, because the build-time preview server needs access to files that were just emitted.
+Use `config.distDir` with `DIST_PUBLIC` to locate the generated public files. The Node, Bun and AWS Lambda adapters add static-file middleware only when `isBuild` is true: in development, Vite serves these files instead.
 
 ## Adapter Builder Inputs
 
@@ -136,7 +136,7 @@ The callback passed to `createServerEntryAdapter` receives:
 - `processBuild`: a Waku build processor that emits generated files.
 - `unstable_setAllEnv`: updates Waku's server-side environment map.
 - `config`: resolved Waku config without the Vite config.
-- `isBuild`: `true` while Vite is running the build environment.
+- `isBuild`: `true` in code built by `waku build`, including the production server, and `false` under `waku dev`.
 
 The returned server entry can include:
 
@@ -149,14 +149,16 @@ The returned server entry can include:
 
 ## Platform Environment Bindings
 
-Some platforms pass environment bindings as extra arguments to `fetch` instead of using `process.env`. Use `unstable_setAllEnv` before delegating to Waku so `getEnv()` and related server code see the platform values.
+Some platforms pass environment bindings as extra arguments to `fetch` instead of using `process.env`. Use `unstable_setAllEnv` before delegating to Waku so `getEnv()` and related server code see the platform values. It replaces the whole map, so skip it when Hono's Node server calls `fetch`, as it does under `waku dev` and `waku start`: the second argument is then `{ incoming, outgoing }`, and replacing the map would hide `.env` values from `getEnv()`.
 
 ```ts
 export default createServerEntryAdapter(
   ({ processRequest, processBuild, unstable_setAllEnv }) => {
     return {
-      fetch: async (req: Request, env: Record<string, string>) => {
-        unstable_setAllEnv(env);
+      fetch: async (req: Request, env: Record<string, unknown>) => {
+        if (!('incoming' in env)) {
+          unstable_setAllEnv(env);
+        }
         const res = await processRequest(req);
         return res || new Response('Not Found', { status: 404 });
       },
@@ -178,8 +180,10 @@ export default createServerEntryAdapter(
     { processRequest, processBuild, unstable_setAllEnv },
     options?: { handlers?: Record<string, unknown> },
   ) => {
-    const fetch = async (req: Request, env: Record<string, string>) => {
-      unstable_setAllEnv(env);
+    const fetch = async (req: Request, env: Record<string, unknown>) => {
+      if (!('incoming' in env)) {
+        unstable_setAllEnv(env);
+      }
       const res = await processRequest(req);
       return res || new Response('Not Found', { status: 404 });
     };
@@ -224,7 +228,7 @@ export default createServerEntryAdapter(
 
 Build enhancer module IDs must be resolvable from the project root. Use a package export for reusable adapters, or a project-root-relative path starting with `/` for app-local experiments.
 
-A build enhancer receives the build function and returns a wrapped build function:
+A build enhancer receives the build function and returns a wrapped build function. Waku loads it with Node's `import()`, so write it in JavaScript, or in TypeScript only on Node 22.18 or later, which strips types by default:
 
 ```ts
 // build-enhancer.ts
@@ -241,14 +245,14 @@ export default async function buildEnhancer(
   return async (utils: unknown, options: BuildOptions) => {
     await build(utils, options);
     writeFileSync(
-      path.join(options.distDir, 'platform-entry.js'),
-      "export { default } from './server/index.js';\n",
+      path.join(options.distDir, 'platform.json'),
+      JSON.stringify({ entry: 'server/index.js' }),
     );
   };
 }
 ```
 
-Keep build enhancers focused on deployment output. Route rendering and static generation should stay in `handleBuild` or `processBuild`.
+The server bundle's default export is the adapter's `defaultExport`, so a generated entry that re-exports it needs the adapter to return one. Keep build enhancers focused on deployment output. Route rendering and static generation should stay in `handleBuild` or `processBuild`.
 
 ## Preview Server
 
@@ -281,7 +285,7 @@ type PreviewServer = {
 
 The Cloudflare adapter uses this when it needs the Cloudflare Vite plugin/workerd runtime to participate in static file generation.
 
-Only use a preview server when direct `processBuild(...)` is not enough. It is more complex because your adapter must start the server, request the build endpoint, consume the result, and close the server.
+Only use a preview server when direct `processBuild(...)` is not enough. It is more complex because your adapter must start the server, request the build endpoint, consume the result, and close the server. The Cloudflare adapter answers that request with `unstable_produceMultiplexedStream` and reads it with `unstable_consumeMultiplexedStream`, both from `waku/internals`.
 
 ## Direct Server Entries
 

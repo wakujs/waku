@@ -43,11 +43,14 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')));
 
 A custom `src/waku.server.tsx` doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Middleware](/guides/middleware).
 
-Add `@cloudflare/vite-plugin` to your `waku.config.ts`:
+Add `@cloudflare/vite-plugin` and these environment settings to your `waku.config.ts`, keeping the plugins it already has. With the template's config, the result is:
 
 ```ts
 // ./waku.config.ts
 import { cloudflare } from '@cloudflare/vite-plugin';
+import babel from '@rolldown/plugin-babel';
+import tailwindcss from '@tailwindcss/vite';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'waku/config';
 
 export default defineConfig({
@@ -75,6 +78,9 @@ export default defineConfig({
       },
     },
     plugins: [
+      tailwindcss(),
+      react(),
+      babel({ presets: [reactCompilerPreset()] }),
       cloudflare({
         viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
         inspectorPort: false,
@@ -208,12 +214,12 @@ import { env } from 'cloudflare:workers'; // eslint-disable-line import/no-unres
 
 const get404Html = async () => {
   return env.ASSETS
-    ? await (await env.ASSETS.fetch('https://example.com/404.html')).text()
+    ? await (await env.ASSETS.fetch('http://localhost/404.html')).text()
     : '';
 };
 ```
 
-Note that `ASSETS.fetch` requires a fully qualified URL, but the origin is ignored. You can use `https://example.com` or any valid origin. It is just an internal request.
+Note that `ASSETS.fetch` requires a fully qualified URL, but the origin is ignored in production; it is just an internal request. Use `http://localhost`: under `waku dev`, Vite's `server.allowedHosts` rejects other hosts such as `example.com`.
 
 It is also possible to always run the worker before serving static assets. See the documentation for [`run_worker_first`](https://developers.cloudflare.com/workers/static-assets/binding/#run_worker_first).
 
@@ -260,14 +266,6 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
 });
 ```
 
-You must also make sure that all of your pages and layouts are defined as static by exporting a getConfig function that specifies `render: 'static'`. For example, in `./src/pages/index.tsx`:
-
-```ts
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
+All pages and layouts must be static. That is the default for files in `src/pages`, so only a file whose `getConfig` returns `render: 'dynamic'` needs a change.
 
 Then run `npm run build` to build the static assets into the `dist/public` folder, and deploy with `npx wrangler deploy`.
