@@ -110,15 +110,25 @@ const DocLink = ({ link }: LinkProps) => {
 
   return (
     <div>
-      <button
-        onClick={() => {
+      <a
+        href={link.to}
+        onClick={(event) => {
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return;
+          }
+          event.preventDefault();
           scrollTo(link.to?.split('/#')?.[1] as string);
           setIsMenuOpen(false);
         }}
         className={linkClassNames}
       >
         {link.label}
-      </button>
+      </a>
     </div>
   );
 };
