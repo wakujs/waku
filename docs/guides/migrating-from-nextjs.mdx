@@ -92,9 +92,9 @@ layout statically unless its `getConfig` says otherwise, so a route that needs
 request-time data states it:
 
 ```tsx
-export const getConfig = async () => ({ render: 'static' }) as const;
-// or
 export const getConfig = async () => ({ render: 'dynamic' }) as const;
+// or
+export const getConfig = async () => ({ render: 'static' }) as const;
 ```
 
 A dynamic segment that renders statically also lists its paths, which is where
