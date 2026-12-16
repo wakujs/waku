@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -49,4 +50,17 @@ test('the output holds nothing from the previous build', async () => {
   await build(undefined, { ...options, serverless: false });
   expect(readdirSync(outputDir)).toEqual(['config.json', 'static']);
   expect(readdirSync(path.join(outputDir, 'static'))).toEqual(['b.html']);
+});
+
+test('the function runs on Node.js 24', async () => {
+  const build = await buildEnhancer(async () => {});
+  mkdirSync(publicDir, { recursive: true });
+  await build(undefined, options);
+  const vcConfig = JSON.parse(
+    readFileSync(
+      path.join(outputDir, 'functions', 'RSC.func', '.vc-config.json'),
+      'utf8',
+    ),
+  );
+  expect(vcConfig.runtime).toBe('nodejs24.x');
 });

@@ -55,7 +55,7 @@ export default getRequestListener(
       });
     }
     const vcConfigJson = {
-      runtime: 'nodejs22.x',
+      runtime: 'nodejs24.x',
       handler: `${distDir}/${SERVE_JS}`,
       launcherType: 'Nodejs',
     };
