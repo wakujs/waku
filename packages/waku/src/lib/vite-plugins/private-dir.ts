@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 import { normalizePath } from 'vite';
@@ -20,6 +21,15 @@ const GLOB_SYMBOLS_RE =
 const escapeGlob = (filePath: string) =>
   filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
 
+// Vite resolves symlinks in module ids, so a symlinked privateDir is also checked at its target
+const privateDirPaths = (root: string, privateDir: string) => {
+  const dir = joinPath(root, privateDir);
+  const realDir = fs.existsSync(dir)
+    ? normalizePath(fs.realpathSync(dir))
+    : dir;
+  return realDir === dir ? [dir] : [dir, realDir];
+};
+
 export function privateDirPlugin({
   privateDir,
 }: {
@@ -28,7 +38,9 @@ export function privateDirPlugin({
   if (path.isAbsolute(privateDir)) {
     throw new Error('privateDir must be relative to the project root');
   }
-  let privatePath: string;
+  let privatePaths: string[];
+  const isPrivate = (file: string) =>
+    privatePaths.some((privatePath) => file.startsWith(privatePath));
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
@@ -43,7 +55,9 @@ export function privateDirPlugin({
             fs: {
               deny: [
                 ...(viteConfig.server?.fs?.deny ? [] : VITE_DEFAULT_FS_DENY),
-                escapeGlob(joinPath(root, privateDir)) + '/**',
+                ...privateDirPaths(root, privateDir).map(
+                  (dir) => escapeGlob(dir) + '/**',
+                ),
               ],
             },
           },
@@ -51,15 +65,19 @@ export function privateDirPlugin({
       },
     },
     configResolved(viteConfig) {
-      privatePath = joinPath(viteConfig.root, privateDir) + '/';
+      privatePaths = privateDirPaths(viteConfig.root, privateDir).map(
+        (dir) => dir + '/',
+      );
     },
     configureServer(server) {
       // @vitejs/plugin-rsc answers this with the module's source
       server.middlewares.use((req, res, next) => {
-        const url = new URL(req.url!, 'http://localhost');
+        const url = URL.parse(req.url!, 'http://localhost');
+        const filename = url?.searchParams.get('filename');
         if (
-          url.pathname === '/__vite_rsc_findSourceMapURL' &&
-          url.searchParams.get('filename')?.startsWith(privatePath)
+          url?.pathname === '/__vite_rsc_findSourceMapURL' &&
+          filename &&
+          isPrivate(filename)
         ) {
           res.statusCode = 403;
           res.end();
@@ -72,12 +90,12 @@ export function privateDirPlugin({
       if (this.environment.name === 'rsc') {
         return;
       }
-      if (id.startsWith(privatePath)) {
+      if (isPrivate(id)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },
     hotUpdate(ctx) {
-      if (this.environment.name === 'rsc' && ctx.file.startsWith(privatePath)) {
+      if (this.environment.name === 'rsc' && isPrivate(ctx.file)) {
         ctx.server.environments.client.hot.send({
           type: 'custom',
           event: 'rsc:update',
