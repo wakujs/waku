@@ -17,7 +17,7 @@
     "wrangler": "^4.173.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.3",
+    "@cloudflare/vite-plugin": "^1.72.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3"
