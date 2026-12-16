@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@rolldown/plugin-babel": "^0.3.2",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.0",
     "babel-plugin-react-compiler": "^1.0.0",
