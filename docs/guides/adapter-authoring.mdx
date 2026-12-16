@@ -149,14 +149,14 @@ The returned server entry can include:
 
 ## Platform Environment Bindings
 
-Some platforms pass environment bindings as extra arguments to `fetch` instead of using `process.env`. Use `unstable_setAllEnv` before delegating to Waku so `getEnv()` and related server code see the platform values. It replaces the whole map, so call it only when the platform passed bindings: under `waku dev`, the second argument is Hono's Node bindings (`{ incoming, outgoing }`), and replacing the map would hide `.env` values from `getEnv()`.
+Some platforms pass environment bindings as extra arguments to `fetch` instead of using `process.env`. Use `unstable_setAllEnv` before delegating to Waku so `getEnv()` and related server code see the platform values. It replaces the whole map, so skip it when Hono's Node server calls `fetch`, as it does under `waku dev` and `waku start`: the second argument is then `{ incoming, outgoing }`, and replacing the map would hide `.env` values from `getEnv()`.
 
 ```ts
 export default createServerEntryAdapter(
   ({ processRequest, processBuild, unstable_setAllEnv }) => {
     return {
-      fetch: async (req: Request, env: Record<string, string>) => {
-        if (import.meta.env.PROD) {
+      fetch: async (req: Request, env: Record<string, unknown>) => {
+        if (!('incoming' in env)) {
           unstable_setAllEnv(env);
         }
         const res = await processRequest(req);
@@ -180,8 +180,8 @@ export default createServerEntryAdapter(
     { processRequest, processBuild, unstable_setAllEnv },
     options?: { handlers?: Record<string, unknown> },
   ) => {
-    const fetch = async (req: Request, env: Record<string, string>) => {
-      if (import.meta.env.PROD) {
+    const fetch = async (req: Request, env: Record<string, unknown>) => {
+      if (!('incoming' in env)) {
         unstable_setAllEnv(env);
       }
       const res = await processRequest(req);
