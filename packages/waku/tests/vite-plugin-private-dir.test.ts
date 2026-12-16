@@ -221,6 +221,8 @@ test('refuses privateDir under a symlinked root in both forms', async () => {
           '/private/hi.txt',
           encodeURI(`/@fs${linkRoot}/private/hi.txt`),
           encodeURI(`/@fs${realRoot}/private/hi.txt`),
+          `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${linkRoot}/private/hi.txt`)}`,
+          `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${realRoot}/private/hi.txt`)}`,
         ]) {
           expect(
             await requestStatus(rawPath, linkPort),

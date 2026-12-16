@@ -46,11 +46,11 @@ export function privateDirPlugin({
   if (path.isAbsolute(privateDir)) {
     throw new Error('privateDir must be relative to the project root');
   }
-  let privatePaths: string[];
+  let privateDirPaths: string[];
   // Matches case-insensitively, as Vite's server.fs.deny does
   const isPrivate = (filePath: string) =>
-    privatePaths.some((privatePath) =>
-      filePath.toLowerCase().startsWith(privatePath),
+    privateDirPaths.some((dir) =>
+      filePath.toLowerCase().startsWith(dir.toLowerCase() + '/'),
     );
   return {
     name: 'waku:vite-plugins:private-dir',
@@ -61,24 +61,19 @@ export function privateDirPlugin({
         const root = normalizePath(
           viteConfig.root ? path.resolve(viteConfig.root) : process.cwd(),
         );
+        // Collected before Vite resolves symlinks in the root
+        privateDirPaths = resolvePrivateDirPaths(root, privateDir);
         return {
           server: {
             fs: {
               deny: [
                 ...(viteConfig.server?.fs?.deny ? [] : VITE_DEFAULT_FS_DENY),
-                ...resolvePrivateDirPaths(root, privateDir).map(
-                  (dir) => escapeGlob(dir) + '/**',
-                ),
+                ...privateDirPaths.map((dir) => escapeGlob(dir) + '/**'),
               ],
             },
           },
         };
       },
-    },
-    configResolved(viteConfig) {
-      privatePaths = resolvePrivateDirPaths(viteConfig.root, privateDir).map(
-        (dir) => dir.toLowerCase() + '/',
-      );
     },
     configureServer(server) {
       // @vitejs/plugin-rsc answers this with the module's source
