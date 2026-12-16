@@ -138,6 +138,9 @@ If you use the Minimal API, create the integration with `createJotaiIntegration`
 
 ```tsx
 // src/waku.client.tsx
+import { StrictMode } from 'react';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
 import {
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
@@ -148,12 +151,20 @@ const jotai = createJotaiIntegration();
 const rscEnhancers = [jotai.rscEnhancer];
 
 const app = (
-  <jotai.Provider>
-    <Root rscEnhancers={rscEnhancers}>
-      <Slot id="App" />
-    </Root>
-  </jotai.Provider>
+  <StrictMode>
+    <jotai.Provider>
+      <Root rscEnhancers={rscEnhancers}>
+        <Slot id="App" />
+      </Root>
+    </jotai.Provider>
+  </StrictMode>
 );
+
+if (globalThis.__WAKU_HYDRATE__) {
+  hydrateRoot(document, app, defaultRootOptions);
+} else {
+  createRoot(document, defaultRootOptions).render(app);
+}
 ```
 
 On the server, use `Provider` and `getStore` from `waku-jotai/minimal`. Unlike `RouterProvider`, this `Provider` needs the RSC request identity as props:
