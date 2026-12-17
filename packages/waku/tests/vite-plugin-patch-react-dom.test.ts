@@ -17,7 +17,7 @@ const runTransform = async (code: string, id: string) => {
   if (typeof plugin.transform !== 'function') {
     throw new Error('Plugin transform is not defined');
   }
-  return plugin.transform.call({} as never, code, id);
+  return plugin.transform.call({} as never, code, id, {} as never);
 };
 
 test('patches the optimized React DOM client', async () => {

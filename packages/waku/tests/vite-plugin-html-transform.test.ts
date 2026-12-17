@@ -24,7 +24,7 @@ const runLoad = async (
   if (typeof plugin.load !== 'function') {
     throw new Error('Plugin load is not defined');
   }
-  return plugin.load.call({} as never, id);
+  return plugin.load.call({} as never, id, {} as never);
 };
 
 const loadedArgs = (code: string) => {

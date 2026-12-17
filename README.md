@@ -1507,6 +1507,8 @@ Waku projects can be deployed to Vercel with the [Vercel CLI](https://vercel.com
 vercel
 ```
 
+Vercel serves every file under `/assets/` with a one-year `Cache-Control`, including files you put in `public/assets/`. Keep a file that changes under the same name elsewhere in `public`.
+
 #### Pure SSG with Vercel
 
 For advanced users who want to avoid deploying functions, use the server entry file with the Vercel adapter and specify the `static` option.

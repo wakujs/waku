@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { type Plugin, normalizePath } from 'vite';
-import { BUILD_METADATA_FILE, DIST_SERVER } from '../constants.js';
+import { type Plugin, type Rollup, normalizePath } from 'vite';
+import {
+  BUILD_METADATA_FILE,
+  DIST_SERVER,
+  IMMUTABLE_FILES_METADATA,
+} from '../constants.js';
 import { joinPath } from '../utils-isomorphic/path.js';
 
 const forceRelativePath = (s: string) => (s.startsWith('.') ? s : './' + s);
@@ -10,6 +14,8 @@ const forceRelativePath = (s: string) => (s.startsWith('.') ? s : './' + s);
 export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
   const virtualModule = 'virtual:vite-rsc-waku/build-metadata';
   const initialSource = 'export const buildMetadata = new Map();';
+  let rscBundle: Rollup.OutputBundle | undefined;
+  let immutableFiles: string[] = [];
   return {
     name: 'waku:vite-plugins:build-metadata',
     resolveId(source, _importer, _options) {
@@ -39,6 +45,19 @@ export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
         return code.replaceAll(virtualModule, () => replacement);
       }
     },
+    writeBundle(_options, bundle) {
+      if (this.environment.name === 'rsc') {
+        rscBundle = bundle;
+      } else if (this.environment.name === 'client') {
+        // @vitejs/plugin-rsc copies server CSS here without its flag
+        immutableFiles = Object.values(bundle)
+          .filter(
+            (output) =>
+              output.immutable || rscBundle?.[output.fileName]?.immutable,
+          )
+          .map((output) => output.fileName);
+      }
+    },
     buildApp: {
       async handler(builder) {
         const viteConfig = builder.config;
@@ -49,7 +68,12 @@ export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
           DIST_SERVER,
           BUILD_METADATA_FILE,
         );
-        await writeFile(buildMetadataFile, initialSource);
+        await writeFile(
+          buildMetadataFile,
+          `export const buildMetadata = new Map(${JSON.stringify([
+            [IMMUTABLE_FILES_METADATA, JSON.stringify(immutableFiles)],
+          ])});`,
+        );
       },
     },
   };

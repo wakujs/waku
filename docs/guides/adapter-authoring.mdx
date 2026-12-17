@@ -135,6 +135,7 @@ The callback passed to `createServerEntryAdapter` receives:
 - `processRequest`: a Waku request processor that returns `Response | null`.
 - `processBuild`: a Waku build processor that emits generated files.
 - `unstable_setAllEnv`: updates Waku's server-side environment map.
+- `unstable_immutableFiles`: files in `DIST_PUBLIC`, by path relative to it, whose names change with their content, so they can be cached for a year. It is empty under `waku dev`.
 - `config`: resolved Waku config without the Vite config.
 - `isBuild`: `true` in code built by `waku build`, including the production server, and `false` under `waku dev`.
 

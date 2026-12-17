@@ -128,6 +128,7 @@ export type CreateServerEntryAdapter = <Options>(
       processRequest: ProcessRequest;
       processBuild: ProcessBuild;
       unstable_setAllEnv: (newEnv: Readonly<Record<string, unknown>>) => void;
+      unstable_immutableFiles: ReadonlySet<string>;
       config: Omit<Required<Config>, 'vite'>;
       isBuild: boolean;
     },

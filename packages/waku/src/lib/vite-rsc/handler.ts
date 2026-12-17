@@ -8,7 +8,12 @@ import {
 } from '@vitejs/plugin-rsc/rsc/server';
 import { buildMetadata } from 'virtual:vite-rsc-waku/build-metadata';
 import { config, isBuild } from 'virtual:vite-rsc-waku/config';
-import { BUILD_METADATA_FILE, DIST_PUBLIC, DIST_SERVER } from '../constants.js';
+import {
+  BUILD_METADATA_FILE,
+  DIST_PUBLIC,
+  DIST_SERVER,
+  IMMUTABLE_FILES_METADATA,
+} from '../constants.js';
 import { setAllEnv } from '../env.js';
 import type {
   CreateServerEntryAdapter,
@@ -198,6 +203,9 @@ export const createServerEntryAdapter: CreateServerEntryAdapter =
         processRequest,
         processBuild,
         unstable_setAllEnv: setAllEnv,
+        unstable_immutableFiles: new Set(
+          JSON.parse(buildMetadata.get(IMMUTABLE_FILES_METADATA) ?? '[]'),
+        ),
         config,
         isBuild,
       },
