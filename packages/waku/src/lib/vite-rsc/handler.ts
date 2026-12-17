@@ -203,7 +203,7 @@ export const createServerEntryAdapter: CreateServerEntryAdapter =
         processRequest,
         processBuild,
         unstable_setAllEnv: setAllEnv,
-        unstable_immutableFiles: new Set(
+        immutableFiles: new Set(
           JSON.parse(buildMetadata.get(IMMUTABLE_FILES_METADATA) ?? '[]'),
         ),
         config,

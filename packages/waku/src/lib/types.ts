@@ -128,11 +128,7 @@ export type CreateServerEntryAdapter = <Options>(
       processRequest: ProcessRequest;
       processBuild: ProcessBuild;
       unstable_setAllEnv: (newEnv: Readonly<Record<string, unknown>>) => void;
-      /**
-       * Paths, relative to `DIST_PUBLIC`, of the built files whose names
-       * change with their content. Empty under `waku dev`.
-       */
-      unstable_immutableFiles: ReadonlySet<string>;
+      immutableFiles: ReadonlySet<string>;
       config: Omit<Required<Config>, 'vite'>;
       isBuild: boolean;
     },

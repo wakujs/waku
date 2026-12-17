@@ -18,13 +18,7 @@ const DEFAULT_BODY_LIMIT_MAX_SIZE = 100 * 1024 * 1024;
 
 export default createServerEntryAdapter(
   (
-    {
-      processRequest,
-      processBuild,
-      unstable_immutableFiles: immutableFiles,
-      config,
-      isBuild,
-    },
+    { processRequest, processBuild, immutableFiles, config, isBuild },
     options?: {
       bodyLimit?: Parameters<typeof bodyLimit>[0] | false;
       middlewareFns?: ((opts: { app: Hono }) => MiddlewareHandler)[];
