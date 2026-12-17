@@ -59,9 +59,10 @@ const redirectsMiddleware = (): MiddlewareHandler => async (c, next) => {
     ? formatRouterRequest(c.req.raw, destination)
     : null;
   if (location) {
+    // A path-only location keeps the scheme the browser used behind a proxy.
     c.res = new Response(null, {
       status: 302,
-      headers: { location: location.toString() },
+      headers: { location: location.pathname + location.search },
     });
     return;
   }

@@ -70,11 +70,24 @@ export const components = {
     const classNames =
       'text-white/80 underline decoration-white/60 decoration-1 transition-colors duration-300 ease-in-out hover:text-white';
 
-    if (href?.startsWith('/')) {
+    // Docs also read on GitHub link to waku.gg with absolute URLs
+    const to = href?.startsWith('https://waku.gg/')
+      ? href.slice('https://waku.gg'.length)
+      : href;
+
+    if (to?.startsWith('/')) {
       return (
-        <Link to={href} className={classNames} {...rest}>
+        <Link to={to} className={classNames} {...rest}>
           {children}
         </Link>
+      );
+    }
+
+    if (to?.startsWith('#')) {
+      return (
+        <a href={to} className={classNames} {...rest}>
+          {children}
+        </a>
       );
     }
 
