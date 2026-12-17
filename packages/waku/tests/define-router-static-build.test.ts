@@ -260,7 +260,14 @@ describe('define-router handleBuild', () => {
         ),
       );
       expect(messages).toContainEqual(
-        expect.stringContaining('/missing.json returns status 404,'),
+        expect.stringContaining(
+          ', or give its path a file extension if the content type inferred from it is enough.',
+        ),
+      );
+      expect(messages).toContainEqual(
+        expect.stringMatching(
+          /\/missing\.json returns status 404,.*router\)\.$/,
+        ),
       );
     } finally {
       warn.mockRestore();

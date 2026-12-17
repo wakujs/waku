@@ -9,8 +9,10 @@ import type { RouteProps } from '../isomorphic-utils/route-path.js';
  * Bindings reconcile the response route metadata and observe `INTENT` to
  * follow redirects and custom 404s. Bound that chain with `decideRouteIntent`
  * and `MAX_FOLLOWS_PER_NAVIGATION`, and surface failures. When
- * `unstable_shouldReloadForBuildIdMismatch(error, true)` returns `true`, the
- * failure comes from a different build; reload at the failed URL to recover.
+ * `unstable_shouldReloadForBuildIdMismatch(error, follows === 0)` returns
+ * `true`, where `follows` counts the failed attempt's redirect and custom-404
+ * follows, the failure comes from a different build; reload at the failed URL
+ * to recover.
  * `navigate` must honor `scroll`.
  */
 export type RouterHost = {
