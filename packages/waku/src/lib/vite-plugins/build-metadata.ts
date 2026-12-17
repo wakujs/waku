@@ -49,7 +49,6 @@ export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
       if (this.environment.name === 'rsc') {
         rscBundle = bundle;
       } else if (this.environment.name === 'client') {
-        // @vitejs/plugin-rsc copies server CSS and assets here without the flag
         immutableFiles = Object.values(bundle)
           .filter(
             (output) =>
