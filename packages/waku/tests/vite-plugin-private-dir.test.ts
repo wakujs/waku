@@ -3,6 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import rsc from '@vitejs/plugin-rsc';
 import type { InlineConfig, ViteDevServer } from 'vite';
 import {
   createServer,
@@ -30,10 +31,10 @@ const inlineConfig = (overrides: InlineConfig = {}): InlineConfig => ({
 let server: ViteDevServer;
 let port: number;
 
-const requestStatus = (rawPath: string) =>
+const requestStatus = (rawPath: string, serverPort = port) =>
   new Promise<number>((resolve, reject) => {
     http
-      .get({ host: '127.0.0.1', port, path: rawPath }, (res) => {
+      .get({ host: '127.0.0.1', port: serverPort, path: rawPath }, (res) => {
         res.resume();
         resolve(res.statusCode!);
       })
@@ -82,6 +83,7 @@ test('refuses files under privateDir however the request names them', async () =
 test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
+  expect(await requestStatus('//')).toBe(404);
 });
 
 test("keeps Vite's default deny list", async () => {
@@ -112,4 +114,48 @@ test('denies a custom privateDir only', async () => {
   expect(isFileLoadingAllowed(config, `${root}/secrets/hi.txt`)).toBe(false);
   expect(isFileLoadingAllowed(config, `${root}/private/hi.txt`)).toBe(true);
   expect(isFileLoadingAllowed(config, `${root}/src/secrets/hi.txt`)).toBe(true);
+});
+
+test('refuses an absolute privateDir', () => {
+  expect(() => privateDirPlugin({ privateDir: `${root}/private` })).toThrow(
+    'privateDir must be relative to the project root',
+  );
+});
+
+test("keeps private modules out of plugin-rsc's source map endpoint", async () => {
+  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc-')));
+  mkdirSync(`${rscRoot}/private`);
+  mkdirSync(`${rscRoot}/src`);
+  writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
+  writeFileSync(`${rscRoot}/src/page.ts`, 'export const page = 1;');
+  const rscServer = await createServer({
+    root: rscRoot,
+    configFile: false,
+    logLevel: 'silent',
+    server: { host: '127.0.0.1' },
+    plugins: [
+      rsc({ serverHandler: false }),
+      privateDirPlugin({ privateDir: 'private' }),
+    ],
+  });
+  await rscServer.listen();
+  const rscPort = (rscServer.httpServer!.address() as AddressInfo).port;
+  const requestSourceMapStatus = async (file: string) => {
+    const environment = rscServer.environments.rsc!;
+    const id = (await environment.pluginContainer.resolveId(file))!.id;
+    await environment.transformRequest(id);
+    return requestStatus(
+      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(id)}`,
+      rscPort,
+    );
+  };
+  try {
+    expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(
+      403,
+    );
+    expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
+  } finally {
+    await rscServer.close();
+    rmSync(rscRoot, { recursive: true, force: true });
+  }
 });
