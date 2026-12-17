@@ -39,7 +39,7 @@ test.describe(`rsc-css-modules`, () => {
     expect(incrementClass).toContain('counterButton');
   });
 
-  test('caches its stylesheets for a year', async ({ page, mode }) => {
+  test('caches only hashed files for a year', async ({ page, mode }) => {
     // eslint-disable-next-line playwright/no-skipped-test
     test.skip(mode === 'DEV', 'covers the production server only');
     await page.goto(`http://localhost:${port}/`);
@@ -56,5 +56,10 @@ test.describe(`rsc-css-modules`, () => {
         'public, immutable, max-age=31536000',
       );
     }
+    const response = await page.request.head(
+      `http://localhost:${port}/assets/mutable.txt`,
+    );
+    expect(response.status()).toBe(200);
+    expect(response.headers()['cache-control']).toBeUndefined();
   });
 });
