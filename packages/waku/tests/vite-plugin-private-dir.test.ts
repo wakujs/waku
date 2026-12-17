@@ -140,7 +140,7 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
   });
   await rscServer.listen();
   const rscPort = (rscServer.httpServer!.address() as AddressInfo).port;
-  const sourceMapStatus = async (file: string) => {
+  const requestSourceMapStatus = async (file: string) => {
     const environment = rscServer.environments.rsc!;
     const id = (await environment.pluginContainer.resolveId(file))!.id;
     await environment.transformRequest(id);
@@ -150,8 +150,10 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
     );
   };
   try {
-    expect(await sourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
-    expect(await sourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
+    expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(
+      403,
+    );
+    expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
   } finally {
     await rscServer.close();
     rmSync(rscRoot, { recursive: true, force: true });
