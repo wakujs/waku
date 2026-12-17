@@ -1,12 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -25,10 +17,8 @@ import {
   privateDirPlugin,
 } from '../src/lib/vite-plugins/private-dir.js';
 
-// The real temp path, so a symlinked tmpdir (as on macOS) does not change the results
-const tmpRoot = realpathSync(tmpdir());
 const root = normalizePath(
-  mkdtempSync(path.join(tmpRoot, 'waku (private) [dir]+')),
+  mkdtempSync(path.join(tmpdir(), 'waku (private) [dir]+')),
 );
 const inlineConfig = (overrides: InlineConfig = {}): InlineConfig => ({
   root,
@@ -85,7 +75,6 @@ test('refuses files under privateDir however the request names them', async () =
     encodeURI(`/@fs${root}/private/hi.txt`),
     encodeURI(`/@fs/../abcd${root}/private/hi.txt`),
     '/shared/hi.txt',
-    `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${root}/PRIVATE/hi.txt`)}`,
   ]) {
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
@@ -95,32 +84,6 @@ test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
   expect(await requestStatus('//')).toBe(404);
-});
-
-test('follows a root that a later config hook sets', async () => {
-  const movedServer = await createServer(
-    inlineConfig({
-      server: { host: '127.0.0.1' },
-      plugins: [
-        privateDirPlugin({ privateDir: 'private' }),
-        {
-          name: 'move-root',
-          config: { order: 'post', handler: () => ({ root: `${root}/src` }) },
-        },
-      ],
-    }),
-  );
-  await movedServer.listen();
-  try {
-    expect(
-      await requestStatus(
-        `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${root}/src/private/hi.txt`)}`,
-        (movedServer.httpServer!.address() as AddressInfo).port,
-      ),
-    ).toBe(403);
-  } finally {
-    await movedServer.close();
-  }
 });
 
 test("keeps Vite's default deny list", async () => {
@@ -159,7 +122,12 @@ test('refuses an absolute privateDir', () => {
   );
 });
 
-const startRscServer = async (rscRoot: string) => {
+test("keeps private modules out of plugin-rsc's source map endpoint", async () => {
+  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc-')));
+  mkdirSync(`${rscRoot}/private`);
+  mkdirSync(`${rscRoot}/src`);
+  writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
+  writeFileSync(`${rscRoot}/src/page.ts`, 'export const page = 1;');
   const rscServer = await createServer({
     root: rscRoot,
     configFile: false,
@@ -172,97 +140,20 @@ const startRscServer = async (rscRoot: string) => {
   });
   await rscServer.listen();
   const rscPort = (rscServer.httpServer!.address() as AddressInfo).port;
-  const environment = rscServer.environments.rsc!;
-  return {
-    rscPort,
-    sourceMapStatus: async (file: string) => {
-      const id = (await environment.pluginContainer.resolveId(file))!.id;
-      await environment.transformRequest(id);
-      return requestStatus(
-        `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(id)}`,
-        rscPort,
-      );
-    },
-    close: async () => {
-      await rscServer.close();
-      rmSync(rscRoot, { recursive: true, force: true });
-    },
+  const sourceMapStatus = async (file: string) => {
+    const environment = rscServer.environments.rsc!;
+    const id = (await environment.pluginContainer.resolveId(file))!.id;
+    await environment.transformRequest(id);
+    return requestStatus(
+      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(id)}`,
+      rscPort,
+    );
   };
-};
-
-test("keeps private modules out of plugin-rsc's source map endpoint", async () => {
-  const rscRoot = normalizePath(mkdtempSync(path.join(tmpRoot, 'waku-rsc-')));
-  mkdirSync(`${rscRoot}/private`);
-  mkdirSync(`${rscRoot}/src`);
-  writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
-  writeFileSync(`${rscRoot}/src/page.ts`, 'export const page = 1;');
-  const { sourceMapStatus, close } = await startRscServer(rscRoot);
   try {
     expect(await sourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
     expect(await sourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
   } finally {
-    await close();
-  }
-});
-
-test('refuses a symlinked privateDir at its target', async () => {
-  const rscRoot = normalizePath(mkdtempSync(path.join(tmpRoot, 'waku-rsc-')));
-  mkdirSync(`${rscRoot}/vault`);
-  writeFileSync(`${rscRoot}/vault/secret.ts`, 'export const secret = 1;');
-  writeFileSync(`${rscRoot}/vault/hi.txt`, 'hello');
-  symlinkSync(`${rscRoot}/vault`, `${rscRoot}/private`, 'junction');
-  const { rscPort, sourceMapStatus, close } = await startRscServer(rscRoot);
-  try {
-    expect(await sourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
-    expect(
-      await requestStatus(encodeURI(`/@fs${rscRoot}/vault/hi.txt`), rscPort),
-    ).toBe(403);
-  } finally {
-    await close();
-  }
-});
-
-test('refuses privateDir under a symlinked root in both forms', async () => {
-  const realRoot = normalizePath(mkdtempSync(path.join(tmpRoot, 'waku-real-')));
-  const linkRoot = `${realRoot}-link`;
-  symlinkSync(realRoot, linkRoot, 'junction');
-  try {
-    for (const preserveSymlinks of [false, true]) {
-      const linkServer = await createServer(
-        inlineConfig({
-          root: linkRoot,
-          resolve: { preserveSymlinks },
-          server: {
-            host: '127.0.0.1',
-            fs: { allow: [normalizePath(tmpRoot)] },
-          },
-        }),
-      );
-      await linkServer.listen();
-      const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
-      // Created after startup
-      mkdirSync(`${realRoot}/private`, { recursive: true });
-      writeFileSync(`${realRoot}/private/hi.txt`, 'hello');
-      try {
-        for (const rawPath of [
-          '/private/hi.txt',
-          encodeURI(`/@fs${linkRoot}/private/hi.txt`),
-          encodeURI(`/@fs${realRoot}/private/hi.txt`),
-          `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${linkRoot}/private/hi.txt`)}`,
-          `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(`${realRoot}/private/hi.txt`)}`,
-        ]) {
-          expect(
-            await requestStatus(rawPath, linkPort),
-            `${rawPath} preserveSymlinks: ${preserveSymlinks}`,
-          ).toBe(403);
-        }
-      } finally {
-        await linkServer.close();
-        rmSync(`${realRoot}/private`, { recursive: true, force: true });
-      }
-    }
-  } finally {
-    unlinkSync(linkRoot);
-    rmSync(realRoot, { recursive: true, force: true });
+    await rscServer.close();
+    rmSync(rscRoot, { recursive: true, force: true });
   }
 });
