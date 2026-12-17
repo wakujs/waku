@@ -40,6 +40,7 @@ test.describe(`rsc-css-modules`, () => {
   });
 
   test('caches its stylesheets for a year', async ({ page, mode }) => {
+    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(mode === 'DEV', 'covers the production server only');
     await page.goto(`http://localhost:${port}/`);
     await expect(page.getByTestId('app-wrapper')).toBeVisible();
