@@ -25,10 +25,10 @@ jobs:
         with:
           name: packages
           path: |
-            packages/create-waku/dist
-            packages/create-waku/templates
-            packages/waku/dist
-            packages/waku/README.md
+            packages/create-waku
+            packages/waku
+            !packages/*/node_modules
+            !packages/*/package.json
           if-no-files-found: error
 
   publish:
