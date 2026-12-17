@@ -101,9 +101,15 @@ test("keeps the user's deny list", async () => {
     'serve',
   );
   expect(config.server.fs.deny).toEqual(['*.secret', expect.any(String)]);
-  expect(isFileLoadingAllowed(config, `${root}/private/hi.txt`)).toBe(false);
-  expect(isFileLoadingAllowed(config, `${root}/Private/hi.txt`)).toBe(false);
-  expect(isFileLoadingAllowed(config, `${root}/src/hi.txt`)).toBe(true);
+  expect(isFileLoadingAllowed(config as never, `${root}/private/hi.txt`)).toBe(
+    false,
+  );
+  expect(isFileLoadingAllowed(config as never, `${root}/Private/hi.txt`)).toBe(
+    false,
+  );
+  expect(isFileLoadingAllowed(config as never, `${root}/src/hi.txt`)).toBe(
+    true,
+  );
 });
 
 test('denies a custom privateDir only', async () => {
@@ -111,9 +117,15 @@ test('denies a custom privateDir only', async () => {
     inlineConfig({ plugins: [privateDirPlugin({ privateDir: 'secrets' })] }),
     'serve',
   );
-  expect(isFileLoadingAllowed(config, `${root}/secrets/hi.txt`)).toBe(false);
-  expect(isFileLoadingAllowed(config, `${root}/private/hi.txt`)).toBe(true);
-  expect(isFileLoadingAllowed(config, `${root}/src/secrets/hi.txt`)).toBe(true);
+  expect(isFileLoadingAllowed(config as never, `${root}/secrets/hi.txt`)).toBe(
+    false,
+  );
+  expect(isFileLoadingAllowed(config as never, `${root}/private/hi.txt`)).toBe(
+    true,
+  );
+  expect(
+    isFileLoadingAllowed(config as never, `${root}/src/secrets/hi.txt`),
+  ).toBe(true);
 });
 
 test('refuses an absolute privateDir', () => {

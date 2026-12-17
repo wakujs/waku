@@ -17,6 +17,7 @@ const runLoad = async (source: string, environmentName: string) => {
   return plugin.load.call(
     { environment: { name: environmentName } } as never,
     '\0' + source,
+    {} as never,
   );
 };
 

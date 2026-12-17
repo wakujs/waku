@@ -25,6 +25,7 @@ const runTransform = async (code: string, environmentName = 'rsc') => {
     context as never,
     code,
     'dummy id',
+    {} as never,
   );
   return output;
 };

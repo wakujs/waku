@@ -5,7 +5,9 @@ import { expect, test, vi } from 'vitest';
 import adapter from '../src/adapters/aws-lambda.js';
 
 vi.mock('@vitejs/plugin-rsc/rsc/server', () => ({}));
-vi.mock('virtual:vite-rsc-waku/build-metadata', () => ({}));
+vi.mock('virtual:vite-rsc-waku/build-metadata', () => ({
+  buildMetadata: new Map(),
+}));
 vi.mock('virtual:vite-rsc-waku/config', () => ({
   config: { basePath: '/', distDir: 'dist' },
   isBuild: true,
