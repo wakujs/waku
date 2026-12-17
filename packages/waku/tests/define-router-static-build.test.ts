@@ -261,7 +261,7 @@ describe('define-router handleBuild', () => {
       );
       expect(messages).toContainEqual(
         expect.stringContaining(
-          ', or give its path the file extension of its content type.',
+          ', or give its path a file extension if the content type inferred from it is enough.',
         ),
       );
       expect(messages).toContainEqual(

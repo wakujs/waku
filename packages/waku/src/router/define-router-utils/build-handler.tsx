@@ -44,7 +44,7 @@ const warnLostStaticResponseMetadata = (
   if (lost.length) {
     const extensionFix =
       response.status === 200
-        ? ', or give its path the file extension of its content type'
+        ? ', or give its path a file extension if the content type inferred from it is enough'
         : '';
     console.warn(
       `[waku] Static API route ${routePath} returns ${lost.join(' and ')}, but its static file keeps only the body. Serve it dynamically instead (render: 'dynamic', or leave it out of getBuildPaths in a custom router)${extensionFix}.`,
