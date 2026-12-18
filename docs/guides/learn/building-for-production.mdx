@@ -54,13 +54,13 @@ This is the whole freshness model, observed: **static at build time, fresh at re
 
 ## Development builds
 
-The build sets `NODE_ENV` to `production` unless it is already set, in the shell or in `.env` or `.env.local`. A build with `NODE_ENV=development` uses React's development build, which reports errors in full and can help to debug a problem that only shows up after building:
+The build sets `NODE_ENV` to `production` unless it is already set, in the shell or in `.env` or `.env.local`. With any value other than `production`, the build uses React's development build. It reports errors in full, so a build with `NODE_ENV=development` can help to debug a problem that only shows up after building:
 
 ```sh
 NODE_ENV=development npm run build
 ```
 
-Do not deploy such a build. React's development build sends debug information to the browser with the pages it renders: the props of server components, including fields the page never shows, `console` calls made during the render, and error messages and stack traces with server file paths. Setting `NODE_ENV=production` for `npm run start` does not change that, because the value is fixed during the build. Keep `NODE_ENV=development` out of `.env` and `.env.local`, so that a build meant for production does not pick it up.
+Do not deploy such a build. React's development build sends debug information to the browser with the pages it renders: the props of server components, including fields the page never shows, `console` calls made during the render, and error messages and stack traces with server file paths. Setting `NODE_ENV=production` for `npm run start` does not change that, because the value is fixed during the build. Leave `NODE_ENV` out of `.env` and `.env.local`, so that a build meant for production does not pick up another value.
 
 ## Deploy
 
