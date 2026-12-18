@@ -52,6 +52,16 @@ Open [http://localhost:8080](http://localhost:8080) and check the two pages from
 
 This is the whole freshness model, observed: **static at build time, fresh at request time**. To update prerendered content, such as a blog post in `src/lib/posts.ts`, run `npm run build` again: a rebuild produces new artifacts. Restart `npm run start` afterwards, because the running server still refers to the previous build.
 
+## Development builds
+
+The build sets `NODE_ENV` to `production` unless it is already set, in the shell or in `.env` or `.env.local`. A build with `NODE_ENV=development` uses React's development build, which reports errors in full and can help to debug a problem that only shows up after building:
+
+```sh
+NODE_ENV=development npm run build
+```
+
+Do not deploy such a build. React's development build sends debug information to the browser with the pages it renders: the props of server components, including fields the page never shows, `console` calls made during the render, and error messages and stack traces with server file paths. Setting `NODE_ENV=production` for `npm run start` does not change that, because the value is fixed during the build. Keep `NODE_ENV=development` out of `.env` and `.env.local`, so that a build meant for production does not pick it up.
+
 ## Deploy
 
 The starter uses Waku's default adapter, which targets Node.js and automatically switches when the build runs on Vercel, Netlify, or Cloudflare. Experimental adapters cover AWS Lambda, Deno, and Bun. Fully static sites can skip the server entirely and deploy `dist/public` to any static host.
