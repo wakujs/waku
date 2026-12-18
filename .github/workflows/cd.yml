@@ -25,9 +25,10 @@ jobs:
         with:
           name: packages
           path: |
-            packages/create-waku
-            packages/waku
-            !packages/*/node_modules
+            packages/create-waku/dist
+            packages/create-waku/templates
+            packages/waku/dist
+            packages/waku/README.md
           if-no-files-found: error
 
   publish:
@@ -51,8 +52,6 @@ jobs:
           name: packages
           path: ${{ runner.temp }}/packages
       - run: |
-          for pkg in create-waku waku; do
-            rm -f "$RUNNER_TEMP/packages/$pkg"/package.{json,json5,yaml}
-            cp -r --update=none "$RUNNER_TEMP/packages/$pkg/." "packages/$pkg/"
-          done
+          cp -r "$RUNNER_TEMP/packages/create-waku/dist" "$RUNNER_TEMP/packages/create-waku/templates" packages/create-waku/
+          cp -r "$RUNNER_TEMP/packages/waku/dist" "$RUNNER_TEMP/packages/waku/README.md" packages/waku/
       - run: pnpm -r --filter='./packages/*' --no-git-checks publish --ignore-scripts
