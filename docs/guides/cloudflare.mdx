@@ -25,11 +25,13 @@ Waku integrates with Cloudflare Workers via [`@cloudflare/vite-plugin`](https://
 
 > `@cloudflare/vite-plugin` is optional. If you don't need Cloudflare-specific features like D1, KV, or other bindings, you can deploy to Cloudflare Workers without it; just use `waku/adapters/cloudflare` in your `src/waku.server.tsx`.
 
-Install `@cloudflare/vite-plugin` and [`wrangler`](https://www.npmjs.com/package/wrangler) as development dependencies:
+Install `@cloudflare/vite-plugin` v1 and [`wrangler`](https://www.npmjs.com/package/wrangler) as development dependencies:
 
 ```sh
-npm install --save-dev @cloudflare/vite-plugin wrangler
+npm install --save-dev @cloudflare/vite-plugin@1 wrangler
 ```
+
+> Waku doesn't support `@cloudflare/vite-plugin` v2 yet. v2 reads `cloudflare.config.ts` instead of `wrangler.jsonc`, builds into `.cloudflare/output` instead of `dist`, and deploys with `cf` instead of Wrangler.
 
 Create a `src/waku.server.tsx` file that uses the Cloudflare adapter:
 
