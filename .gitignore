@@ -9,6 +9,7 @@ dist
 /*.local.md
 .devcontainer
 .vscode
+*.code-workspace
 *.tsbuildinfo
 .cache
 .nvmrc
