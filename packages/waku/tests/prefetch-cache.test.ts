@@ -151,6 +151,33 @@ describe('router prefetch manager', () => {
     expect(manager.getElements('/p')).toEqual({ a: 1 });
   });
 
+  it('skips once-prefetch when another query fails while one is pending', async () => {
+    const manager = createPrefetchManager();
+    const fetcher = vi.fn(pending);
+    let rejectFetch: (reason: unknown) => void = () => {};
+
+    manager.prefetch(
+      '/p',
+      'q=a',
+      () =>
+        new Promise<Elements>((_resolve, rejectPromise) => {
+          rejectFetch = rejectPromise;
+        }),
+      undefined,
+    );
+    await reject(manager, '/p', 'q=b');
+    manager.prefetch('/p', 'q=c', fetcher, { mode: 'once' });
+
+    expect(fetcher).not.toHaveBeenCalled();
+
+    rejectFetch(new Error('network'));
+    await Promise.resolve();
+    await Promise.resolve();
+    manager.prefetch('/p', 'q=c', fetcher, { mode: 'once' });
+
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   it('passes the stored entry to the fetcher as the base', async () => {
     const manager = createPrefetchManager();
     await settle(manager, '/p', 'q=a', { a: 1 });

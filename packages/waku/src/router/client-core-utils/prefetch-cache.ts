@@ -186,7 +186,13 @@ const startPrefetch = (
       if (prefetchCache.get(key) === entry) {
         prefetchCache.delete(key);
       }
-      releasePrefetchedElements(prefetchedElementsCache, rscPath);
+      // Another query in flight for this path still holds the reservation.
+      const inFlight = [...prefetchCache.values()].some(
+        (other) => other.rscPath === rscPath && !other.resolved,
+      );
+      if (!inFlight) {
+        releasePrefetchedElements(prefetchedElementsCache, rscPath);
+      }
     },
   );
 };
