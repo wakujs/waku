@@ -68,6 +68,12 @@ This matters most for consumers that do not run JavaScript. Search engine and
 social-card crawlers read the served HTML, where without merging the layout's
 tags would come first and win.
 
+The merge applies to the served HTML only. After hydration, React adds back the
+tags the merge removed, because each layout renders its own. The page's title
+applies, since React puts each title it adds in front of the existing ones, but
+the head then holds both `description` tags, so a crawler that runs JavaScript
+may see the layout's as well.
+
 ## Everything else is your responsibility
 
 Tags outside that set are emitted as written, and declaring one twice produces
