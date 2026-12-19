@@ -237,6 +237,16 @@ describe('router prefetch manager', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it('skips once when a pending query expires and another fails', async () => {
+    const manager = createPrefetchManager();
+    const fetcher = vi.fn(pending);
+    manager.prefetch('/p', 'a', pending, undefined);
+    manager.expire(() => false);
+    await reject(manager, '/p', 'b');
+    manager.prefetch('/p', 'c', fetcher, { mode: 'once' });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('keeps a new reservation when an evicted request fails', async () => {
     const manager = createPrefetchManager();
     const old = Promise.withResolvers<Elements>();
