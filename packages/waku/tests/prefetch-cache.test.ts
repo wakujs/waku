@@ -222,6 +222,50 @@ describe('router prefetch manager', () => {
     expect(manager.getElements('/p')).toEqual({ a: 1 });
   });
 
+  it('skips once until the last pending query fails', async () => {
+    const manager = createPrefetchManager();
+    const first = Promise.withResolvers<Elements>();
+    const fetcher = vi.fn(pending);
+    manager.prefetch('/p', 'a', () => first.promise, undefined);
+    await reject(manager, '/p', 'b');
+    manager.prefetch('/p', 'c', fetcher, { mode: 'once' });
+    expect(fetcher).not.toHaveBeenCalled();
+
+    first.reject(new Error('network'));
+    await Promise.resolve();
+    manager.prefetch('/p', 'c', fetcher, { mode: 'once' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips once when a pending query expires and another fails', async () => {
+    const manager = createPrefetchManager();
+    const fetcher = vi.fn(pending);
+    manager.prefetch('/p', 'a', pending, undefined);
+    manager.expire(() => false);
+    await reject(manager, '/p', 'b');
+    manager.prefetch('/p', 'c', fetcher, { mode: 'once' });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('keeps a new reservation when an evicted request fails', async () => {
+    const manager = createPrefetchManager();
+    const old = Promise.withResolvers<Elements>();
+    manager.prefetch('/p', 'a', () => old.promise, undefined);
+    for (let i = 0; i < PREFETCH_LIMIT_FOR_TEST; i++) {
+      manager.prefetch('/other/' + i, '', pending, undefined);
+    }
+    const retry = vi.fn(pending);
+    manager.prefetch('/p', 'a', retry, { mode: 'once' });
+    expect(retry).toHaveBeenCalledOnce();
+
+    old.reject(new Error('network'));
+    await Promise.resolve();
+
+    const fetcher = vi.fn(pending);
+    manager.prefetch('/p', 'b', fetcher, { mode: 'once' });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('a prefetch in flight at clear() completes into a detached store', async () => {
     const manager = createPrefetchManager();
     let resolveFetch!: (elements: Elements) => void;
