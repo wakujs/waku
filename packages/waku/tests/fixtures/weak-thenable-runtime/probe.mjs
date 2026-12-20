@@ -5,7 +5,7 @@ import process from 'node:process';
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import { dirname, join } from 'node:path';
-import { URL, fileURLToPath, pathToFileURL } from 'node:url';
+import { URL, pathToFileURL } from 'node:url';
 import { writeFileSync } from 'node:fs';
 
 const {
@@ -38,7 +38,7 @@ const mode = expectedVersion.startsWith('0.0.0-experimental-')
   ? 'native'
   : 'filter';
 const artifact = process.env.WAKU_WEAK_ARTIFACT;
-const sourceRoot = fileURLToPath(new URL('../../../src/', import.meta.url));
+const sourceRoot = new URL('../../../src/', import.meta.url).href;
 const React = require('react');
 const vendor = dirname(
   require.resolve('react-server-dom-webpack/package.json'),
