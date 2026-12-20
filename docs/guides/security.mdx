@@ -1,0 +1,21 @@
+---
+slug: security
+title: Security
+description: What reaches the browser by accident, and what any client can request.
+category: Runtime and Middleware
+order: 25
+---
+
+Private environment variables stay on the server, and server functions are endpoints that need their own authentication and authorization; see [Environment variables](https://waku.gg/#environment-variables) and [Server functions](https://waku.gg/#server-functions). These notes cover what is easy to miss.
+
+## Environment variables
+
+Vite exposes variables that start with `VITE_` to client code, so they are public too, like those that start with `WAKU_PUBLIC_`. Don't give a secret either prefix.
+
+## Private files
+
+Read files in `./private` at runtime, as in [File system](https://waku.gg/#file-system). Importing one as an asset, such as `import url from '../../private/report.pdf?url'` in a page, publishes it: the build copies it to the public output, or inlines a small file in the page.
+
+## Slices
+
+Any client can request a slice by its ID, whether or not a page renders it. Check access inside a slice that shows private data, as you would in a page.

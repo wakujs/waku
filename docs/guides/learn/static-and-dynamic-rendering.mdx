@@ -80,6 +80,8 @@ export default async function BuiltPage() {
 
 Reload `/built` and the timestamp does not change: even in development, a static page executes once and its result is reused. It re-executes when you edit the file, because the dev server re-renders on code changes. In the production build this becomes permanent: the page executes during `npm run build` and its output is frozen until the next build, as the next chapter shows.
 
+Only a dynamic page receives the request's query string, in its `query` prop. `PageProps` from `waku/router` follows the render mode too: `query` is a `string` on a dynamic page, absent on a static page (the default without `getConfig`), and optional when the mode is unknown, such as when `getConfig` doesn't return its config `as const`.
+
 ## Prerender dynamic segments with staticPaths
 
 The blog post page from the previous chapters is `render: 'dynamic'`, executing on every request. But blog posts are stable content, ideal for prerendering. A segment route can be static if you provide the list of paths to prerender. In `src/pages/blog/[slug].tsx`, replace the `getConfig` export (and add `getPosts` to the existing import from `../../lib/posts`):

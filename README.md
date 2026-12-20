@@ -37,12 +37,6 @@ For a guided path, start with the [Quick Start](https://waku.gg/guides/quick-sta
 
 While there's a bit of a learning curve to modern React rendering, it introduces powerful new patterns of full-stack composability that are only possible with the advent of [server components](https://github.com/reactjs/rfcs/blob/main/text/0188-server-components.md).
 
-So please don't be intimidated by the `'use client'` directive! Once you get the hang of it, you'll appreciate how awesome it is to flexibly move server-client boundaries with a single line of code as your full-stack React codebase evolves over time. It's way simpler than maintaining separate codebases for your backend and frontend.
-
-And please don't fret about client components! Even if you only lightly optimize towards server components, your client bundle size will be smaller than that of a fully client-rendered React app.
-
-> Future versions of Waku may provide additional opt-in APIs to abstract some of the complexity away for an improved developer experience.
-
 #### Server components
 
 Server components can be made async and can securely perform server-side logic and data fetching. Feel free to access the local file-system and import heavy dependencies since they aren't included in the client bundle. They have no state, interactivity, or access to browser APIs since they run _exclusively_ on the server.
@@ -82,55 +76,6 @@ export const Counter = () => {
 };
 ```
 
-#### Shared components
-
-Simple React components that [meet all of the rules](https://github.com/reactjs/rfcs/blob/main/text/0188-server-components.md#sharing-code-between-server-and-client) of both server and client components can be imported into either server or client components without affecting the server-client boundary.
-
-```tsx
-// shared component
-export const Headline = ({ children }) => {
-  return <h3>{children}</h3>;
-};
-```
-
-#### Weaving patterns
-
-Server components can import client components and doing so will create a server-client boundary. Client components cannot import server components, but they can accept server components as props such as `children`. For example, you may want to add global context providers this way.
-
-```tsx
-// ./src/pages/_layout.tsx
-import { Providers } from '../components/providers';
-
-export default async function RootLayout({ children }) {
-  return (
-    <Providers>
-      <main>{children}</main>
-    </Providers>
-  );
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
-
-```tsx
-// ./src/components/providers.tsx
-'use client';
-
-import { Provider } from 'jotai';
-
-export const Providers = ({ children }) => {
-  return <Provider>{children}</Provider>;
-};
-```
-
-#### Server-side rendering
-
-Waku provides static prerendering (SSG) and server-side rendering (SSR) options for both layouts and pages including all of their server _and_ client components. Note that SSR is a distinct concept from RSC.
-
 #### tl;dr:
 
 Each layout and page in Waku is composed of a React component hierarchy.
@@ -141,9 +86,7 @@ Server components can be rendered below this boundary, but only via composition 
 
 Client components are still server-side rendered as SSR is separate from RSC. Please see the [linked diagrams](https://github.com/reactwg/server-components/discussions/4) for a helpful visual.
 
-#### Further reading
-
-To learn more about the modern React architecture, we recommend [Making Sense of React Server Components](https://www.joshwcomeau.com/react/server-components/) and [The Two Reacts](https://overreacted.io/the-two-reacts/).
+See [Server and Client Components](https://waku.gg/guides/server-and-client-components) for shared components and further reading.
 
 ## Routing
 
@@ -242,21 +185,6 @@ export const getConfig = async () => {
 };
 ```
 
-```tsx
-// ./src/pages/blog/index.tsx
-
-// Create blog index page
-export default async function BlogIndexPage() {
-  return <>{/* ...*/}</>;
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
-
 #### Segment routes
 
 Segment routes (e.g., `[slug].tsx` or `[slug]/index.tsx`) are marked with brackets.
@@ -290,86 +218,11 @@ export const getConfig = async () => {
 };
 ```
 
-```tsx
-// ./src/pages/shop/[category].tsx
-import type { PageProps } from 'waku/router';
-
-// Create product category pages
-export default async function ProductCategoryPage({
-  params: { category },
-}: PageProps<'/shop/[category]'>) {
-  const data = await getData(category);
-
-  return <>{/* ...*/}</>;
-}
-
-const getData = async (category) => {
-  /* ... */
-};
-
-export const getConfig = async () => {
-  return {
-    render: 'dynamic',
-  } as const;
-};
-```
-
-Static paths (or other config values) can also be generated programmatically.
-
-```tsx
-// ./src/pages/blog/[slug].tsx
-import type { PageProps } from 'waku/router';
-
-// Create blog article pages
-export default async function BlogArticlePage({
-  params: { slug },
-}: PageProps<'/blog/[slug]'>) {
-  const data = await getData(slug);
-
-  return <>{/* ...*/}</>;
-}
-
-const getData = async (slug) => {
-  /* ... */
-};
-
-export const getConfig = async () => {
-  const staticPaths = await getStaticPaths();
-
-  return {
-    render: 'static',
-    staticPaths,
-  } as const;
-};
-
-const getStaticPaths = async () => {
-  /* ... */
-};
-```
+`getConfig` can also compute `staticPaths`, for example from a CMS; see [Static and Dynamic Rendering](https://waku.gg/guides/static-and-dynamic-rendering). A dynamic segment route needs no `staticPaths`.
 
 #### Nested segment routes
 
-Routes can contain multiple segments (e.g., `/shop/[category]/[product]`) by creating folders with brackets as well.
-
-```tsx
-// ./src/pages/shop/[category]/[product].tsx
-import type { PageProps } from 'waku/router';
-
-// Create product category pages
-export default async function ProductDetailPage({
-  params: { category, product },
-}: PageProps<'/shop/[category]/[product]'>) {
-  return <>{/* ...*/}</>;
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'dynamic',
-  } as const;
-};
-```
-
-For static prerendering of nested segment routes, the `staticPaths` array is instead composed of ordered arrays.
+Routes can contain multiple segments (e.g., `/shop/[category]/[product]`) by creating folders with brackets as well. For static prerendering, the `staticPaths` array is instead composed of ordered arrays.
 
 ```tsx
 // ./src/pages/shop/[category]/[product].tsx
@@ -456,67 +309,7 @@ export const getConfig = async () => {
 };
 ```
 
-```tsx
-// ./src/pages/(main)/about.tsx
-export default async function AboutPage() {
-  return <h1>About Us</h1>;
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
-
-Group routes can be nested to create complex layout compositions. For instance, you could have a static layout at the group level and a dynamic layout nested within:
-
-```
-(main)
-├── (dynamic)
-│ ├── _layout.tsx # dynamic layout
-│ ├── dashboard.tsx
-│ └── profile.tsx
-└── _layout.tsx # static layout
-```
-
-This allows for fine-grained control over rendering modes - some work can be done at build time (`static`) while other work happens at runtime (`dynamic`).
-
-```tsx
-// ./src/pages/(main)/_layout.tsx
-// Static layout - runs at build time
-export default async function MainLayout({ children }) {
-  return <div className="main-container">{children}</div>;
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
-
-```tsx
-// ./src/pages/(main)/(dynamic)/_layout.tsx
-// Dynamic layout - runs at request time
-export default async function DynamicLayout({ children }) {
-  const userData = await fetchUserData(); // Dynamic data fetching
-
-  return (
-    <div className="dynamic-container">
-      <UserContext.Provider value={userData}>{children}</UserContext.Provider>
-    </div>
-  );
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'dynamic',
-  } as const;
-};
-```
-
-Group routes are especially powerful for organizing complex applications where different sections need different layouts, state management, or data requirements while maintaining clean URLs.
+Group routes can be nested, for example to put a `dynamic` layout inside a `static` one.
 
 #### Ignored routes
 
@@ -551,43 +344,15 @@ PageProps<'/shop/[category]/[product]'>;
 // dynamic => { path: string; params: { category: string; product: string }; query: string }
 ```
 
-`query` follows the page's render mode: a `string` on a dynamic page, absent on a static page (the default without `getConfig`), and optional when the mode is unknown, such as when `getConfig` doesn't return its config `as const`.
-
 ### Layouts
 
 Layouts are created with a special `_layout.tsx` file name and wrap the entire route and its descendants. They must accept a `children` prop of type `ReactNode`. While not required, you will typically want at least a root layout.
 
 #### Root layout
 
-The root layout placed at `./pages/_layout.tsx` is especially useful. It can be used for setting global styles, global metadata, global providers, global data, and global components, such as a header and footer.
+The root layout placed at `./pages/_layout.tsx` is especially useful. It can be used for setting global styles, global metadata, global providers, global data, and global components, such as a header and footer, as in the `_layout.tsx` example above.
 
-```tsx
-// ./src/pages/_layout.tsx
-import '../styles.css';
-
-import { Providers } from '../components/providers';
-import { Header } from '../components/header';
-import { Footer } from '../components/footer';
-
-// Create root layout
-export default async function RootLayout({ children }) {
-  return (
-    <Providers>
-      <link rel="icon" type="image/png" href="/images/favicon.png" />
-      <meta property="og:image" content="/images/opengraph.png" />
-      <Header />
-      <main>{children}</main>
-      <Footer />
-    </Providers>
-  );
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
+Client components such as context providers can wrap the layout's server components, because they receive them as `children`. The `Providers` component in that example could be:
 
 ```tsx
 // ./src/components/providers.tsx
@@ -605,27 +370,6 @@ export const Providers = ({ children }) => {
 #### Other layouts
 
 Layouts are also helpful in nested routes. For example, you can add a layout at `./pages/blog/_layout.tsx` to add a sidebar to both the blog index and all blog article pages.
-
-```tsx
-// ./src/pages/blog/_layout.tsx
-import { Sidebar } from '../../components/sidebar';
-
-// Create blog layout
-export default async function BlogLayout({ children }) {
-  return (
-    <div className="flex">
-      <div>{children}</div>
-      <Sidebar />
-    </div>
-  );
-}
-
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
 
 ### Root element
 
@@ -666,8 +410,6 @@ export const getConfig = async () => {
 
 Slices are reusable components that are defined in the `src/pages/_slices` directory. They allow you to compose pages by assembling components like normal React components while specifying alternate rendering patterns.
 
-Any client can request a slice by its ID, whether or not a page renders it. Check access inside a slice that shows private data, as you would in a page.
-
 #### Creating slices
 
 Slices are created by placing files in the `src/pages/_slices` directory. The slice ID corresponds to the filename, and nested slices use the full path as the ID.
@@ -694,22 +436,7 @@ export default function SliceOne() {
 
 export const getConfig = () => {
   return {
-    render: 'static', // default is 'static'
-  };
-};
-```
-
-```tsx
-// ./src/pages/_slices/nested/three.tsx
-
-// Create nested slice component
-export default function SliceThree() {
-  return <p>🍰</p>;
-}
-
-export const getConfig = () => {
-  return {
-    render: 'dynamic',
+    render: 'static', // or 'dynamic'
   };
 };
 ```
@@ -775,9 +502,7 @@ This allows you to have a `dynamic` slice component while keeping the rest of th
 
 ### Link
 
-The `<Link />` component should be used for internal links. It accepts a `to` prop for the destination and handles client-side navigation through Waku's router.
-
-`to` is a URL string. For typed params and search, use `unstable_createRouteHref` from `waku/router` to construct the string (see [Typed Routes](https://github.com/wakujs/waku/blob/main/docs/guides/typed-routes.mdx)). The same strings work with `router.push`, `router.replace`, and `router.prefetch`.
+The `<Link />` component should be used for internal links. It accepts a URL string in its `to` prop and handles client-side navigation through Waku's router. To build URLs with typed params, see [Typed Routes](https://waku.gg/guides/typed-routes).
 
 ```tsx
 // ./src/pages/index.tsx
@@ -823,7 +548,7 @@ export const Component = () => {
 
 The `router` object also contains several methods for programmatic navigation:
 
-- `router.push(to)` - navigate to the provided URL string, including strings constructed with `unstable_createRouteHref` (see [Typed Routes](https://github.com/wakujs/waku/blob/main/docs/guides/typed-routes.mdx))
+- `router.push(to)` - navigate to the provided URL string
 
 - `router.prefetch(to: string)` - prefetch the provided route
 
@@ -851,6 +576,8 @@ export const Component = () => {
   );
 };
 ```
+
+See [Navigation and Prefetching](https://waku.gg/guides/navigation-prefetching) for prefetching, pending UI, and view transitions.
 
 ## Error handling
 
@@ -891,8 +618,6 @@ const ThrowComponent = async () => {
 Error boundaries handle **unexpected errors** as a last resort safety net. For expected error conditions (like validation or network failures), handle them explicitly in your application logic.
 
 In production, server errors are automatically obfuscated on the client to avoid revealing server internals. Detailed error messages and stack traces are only visible in development.
-
-If you customize the root element (see [Root element](#root-element)), you should add your own error boundary there, as Waku's default root error boundary is included in the default root element.
 
 ## Metadata
 
@@ -937,40 +662,7 @@ export const getConfig = async () => {
 };
 ```
 
-Metadata can also be generated programmatically.
-
-```tsx
-// ./src/pages/index.tsx
-export default async function HomePage() {
-  return (
-    <>
-      <Head />
-      <div>{/* ...*/}</div>
-    </>
-  );
-}
-
-const Head = async () => {
-  const metadata = await getMetadata();
-
-  return (
-    <>
-      <title>{metadata.title}</title>
-      <meta name="description" content={metadata.description} />
-    </>
-  );
-};
-
-const getMetadata = async () => {
-  /* ... */
-};
-
-export const getConfig = async () => {
-  return {
-    render: 'static',
-  } as const;
-};
-```
+See [Metadata](https://waku.gg/guides/metadata) for metadata from data and for how a page's tags override a layout's.
 
 ## Styling
 
@@ -1044,8 +736,6 @@ export const getConfig = async () => {
 };
 ```
 
-Read these files at runtime, as above. Importing one as an asset, such as `import url from '../../private/report.pdf?url'` in a page, publishes it: the build copies it to the public output, or inlines a small file in the page.
-
 ## Middleware
 
 In the default Waku setup, files in `./src/middleware` are automatically loaded as [Hono middleware](https://hono.dev/docs/guides/middleware). Each file should default export a function that returns a `MiddlewareHandler`.
@@ -1064,27 +754,13 @@ const logger = (): MiddlewareHandler => {
 export default logger;
 ```
 
-With your own `./src/waku.server.tsx`, `./src/middleware` is not loaded automatically; see the [Middleware guide](https://waku.gg/guides/middleware).
+See the [Middleware guide](https://waku.gg/guides/middleware) for more, including middleware with your own `./src/waku.server.tsx`.
 
 ## Interceptors
 
 Files in `./src/pages/_interceptors` are loaded as handler interceptors. Each file should default export a `HandlerInterceptor` from `waku/router/server`.
 
-An interceptor wraps each render, in both the request and build phases, and runs inside the request scope. Use it for cross-cutting concerns around a render, such as logging or installing an `AsyncLocalStorage`.
-
-```ts
-// ./src/pages/_interceptors/logger.ts
-import type { HandlerInterceptor } from 'waku/router/server';
-
-const logger: HandlerInterceptor = async (next) => {
-  console.log('render start');
-  const result = await next();
-  console.log('render end');
-  return result;
-};
-
-export default logger;
-```
+An interceptor wraps each render, in both the request and build phases, and runs inside the request scope. Use it for cross-cutting concerns around a render, such as logging or installing an `AsyncLocalStorage`; see [Request Context](https://waku.gg/guides/request-context) for an example.
 
 ## Data fetching
 
@@ -1192,20 +868,7 @@ export async function GET(
 }
 ```
 
-This also works with multiple parameters and wildcard routes:
-
-```ts
-// ./src/pages/_api/files/[...path].ts
-import type { ApiContext } from 'waku/router';
-
-export async function GET(
-  _req: Request,
-  { params }: ApiContext<'/files/[...path]'>,
-) {
-  const { path } = params; // path is typed as string[]
-  return Response.json({ segments: path });
-}
-```
+This also works with multiple parameters, and a catch-all parameter such as `[...path]` is typed as `string[]`.
 
 #### Calling API routes
 
@@ -1214,55 +877,18 @@ API routes are accessible at paths with the `_api` prefix stripped. For example 
 ```tsx
 'use client';
 
-import { useState } from 'react';
-
-export const ContactForm = () => {
-  const [message, setMessage] = useState('');
-  const [status, setStatus] = useState('idle');
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setStatus('sending');
-
-    try {
-      const response = await fetch('/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ message }),
-      });
-
-      const data = await response.json();
-
-      if (response.status === 200) {
-        setStatus('success');
-        setMessage('');
-      } else {
-        setStatus('error');
-        console.error('Error:', data.message);
-      }
-    } catch (error) {
-      setStatus('error');
-      console.error('Error:', error);
-    }
+export const ContactButton = () => {
+  const send = async () => {
+    const response = await fetch('/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Hello!' }),
+    });
+    const data = await response.json();
+    console.log(data.message);
   };
 
-  return (
-    <form onSubmit={handleSubmit}>
-      <textarea
-        value={message}
-        onChange={(event) => setMessage(event.target.value)}
-        placeholder="Your message..."
-        required
-      />
-      <button type="submit" disabled={status === 'sending'}>
-        {status === 'sending' ? 'Sending...' : 'Send Message'}
-      </button>
-      {status === 'success' && <p>Message sent!</p>}
-      {status === 'error' && <p>Failed. Please try again.</p>}
-    </form>
-  );
+  return <button onClick={send}>Send message</button>;
 };
 ```
 
@@ -1344,8 +970,6 @@ export const ContactForm = ({ sendMessage }) => {
 ```
 
 When creating server functions in a separate file, they can be imported directly into client components.
-
-> When using a top-level `'use server'` directive, note that _all_ exported functions will be made into API endpoints. So be careful only to export functions intended for this purpose. Add server-side logic to validate proper authentication and authorization if appropriate.
 
 ```tsx
 // ./src/actions/send-message.ts
@@ -1449,9 +1073,7 @@ By default all environment variables are considered private and are accessible o
 
 #### Public
 
-A special `WAKU_PUBLIC_` prefix is required to make an environment variable public and accessible in client components. They will be present as cleartext in the production JavaScript bundle sent to users' browsers.
-
-Vite also exposes variables that start with `VITE_` to client code, so they are public too. Don't give a secret that prefix.
+A special `WAKU_PUBLIC_` prefix is required to make an environment variable public and accessible in client components. They will be present as cleartext in the production JavaScript bundle sent to users' browsers. See [Security](https://waku.gg/guides/security) for other things that reach the browser.
 
 ### Runtime agnostic (recommended)
 
@@ -1485,19 +1107,17 @@ In Node.js environments, `process.env` may also be used.
 
 ## Deployment
 
-Some targets below use your own `./src/waku.server.tsx`, which does not load `./src/middleware` on its own; see [Middleware](https://waku.gg/guides/middleware) to pass it to the adapter.
-
 ### Node.js (default)
 
 After building, `waku start` runs the production server.
 
-If you need a standalone app (for example, for Docker),
+If you need a standalone app (for example, for [Docker](https://waku.gg/guides/docker)),
 the build output lives in `dist`. It is the only folder you need to copy, then run `node dist/serve-node.js`.
 
 ### Pure SSG
 
 The build output for SSG lives in `dist/public`. You can copy (or upload to any hosting service) the `dist/public` folder.
-With Pure SSG, dynamic features (like dynamic rendering, server functions, API routes) do not work.
+With Pure SSG, dynamic features (like dynamic rendering, server functions, API routes) do not work. See [Static Deployments](https://waku.gg/guides/static-deployments).
 
 ### Vercel
 
@@ -1505,21 +1125,6 @@ Waku projects can be deployed to Vercel with the [Vercel CLI](https://vercel.com
 
 ```sh
 vercel
-```
-
-#### Pure SSG with Vercel
-
-For advanced users who want to avoid deploying functions, use the server entry file with the Vercel adapter and specify the `static` option.
-
-`./src/waku.server.tsx`:
-
-```ts
-import { fsRouter } from 'waku';
-import adapter from 'waku/adapters/vercel';
-
-export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
-  static: true,
-});
 ```
 
 ### Netlify
@@ -1531,106 +1136,18 @@ NETLIFY=1 npm run build
 netlify deploy
 ```
 
-#### Pure SSG with Netlify
-
-For advanced users who want to avoid deploying functions, use the server entry file with the Netlify adapter and specify the `static` option.
-
-`./src/waku.server.tsx`:
-
-```ts
-import { fsRouter } from 'waku';
-import adapter from 'waku/adapters/netlify';
-
-export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
-  static: true,
-});
-```
-
 ### Cloudflare Workers
 
-Waku projects can be deployed to Cloudflare Workers with [Wrangler](https://developers.cloudflare.com/workers/wrangler/).
+Waku projects can be deployed to Cloudflare Workers with [Wrangler](https://developers.cloudflare.com/workers/wrangler/). See [Cloudflare](https://waku.gg/guides/cloudflare) for the setup.
 
 ```sh
 CLOUDFLARE=1 npm run build
 wrangler deploy
 ```
 
-#### Pure SSG with Cloudflare Workers
+### Other targets
 
-`./src/waku.server.tsx`:
-
-```ts
-import { fsRouter } from 'waku';
-import adapter from 'waku/adapters/cloudflare';
-
-export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
-  static: true,
-});
-```
-
-### Deno Deploy (experimental)
-
-`./src/waku.server.tsx`:
-
-```ts
-import { fsRouter } from 'waku';
-import adapter from 'waku/adapters/deno';
-
-export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')));
-```
-
-```sh
-npm run build
-deployctl deploy --prod dist/serve-deno.js --exclude node_modules
-```
-
-### Bun (experimental)
-
-`./src/waku.server.tsx`:
-
-```ts
-import { fsRouter } from 'waku';
-import adapter from 'waku/adapters/bun';
-
-export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')));
-```
-
-```sh
-bun run --bun build
-```
-
-### AWS Lambda (experimental)
-
-`./src/waku.server.tsx`:
-
-```ts
-import { fsRouter } from 'waku';
-import adapter from 'waku/adapters/aws-lambda';
-
-export default adapter(
-  fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')),
-  { streaming: false }, // optional, default is false
-);
-```
-
-```sh
-npm run build
-```
-
-The handler entrypoint is `dist/serve-aws-lambda.js`: see [Hono AWS Lambda Deploy Docs](https://hono.dev/getting-started/aws-lambda#_3-deploy).
-
-### Edge
-
-`waku/adapters/edge` adapter provides a minimal server output without deployment target specific code. For example, you can use it with [Nitro](https://nitro.build/) to handle packaging for various deployment platforms. See [waku-nitro-example](https://github.com/hi-ogawa/waku-nitro-example) for the example.
-
-```ts
-// [waku.config.ts]
-import { defineConfig } from 'waku/config';
-
-export default defineConfig({
-  unstable_adapter: 'waku/adapters/edge',
-});
-```
+Experimental adapters cover [AWS Lambda](https://waku.gg/guides/aws-lambda), Deno Deploy, and Bun, and the edge adapter builds a minimal server for other platforms. See [Other Deployment Targets](https://waku.gg/guides/deployment-targets).
 
 ## Community
 
