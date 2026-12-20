@@ -1270,6 +1270,52 @@ describe('define-router handleBuild', () => {
     expect(generateFile).not.toHaveBeenCalled();
   });
 
+  it('runs the HTTP handler of a route that unstable_skipBuild skips at request time', async () => {
+    const buildMetadata = new Map<string, string>();
+    const handler = vi.fn(async () => new Response('data'));
+    const createRouter = () =>
+      createConfiguredRouter({
+        getConfigs: async () => [
+          {
+            type: 'api' as const,
+            pathSpec: [{ type: 'literal' as const, name: 'data.json' }],
+            isStatic: true,
+            handler,
+          },
+        ],
+        unstable_skipBuild: (routePath) => routePath === '/data.json',
+      });
+    await createRouter().handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: vi.fn(),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: async (key, value) => {
+        buildMetadata.set(key, value);
+      },
+      generateFile: vi.fn(),
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    expect(handler).not.toHaveBeenCalled();
+
+    const res = await createRouter().handleRequest(
+      {
+        type: 'http',
+        pathname: '/data.json',
+        req: new Request('http://localhost/data.json'),
+      },
+      {
+        renderRsc: vi.fn().mockResolvedValue(makeStream()),
+        renderHtml: vi.fn(),
+        renderHtmlFallback: vi.fn(),
+        loadBuildMetadata: async (key: string) => buildMetadata.get(key),
+      },
+    );
+
+    expect(await (res as Response).text()).toBe('data');
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it('emits files and metadata for static routes, apis, slices, 404, and noSsr', async () => {
     const generated = new Set<string>();
     const savedMetadata = new Map<string, string>();
