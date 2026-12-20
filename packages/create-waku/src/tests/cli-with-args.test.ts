@@ -10,6 +10,7 @@ import {
   describe,
   expect,
   onTestFailed,
+  onTestFinished,
   test,
 } from 'vitest';
 
@@ -55,6 +56,12 @@ const runAsync = <Opts extends Options>(args: string[], options?: Opts) => {
     printErrors(command, stdoutLines.join('\n'), stderrLines.join('\n')),
   );
   return childProcess;
+};
+
+const createTempDir = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'create-waku-'));
+  onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
 };
 
 // Helper to create a non-empty directory
@@ -262,7 +269,7 @@ describe('create-waku CLI with args', () => {
   });
 
   test('writes nothing to the temp directory', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'create-waku-'));
+    const tmpDir = createTempDir();
     run(['--help'], { env: { TMPDIR: tmpDir, TEMP: tmpDir, TMP: tmpDir } });
     expect(fs.readdirSync(tmpDir)).toEqual([]);
   });
@@ -299,12 +306,16 @@ describe('create-waku CLI with args', () => {
   ] as const)(
     'marks the webpack peer as optional for %s',
     (manager, configFile) => {
+      const cwd = createTempDir();
       run(['--project-name', projectName, '--skip-install'], {
-        cwd: import.meta.dirname,
+        cwd,
         extendEnv: false,
         env: { PATH: process.env.PATH, npm_config_user_agent: manager },
       });
-      const config = fs.readFileSync(path.join(genPath, configFile), 'utf8');
+      const config = fs.readFileSync(
+        path.join(cwd, projectName, configFile),
+        'utf8',
+      );
       expect(config).toContain(`packageExtensions:
   "react-server-dom-webpack@*":
     peerDependenciesMeta:
@@ -312,6 +323,24 @@ describe('create-waku CLI with args', () => {
         optional: true`);
     },
   );
+
+  test('reuses an ancestor pnpm workspace', () => {
+    const root = createTempDir();
+    const cwd = path.join(root, 'apps');
+    fs.mkdirSync(cwd);
+    fs.writeFileSync(
+      path.join(root, 'pnpm-workspace.yaml'),
+      "packages:\n  - 'apps/*'\n",
+    );
+    run(['--project-name', projectName, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm' },
+    });
+    const appDir = path.join(cwd, projectName);
+    expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
+    expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
+  });
 
   test('rejects an unknown template with a helpful message', () => {
     const { stdout, stderr, exitCode } = run(

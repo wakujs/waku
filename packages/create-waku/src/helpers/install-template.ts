@@ -3,6 +3,14 @@ import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import fse from 'fs-extra/esm';
 
+function hasPnpmWorkspace(dir: string): boolean {
+  if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
+    return true;
+  }
+  const parent = path.dirname(dir);
+  return parent !== dir && hasPnpmWorkspace(parent);
+}
+
 export async function readTemplateNames(templateRoot: string) {
   // maybe include `.DS_Store` on macOS
   const names = (await fsPromises.readdir(templateRoot))
@@ -43,7 +51,7 @@ export async function installTemplate(
         peerDependenciesMeta: { webpack: { optional: true } },
       },
     };
-  } else {
+  } else if (packageManager === 'yarn' || !hasPnpmWorkspace(root)) {
     const configFile =
       packageManager === 'pnpm' ? 'pnpm-workspace.yaml' : '.yarnrc.yml';
     await fsPromises.writeFile(
