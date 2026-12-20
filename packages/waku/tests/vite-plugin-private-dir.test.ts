@@ -3,6 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import rsc from '@vitejs/plugin-rsc';
 import type { InlineConfig, ViteDevServer } from 'vite';
 import {
@@ -72,7 +73,7 @@ test('refuses files under privateDir however the request names them', async () =
     '/private/nested/.secret.json',
     '/private/hi.txt?raw',
     '/%70rivate/hi.txt',
-    encodeURI(`/@fs${root}/private/hi.txt`),
+    `/@fs${pathToFileURL(root).pathname}/private/hi.txt`,
     encodeURI(`/@fs/../abcd${root}/private/hi.txt`),
     '/shared/hi.txt',
   ]) {
