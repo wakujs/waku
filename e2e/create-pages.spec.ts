@@ -606,7 +606,10 @@ test.describe(`create-pages`, () => {
     'static api does not run for a path its file does not answer',
     { tag: '@prd' },
     async () => {
-      const res = await fetch(`http://localhost:${port}/api/cache-time/`);
+      // not a trailing slash: on Windows the file answers it
+      const res = await fetch(
+        `http://localhost:${port}/api/cache-time/index.html`,
+      );
       expect(res.status).toBe(404);
     },
   );
