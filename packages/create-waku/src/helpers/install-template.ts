@@ -16,6 +16,7 @@ export async function installTemplate(
   packageName: string,
   templateRoot: string,
   templateName: string,
+  packageManager: 'npm' | 'pnpm' | 'yarn' | 'bun',
 ) {
   const pkg = {
     name: packageName,
@@ -34,6 +35,27 @@ export async function installTemplate(
   );
 
   fse.copySync(templateDir, root);
+
+  // Waku uses Vite, so `react-server-dom-webpack` doesn't need its webpack peer.
+  if (packageManager === 'npm' || packageManager === 'bun') {
+    newPackageJson.packageExtensions = {
+      'react-server-dom-webpack': {
+        peerDependenciesMeta: { webpack: { optional: true } },
+      },
+    };
+  } else {
+    const configFile =
+      packageManager === 'pnpm' ? 'pnpm-workspace.yaml' : '.yarnrc.yml';
+    await fsPromises.writeFile(
+      path.join(root, configFile),
+      `packageExtensions:
+  "react-server-dom-webpack@*":
+    peerDependenciesMeta:
+      webpack:
+        optional: true
+`,
+    );
+  }
 
   await fsPromises.writeFile(
     packageJsonPath,

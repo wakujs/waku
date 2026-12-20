@@ -275,6 +275,44 @@ describe('create-waku CLI with args', () => {
     expect(stdout).toContain('Setting up project...');
   }, 10000);
 
+  test.each(['npm', 'bun'] as const)(
+    'marks the webpack peer as optional for %s',
+    (manager) => {
+      run(['--project-name', projectName, '--skip-install'], {
+        cwd: import.meta.dirname,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+      });
+      const pkg = JSON.parse(
+        fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
+      );
+      expect(pkg.packageExtensions).toHaveProperty(
+        'react-server-dom-webpack.peerDependenciesMeta.webpack.optional',
+        true,
+      );
+    },
+  );
+
+  test.each([
+    ['pnpm', 'pnpm-workspace.yaml'],
+    ['yarn', '.yarnrc.yml'],
+  ] as const)(
+    'marks the webpack peer as optional for %s',
+    (manager, configFile) => {
+      run(['--project-name', projectName, '--skip-install'], {
+        cwd: import.meta.dirname,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+      });
+      const config = fs.readFileSync(path.join(genPath, configFile), 'utf8');
+      expect(config).toContain(`packageExtensions:
+  "react-server-dom-webpack@*":
+    peerDependenciesMeta:
+      webpack:
+        optional: true`);
+    },
+  );
+
   test('rejects an unknown template with a helpful message', () => {
     const { stdout, stderr, exitCode } = run(
       ['--project-name', projectName, '--template', 'does-not-exist'],

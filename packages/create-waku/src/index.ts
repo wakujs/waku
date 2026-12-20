@@ -272,7 +272,13 @@ async function init() {
   } else {
     // If an example repository is not provided for cloning, proceed
     // by installing from a template.
-    await installTemplate(root, packageName, templateRoot, templateName);
+    await installTemplate(
+      root,
+      packageName,
+      templateRoot,
+      templateName,
+      packageManager,
+    );
   }
 
   if (values['skip-install']) {
