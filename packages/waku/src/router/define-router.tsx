@@ -185,11 +185,12 @@ type RouterOptions = {
  *
  * A prerendered route or a built element ID is kept in the build output: at
  * runtime it is served from there for every request method, without asking
- * `resolve` or `resolveElement`. Immutable sources also render from the build
- * cache, so after the build `getPrunableFiles` lists source files that only
- * immutable sources use, for the server bundle to drop. `initialize` runs
- * before the first request or the build; after a failure, it runs again on
- * the next request.
+ * `resolve` or `resolveElement`. An HTTP handler that the build ran is only
+ * its emitted file: at runtime `resolve` is not asked for its path, which is
+ * not found. Immutable sources also render from the build cache, so after the
+ * build `getPrunableFiles` lists source files that only immutable sources
+ * use, for the server bundle to drop. `initialize` runs before the first
+ * request or the build; after a failure, it runs again on the next request.
  */
 export function defineRouter(fns: RouterOptions): Handlers & {
   unstable_routerOptions: RouterOptions;
@@ -199,13 +200,17 @@ export function defineRouter(fns: RouterOptions): Handlers & {
     StaticRouterDefinition
   >();
   let staticElementIds = new Set<string>();
+  let staticHandlerRoutePaths = new Set<string>();
   // the build output comes first: once a static page is pruned, a broader
   // runtime route such as `/[slug]` would otherwise match its path
   const resolve: Resolve = async (pathname, query) => {
     const staticRouterDefinition =
       staticRouterDefinitionByRoutePath.get(pathname);
     if (!staticRouterDefinition) {
-      return fns.resolve(pathname, query);
+      // an HTTP handler that the build ran is only its emitted file
+      return staticHandlerRoutePaths.has(pathname)
+        ? null
+        : fns.resolve(pathname, query);
     }
     const elements: Record<string, RouterDefinition['elements']['root']> = {};
     for (const [id, source] of Object.entries(
@@ -258,6 +263,12 @@ export function defineRouter(fns: RouterOptions): Handlers & {
       staticElementIds = new Set(
         JSON.parse(
           (await loadBuildMetadata(ROUTER_METADATA.staticElementIds)) || '[]',
+        ),
+      );
+      staticHandlerRoutePaths = new Set(
+        JSON.parse(
+          (await loadBuildMetadata(ROUTER_METADATA.staticHandlerRoutePaths)) ||
+            '[]',
         ),
       );
     },

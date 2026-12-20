@@ -478,6 +478,53 @@ describe('define-router handleBuild', () => {
   });
 
   it.each([
+    ['GET', '/feed.xml/'],
+    ['GET', '/feed.xml/index.html'],
+    ['POST', '/feed.xml'],
+  ])(
+    'does not run a built HTTP handler for %s %s',
+    async (method, pathname) => {
+      const buildMetadata = new Map<string, string>();
+      const handler = vi.fn(async () => new Response('<feed />'));
+      const createRouter = () =>
+        defineRouter({
+          resolve: async (routePath) =>
+            routePath === '/feed.xml' ? handler : null,
+          getBuildPaths: async () => ['/feed.xml'],
+        });
+      await createRouter().handleBuild({
+        renderRsc: () => Promise.resolve(makeStream()),
+        renderHtml: vi.fn(),
+        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+        saveBuildMetadata: async (key, value) => {
+          buildMetadata.set(key, value);
+        },
+        generateFile: vi.fn(),
+        generateDefaultHtml: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      });
+      expect(handler).toHaveBeenCalledTimes(1);
+
+      const res = await createRouter().handleRequest(
+        {
+          type: 'http',
+          pathname,
+          req: new Request('http://localhost' + pathname, { method }),
+        },
+        {
+          renderRsc: vi.fn().mockResolvedValue(makeStream()),
+          renderHtml: vi.fn(),
+          renderHtmlFallback: vi.fn(),
+          loadBuildMetadata: async (key: string) => buildMetadata.get(key),
+        },
+      );
+
+      expect(res).toBeNull();
+      expect(handler).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
     '/blog/../dashboard',
     '/blog/./post',
     '/blog/%2e%2e/dashboard',
@@ -1303,6 +1350,9 @@ describe('define-router handleBuild', () => {
     expect(
       JSON.parse(savedMetadata.get('defineRouter:staticElementIds')!).sort(),
     ).toEqual(['slice:caf\u00e9', 'slice:sb']);
+    expect(
+      JSON.parse(savedMetadata.get('defineRouter:staticHandlerRoutePaths')!),
+    ).toEqual(['/data.txt']);
     expect(savedMetadata.has('defineRouter:moduleIdsByPrefetchRegExp')).toBe(
       true,
     );
