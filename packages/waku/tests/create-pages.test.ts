@@ -1686,6 +1686,25 @@ describe('createPages pages and layouts', () => {
     },
   );
 
+  it.each([{}, { staticPaths: undefined }])(
+    'static slug api fails without staticPaths: %o',
+    async (config) => {
+      createPages(async ({ createApi }) => [
+        createApi({
+          render: 'static',
+          path: '/feeds/[category].txt',
+          method: 'GET',
+          handler: async () => new Response(''),
+          ...config,
+        }),
+      ]);
+      const { getConfigs } = injectedFunctions();
+      await expect(getConfigs).rejects.toThrowError(
+        /Static API \/feeds\/\[category\]\.txt has params, so it needs staticPaths/,
+      );
+    },
+  );
+
   it('dynamic page fails with two catch-all segments', async () => {
     createPages(async ({ createPage }) => [
       createPage({

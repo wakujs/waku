@@ -4,4 +4,5 @@ export const ROUTER_METADATA = {
   staticRouterDefinitionByRoutePath:
     'defineRouter:staticRouterDefinitionByRoutePath',
   staticElementIds: 'defineRouter:staticElementIds',
+  staticHandlerRoutePaths: 'defineRouter:staticHandlerRoutePaths',
 } as const;
