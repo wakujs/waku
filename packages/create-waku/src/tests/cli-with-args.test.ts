@@ -251,14 +251,15 @@ describe('create-waku CLI with args', () => {
     );
   });
 
-  test('displays help message with --help flag', () => {
-    const { stdout } = run(['--help'], { cwd: import.meta.dirname });
+  test.each(['--help', '-h'])('displays help message with %s flag', (flag) => {
+    const { stdout } = run([flag], { cwd: import.meta.dirname });
     expect(stdout).toContain('Usage:');
     expect(stdout).toContain('Options:');
     expect(stdout).toContain('--choose');
     expect(stdout).toContain('--template');
     expect(stdout).toContain('--example');
     expect(stdout).toContain('--project-name');
+    expect(stdout).toContain('-h, --help');
   });
 
   test('writes nothing to the temp directory', () => {
