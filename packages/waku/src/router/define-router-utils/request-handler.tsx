@@ -373,7 +373,7 @@ export function createRequestHandler({
           }
           if (typeof resolved === 'function') {
             if (isForbiddenMethod(req.method)) {
-              return new Response(null, { status: 405 });
+              return new Response(null, { status: 501 });
             }
             const url = new URL(req.url);
             url.pathname = pathname;

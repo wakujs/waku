@@ -654,7 +654,7 @@ test.describe(`create-pages`, () => {
     const res = await request.fetch(`http://localhost:${port}/api/hi`, {
       method: 'TRACE',
     });
-    expect(res.status()).toBe(405);
+    expect(res.status()).toBe(501);
   });
 
   test('static api with a method other than GET', async ({ mode }) => {

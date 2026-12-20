@@ -1367,7 +1367,7 @@ describe('request dispatch', () => {
   });
 
   it.each(['CONNECT', 'TRACE', 'TRACK', 'trace'])(
-    'answers 405 for %s, which a Request cannot carry, to an api route',
+    'answers 501 for %s, which a Request cannot carry, to an api route',
     async (method) => {
       const apiHandler = vi.fn().mockResolvedValue(new Response('api'));
       const { handleRequest } = createConfiguredRouter({
@@ -1388,7 +1388,7 @@ describe('request dispatch', () => {
         { type: 'http', pathname: '/api', req },
         makeUtils(),
       );
-      expect((res as Response).status).toBe(405);
+      expect((res as Response).status).toBe(501);
       expect(apiHandler).not.toHaveBeenCalled();
     },
   );

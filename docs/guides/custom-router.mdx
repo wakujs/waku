@@ -125,7 +125,7 @@ if (globalThis.__WAKU_HYDRATE__) {
 
 ## HTTP Handlers
 
-Return an async function from `resolve` for an API endpoint. The function receives the real request, including its method, headers, and body, with the pathname relative to Waku's base path. It runs only for HTTP requests, not when the client tries to fetch a route payload. A `Request` cannot carry `CONNECT`, `TRACE` or `TRACK`, so such a request receives a `405` response and the function does not run.
+Return an async function from `resolve` for an API endpoint. The function receives the real request, including its method, headers, and body, with the pathname relative to Waku's base path. It runs only for HTTP requests, not when the client tries to fetch a route payload. A `Request` cannot carry `CONNECT`, `TRACE` or `TRACK`, so such a request receives a `501` response and the function does not run.
 
 The handler owns its returned `Response`, including its status and headers. Return
 `Response.redirect()` with an absolute URL for a redirect or a response with
