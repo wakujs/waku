@@ -9,7 +9,7 @@
     "start": "waku start"
   },
   "dependencies": {
-    "hono": "^4.13.17",
+    "hono": "^5.0.3",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-error-boundary": "^6.1.7",

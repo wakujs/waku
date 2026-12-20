@@ -97,8 +97,8 @@ importers:
   e2e/fixtures/broken-links:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -153,8 +153,8 @@ importers:
   e2e/fixtures/cloudflare-adapter:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -423,8 +423,8 @@ importers:
   e2e/fixtures/instant-nav:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -454,8 +454,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       jotai:
         specifier: ^3.1.0
         version: 3.1.0(@types/react@19.3.4)(react@19.3.1)
@@ -961,8 +961,8 @@ importers:
   e2e/fixtures/ssr-catch-error:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1042,8 +1042,8 @@ importers:
   e2e/fixtures/ssr-nonce-middleware:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1300,8 +1300,8 @@ importers:
   e2e/fixtures/waku-navigation-integration:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1385,9 +1385,15 @@ importers:
 
   packages/waku:
     dependencies:
+      '@hono/aws-lambda':
+        specifier: ^1.0.3
+        version: 1.0.3(hono@5.0.3)
+      '@hono/bun':
+        specifier: ^1.0.2
+        version: 1.0.2(hono@5.0.3)
       '@hono/node-server':
         specifier: ^2.1.12
-        version: 2.1.12(hono@4.13.17)
+        version: 2.1.12(hono@5.0.3)
       '@vitejs/plugin-react':
         specifier: ^6.0.1
         version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
@@ -1398,8 +1404,8 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       magic-string:
         specifier: ^1.5.0
         version: 1.5.0
@@ -1508,8 +1514,8 @@ importers:
   templates/01_basic:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1551,8 +1557,8 @@ importers:
   templates/02_basic-js:
     dependencies:
       hono:
-        specifier: ^4.13.17
-        version: 4.13.17
+        specifier: ^5.0.3
+        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -2049,6 +2055,18 @@ packages:
 
   '@fontsource/inter@5.3.2':
     resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+
+  '@hono/aws-lambda@1.0.3':
+    resolution: {integrity: sha512-EIj0KgAhUXtd2tIIWDyql9nEwFer+DzliaSW9lKA+zlkKnxR6NmzgGZgbctiDhH5yrzEWRBayFu7beR6BYM35A==}
+    engines: {node: '>=16.9.0'}
+    peerDependencies:
+      hono: '>=4.13.9 || ^5.0.0-0'
+
+  '@hono/bun@1.0.2':
+    resolution: {integrity: sha512-wV4w6qoFTao3I9OJlETl3m7mWAcNNjfmuR7COdjVMBx9hxPlkys6nth2tdPealOiIbUOVV3VG+Xi1JZa2KkUlg==}
+    engines: {node: '>=16.9.0'}
+    peerDependencies:
+      hono: '>=4.13.9 || ^5.0.0-0'
 
   '@hono/node-server@2.1.12':
     resolution: {integrity: sha512-OgjlUO5pFUPNRYfymDdtefyUZyzD8cEf5PspbyL/zypoJpQnJVpkllrVA52JUhIM4te4f7atommq9hqij4MqHQ==}
@@ -4879,9 +4897,9 @@ packages:
     resolution: {integrity: sha512-Ox1pJVrDCyGHMG9CFg1tmrRUMRPRsAWYc/PinY0XzJU4K7y7vjNoLKIQ7BR5UJMCxNN8EM1MNDmHWA/B3aZUuw==}
     engines: {node: '>=6'}
 
-  hono@4.13.17:
-    resolution: {integrity: sha512-vZIcbkvjOR5hHRWERbGkr8fGfF0GGM1ooYkuH448iO3b2AdVEr3AXZSw4Z3Kn+1L5z0CVoVeyV29VGYmFh05kQ==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   html-void-elements@3.0.0:
     resolution: {integrity: sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg==}
@@ -7508,9 +7526,17 @@ snapshots:
 
   '@fontsource/inter@5.3.2': {}
 
-  '@hono/node-server@2.1.12(hono@4.13.17)':
+  '@hono/aws-lambda@1.0.3(hono@5.0.3)':
     dependencies:
-      hono: 4.13.17
+      hono: 5.0.3
+
+  '@hono/bun@1.0.2(hono@5.0.3)':
+    dependencies:
+      hono: 5.0.3
+
+  '@hono/node-server@2.1.12(hono@5.0.3)':
+    dependencies:
+      hono: 5.0.3
 
   '@humanfs/core@0.19.1': {}
 
@@ -10324,7 +10350,7 @@ snapshots:
 
   hex-rgb@4.3.0: {}
 
-  hono@4.13.17: {}
+  hono@5.0.3: {}
 
   html-void-elements@3.0.0: {}
 

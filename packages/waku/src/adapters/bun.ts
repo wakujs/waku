@@ -1,7 +1,7 @@
 import path from 'node:path';
+import { serveStatic } from '@hono/bun';
 import type { MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { serveStatic } from 'hono/bun';
 import { Hono } from 'hono/tiny';
 import { unstable_createServerEntryAdapter as createServerEntryAdapter } from 'waku/adapter-builders';
 import {

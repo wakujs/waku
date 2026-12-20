@@ -98,11 +98,13 @@
     "node": "^26.0.0 || ^24.0.0 || ^22.15.0"
   },
   "dependencies": {
+    "@hono/aws-lambda": "^1.0.3",
+    "@hono/bun": "^1.0.2",
     "@hono/node-server": "^2.1.12",
     "@vitejs/plugin-react": "^6.0.1",
     "@vitejs/plugin-rsc": "^0.5.41",
     "dotenv": "^18.0.10",
-    "hono": "^4.13.17",
+    "hono": "^5.0.3",
     "magic-string": "^1.5.0",
     "picocolors": "^1.1.1",
     "rsc-html-stream": "^0.0.8",
