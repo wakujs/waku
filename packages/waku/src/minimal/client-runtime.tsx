@@ -92,7 +92,7 @@ type FetchRscElementsOptions = {
   initial?: NonNullable<ReturnType<typeof consumeInitialRscEntry>>;
 };
 
-const requestRsc = (
+const requestRsc = async (
   fetchFn: typeof fetch,
   rscPath: string,
   rscParams: unknown,
