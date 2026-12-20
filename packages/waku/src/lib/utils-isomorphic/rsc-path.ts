@@ -38,8 +38,8 @@ export function decodeRscPath(encoded: string) {
  * Encodes `rscPath` under Waku's configured base path and RSC endpoint.
  * Returns a new URL preserving `baseUrl`'s origin, query, and fragment.
  * `baseUrl` must be absolute. Throws for an `rscPath` that a URL path does not
- * keep as written: one that has a `.` or `..` segment, or contains `?`, `#`,
- * `\` or a control character.
+ * keep as written: one that has a `.` or `..` segment, also when
+ * percent-encoded, or contains `?`, `#`, `\` or a control character.
  */
 export function formatRscUrl(rscPath: string, baseUrl: string | URL): URL {
   const url = new URL(baseUrl);

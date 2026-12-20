@@ -90,7 +90,7 @@ At this level, Waku gives you rendering primitives and very little policy.
 Two terms are important:
 
 - `RSC ID`: the key of an element returned by `renderRsc`.
-- `rscPath`: an application-defined string that identifies which RSC payload to fetch. It is sent in the request URL path, so Waku refuses an `rscPath` that has a `.` or `..` segment, or contains `?`, `#`, `\` or a control character. Put free-form data, such as user input, in `rscParams`.
+- `rscPath`: an application-defined string that identifies which RSC payload to fetch. It is sent in the request URL path, so Waku refuses an `rscPath` that has a `.` or `..` segment, also when percent-encoded, or contains `?`, `#`, `\` or a control character. Put free-form data, such as user input, in `rscParams`.
 
 If the server returns:
 
