@@ -10,14 +10,9 @@ type RepoInfo = {
   filePath: string | undefined;
 };
 
-// GitHub allows 60 unauthenticated API requests per hour per IP address.
-const githubApiHeaders = process.env.GITHUB_TOKEN
-  ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
-  : {};
-
 async function isUrlOk(url: string): Promise<boolean> {
   try {
-    const res = await fetch(url, { method: 'HEAD', headers: githubApiHeaders });
+    const res = await fetch(url, { method: 'HEAD' });
     return res.status === 200;
   } catch {
     return false;
@@ -45,7 +40,6 @@ async function fetchRepoInfo(url: URL): Promise<RepoInfo | undefined> {
     try {
       const infoResponse = await fetch(
         `https://api.github.com/repos/${username}/${name}`,
-        { headers: githubApiHeaders },
       );
       if (infoResponse.status !== 200) {
         return;

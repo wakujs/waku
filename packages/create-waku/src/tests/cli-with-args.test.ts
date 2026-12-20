@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { Options, SyncOptions } from 'execa';
 import { execa, execaSync } from 'execa';
 import {
@@ -296,7 +297,14 @@ describe('create-waku CLI with args', () => {
           '--example',
           'https://github.com/wakujs/waku-examples/tree/main/fs-router/basic',
         ],
-        { cwd: import.meta.dirname, timeout: 30000, reject: false },
+        {
+          cwd: import.meta.dirname,
+          env: {
+            NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'github-token-preload.js')).href}`,
+          },
+          timeout: 30000,
+          reject: false,
+        },
       );
       expect(stdout).toContain('Setting up project...');
     },
