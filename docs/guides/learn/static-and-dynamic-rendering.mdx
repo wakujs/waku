@@ -31,6 +31,8 @@ export const getConfig = async () => {
 };
 ```
 
+When `getConfig` doesn't return its config `as const`, `PageProps` from `waku/router` can't tell the render mode, so its `query` prop is optional.
+
 Static fits any content that is the same for every visitor and only changes when you deploy: marketing pages, documentation, blog posts. Because static pages execute at build time, request-specific information does not exist for them; there is no "current user" during a build.
 
 ## Declare a dynamic page
@@ -79,8 +81,6 @@ export default async function BuiltPage() {
 ```
 
 Reload `/built` and the timestamp does not change: even in development, a static page executes once and its result is reused. It re-executes when you edit the file, because the dev server re-renders on code changes. In the production build this becomes permanent: the page executes during `npm run build` and its output is frozen until the next build, as the next chapter shows.
-
-Only a dynamic page receives the request's query string, in its `query` prop. `PageProps` from `waku/router` follows the render mode too: `query` is a `string` on a dynamic page, absent on a static page (the default without `getConfig`), and optional when the mode is unknown, such as when `getConfig` doesn't return its config `as const`.
 
 ## Prerender dynamic segments with staticPaths
 

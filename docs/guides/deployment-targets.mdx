@@ -6,7 +6,7 @@ category: Deployment
 order: 40
 ---
 
-Node.js, Vercel, Netlify, and Cloudflare are covered in [Deployment](https://waku.gg/#deployment), and AWS Lambda in [its own guide](/guides/aws-lambda). The Deno and Bun adapters are selected in your own `src/waku.server.tsx`, which doesn't load `src/middleware` on its own: pass `middlewareModules` in the adapter options, as in [Middleware](/guides/middleware).
+Node.js, Vercel, Netlify, and Cloudflare are covered in [Deployment](https://waku.gg/#deployment), and AWS Lambda in [its own guide](/guides/aws-lambda). The Deno and Bun adapters are selected in your own `src/waku.server.tsx`; see [Middleware](/guides/middleware) for loading `src/middleware` with it.
 
 ## Deno Deploy (experimental)
 

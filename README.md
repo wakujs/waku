@@ -218,11 +218,11 @@ export const getConfig = async () => {
 };
 ```
 
-`getConfig` can also compute `staticPaths`, for example from a CMS; see [Static and Dynamic Rendering](https://waku.gg/guides/static-and-dynamic-rendering). A dynamic segment route needs no `staticPaths`.
+`getConfig` can also compute `staticPaths`, for example from a CMS; see [Static and Dynamic Rendering](https://waku.gg/guides/static-and-dynamic-rendering).
 
 #### Nested segment routes
 
-Routes can contain multiple segments (e.g., `/shop/[category]/[product]`) by creating folders with brackets as well. For static prerendering, the `staticPaths` array is instead composed of ordered arrays.
+Routes can contain multiple segments (e.g., `/shop/[category]/[product]`) by creating folders with brackets as well. For static prerendering, each `staticPaths` entry is an ordered array of segment values.
 
 ```tsx
 // ./src/pages/shop/[category]/[product].tsx
@@ -577,8 +577,6 @@ export const Component = () => {
 };
 ```
 
-See [Navigation and Prefetching](https://waku.gg/guides/navigation-prefetching) for prefetching, pending UI, and view transitions.
-
 ## Error handling
 
 Waku sets up a default error boundary at the root of your application. You can customize error handling by adding your own error boundaries anywhere, for example with the [`react-error-boundary`](https://www.npmjs.com/package/react-error-boundary) library.
@@ -877,18 +875,25 @@ API routes are accessible at paths with the `_api` prefix stripped. For example 
 ```tsx
 'use client';
 
-export const ContactButton = () => {
-  const send = async () => {
+export const ContactForm = () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const message = new FormData(event.currentTarget).get('message');
     const response = await fetch('/contact', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: 'Hello!' }),
+      body: JSON.stringify({ message }),
     });
     const data = await response.json();
     console.log(data.message);
   };
 
-  return <button onClick={send}>Send message</button>;
+  return (
+    <form onSubmit={handleSubmit}>
+      <textarea name="message" required />
+      <button type="submit">Send message</button>
+    </form>
+  );
 };
 ```
 
@@ -1111,7 +1116,7 @@ In Node.js environments, `process.env` may also be used.
 
 After building, `waku start` runs the production server.
 
-If you need a standalone app (for example, for [Docker](https://waku.gg/guides/docker)),
+If you need a standalone app (for example, for Docker),
 the build output lives in `dist`. It is the only folder you need to copy, then run `node dist/serve-node.js`.
 
 ### Pure SSG

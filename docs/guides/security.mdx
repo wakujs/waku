@@ -6,11 +6,11 @@ category: Runtime and Middleware
 order: 25
 ---
 
-Private environment variables stay on the server, and server functions are endpoints that need their own authentication and authorization; see [Environment variables](https://waku.gg/#environment-variables) and [Server functions](https://waku.gg/#server-functions). These notes cover what is easy to miss.
+These notes cover what is easy to expose by accident.
 
 ## Environment variables
 
-Vite exposes variables that start with `VITE_` to client code, so they are public too, like those that start with `WAKU_PUBLIC_`. Don't give a secret either prefix.
+Vite exposes variables that start with `VITE_` to client code, so they are public. Don't give a secret that prefix.
 
 ## Private files
 
