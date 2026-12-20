@@ -23,7 +23,7 @@
     "dev": "pnpm build --watch",
     "compile": "rm -rf dist *.tsbuildinfo templates && cp -r ../../templates templates && rm -rf templates/*/node_modules templates/*/dist templates/*/.cache templates/*/*.tsbuildinfo templates/*/src/pages.gen.ts && (for d in templates/*; do mv $d/.gitignore $d/gitignore || true; done) && pnpm run build",
     "build": "tsup",
-    "test": "npm_config_user_agent=pnpm vitest run"
+    "test": "npm_config_user_agent=pnpm vitest run --dir src"
   },
   "devDependencies": {
     "@clack/prompts": "^1.9.0",
