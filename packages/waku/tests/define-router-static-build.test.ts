@@ -486,12 +486,11 @@ describe('define-router handleBuild', () => {
     async (method, pathname) => {
       const buildMetadata = new Map<string, string>();
       const handler = vi.fn(async () => new Response('<feed />'));
+      const resolve = vi.fn(async (routePath: string) =>
+        routePath === '/feed.xml' ? handler : null,
+      );
       const createRouter = () =>
-        defineRouter({
-          resolve: async (routePath) =>
-            routePath === '/feed.xml' ? handler : null,
-          getBuildPaths: async () => ['/feed.xml'],
-        });
+        defineRouter({ resolve, getBuildPaths: async () => ['/feed.xml'] });
       await createRouter().handleBuild({
         renderRsc: () => Promise.resolve(makeStream()),
         renderHtml: vi.fn(),
@@ -504,6 +503,7 @@ describe('define-router handleBuild', () => {
         unstable_registerPrunableFile: vi.fn(),
       });
       expect(handler).toHaveBeenCalledTimes(1);
+      resolve.mockClear();
 
       const res = await createRouter().handleRequest(
         {
@@ -520,7 +520,7 @@ describe('define-router handleBuild', () => {
       );
 
       expect(res).toBeNull();
-      expect(handler).toHaveBeenCalledTimes(1);
+      expect(resolve).not.toHaveBeenCalled();
     },
   );
 
