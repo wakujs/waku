@@ -145,8 +145,11 @@ The post page is still a server component; the like button is a client component
 - Server components can render client components. The reverse is not true: a client component cannot import a server component (importing it would pull it into the client bundle), but it can receive server-rendered content via `children` or other props.
 - Props passed from server to client components must be serializable: no functions (except server functions), class instances, or other non-serializable values.
 - Client components also execute once on the server per page render to produce the initial HTML, then hydrate in the browser. Code that must never run on the server belongs in effects or event handlers.
+- Simple components that [meet the rules](https://github.com/reactjs/rfcs/blob/main/text/0188-server-components.md#sharing-code-between-server-and-client) of both server and client components are shared: they can be imported anywhere without affecting the boundary.
 
 A useful default: keep components on the server, and push `'use client'` toward the leaves of the tree: the button, not the page.
+
+To learn more about the architecture, we recommend [Making Sense of React Server Components](https://www.joshwcomeau.com/react/server-components/) and [The Two Reacts](https://overreacted.io/the-two-reacts/).
 
 ## Next Step
 

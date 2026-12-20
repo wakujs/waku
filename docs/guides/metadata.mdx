@@ -21,6 +21,34 @@ export default function AboutPage() {
 }
 ```
 
+Any component can render them, so metadata can come from data:
+
+```tsx
+export default async function HomePage() {
+  return (
+    <>
+      <Head />
+      <div>{/* ...*/}</div>
+    </>
+  );
+}
+
+const Head = async () => {
+  const metadata = await getMetadata();
+
+  return (
+    <>
+      <title>{metadata.title}</title>
+      <meta name="description" content={metadata.description} />
+    </>
+  );
+};
+
+const getMetadata = async () => {
+  /* ... */
+};
+```
+
 ## Pages override layouts
 
 React does not deduplicate hoisted tags, so a layout and a page that both
