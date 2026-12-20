@@ -296,6 +296,7 @@ describe('create-waku CLI with args', () => {
           projectName,
           '--example',
           'https://github.com/wakujs/waku-examples/tree/main/fs-router/basic',
+          '--skip-install',
         ],
         {
           cwd: import.meta.dirname,
