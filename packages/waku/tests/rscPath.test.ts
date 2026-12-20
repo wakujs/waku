@@ -40,6 +40,20 @@ describe('encodeRscPath', () => {
     expect(encodeRscPath('_/')).toBe('__/_.txt');
     expect(encodeRscPath('/_')).toBe('_/__.txt');
   });
+
+  test('throws for an rscPath that a URL path does not keep', () => {
+    for (const rscPath of [
+      'a?b',
+      'a#b',
+      'a\\b',
+      'a\nb',
+      '../a',
+      'a/./b',
+      '%2e%2e/a',
+    ]) {
+      expect(() => encodeRscPath(rscPath), rscPath).toThrow('Invalid rscPath');
+    }
+  });
 });
 
 describe('decodeRscPath', () => {
@@ -69,6 +83,10 @@ describe('decodeRscPath', () => {
     for (const encoded of ['.txt', '__.txt', '_foo.txt', 'foo_.txt']) {
       expect(() => decodeRscPath(encoded), encoded).toThrow();
     }
+  });
+
+  test('throws for an rscPath that encodeRscPath refuses', () => {
+    expect(() => decodeRscPath('a%2f..%2fb.txt')).toThrow();
   });
 });
 

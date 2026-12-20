@@ -1366,6 +1366,53 @@ describe('request dispatch', () => {
     expect(apiContext).toEqual({ params: { slug: 'hello' } });
   });
 
+  it.each(['CONNECT', 'TRACE', 'TRACK', 'trace'])(
+    'answers 405 for %s, which a Request cannot carry, to an api route',
+    async (method) => {
+      const apiHandler = vi.fn().mockResolvedValue(new Response('api'));
+      const { handleRequest } = createConfiguredRouter({
+        getConfigs: async () => [
+          {
+            type: 'api' as const,
+            pathSpec: [{ type: 'literal' as const, name: 'api' }],
+            isStatic: false,
+            handler: apiHandler,
+          },
+        ],
+      });
+      const req = new Proxy(new Request('http://localhost/api'), {
+        get: (target, key) =>
+          key === 'method' ? method : Reflect.get(target, key, target),
+      });
+      const res = await handleRequest(
+        { type: 'http', pathname: '/api', req },
+        makeUtils(),
+      );
+      expect((res as Response).status).toBe(405);
+      expect(apiHandler).not.toHaveBeenCalled();
+    },
+  );
+
+  it('reads no query from rsc params that are a temporary reference', async () => {
+    const { handleRequest } = createConfiguredRouter({
+      getConfigs: async () => [dynamicRoute('/a')],
+    });
+    const temporaryReference = new Proxy(() => {}, {
+      get: () => {
+        throw new Error('Cannot access a temporary reference on the server.');
+      },
+    });
+    const utils = makeUtils();
+    await handleRequest(
+      rscInput(encodeRoutePath('/a'), temporaryReference),
+      utils,
+    );
+    expect(utils.renderRsc).toHaveBeenCalledWith(
+      expect.objectContaining({ [ROUTE_ID]: ['/a', ''] }),
+      expect.anything(),
+    );
+  });
+
   it('answers an rsc request for a missing route with the 404 payload', async () => {
     const { handleRequest } = createConfiguredRouter({
       getConfigs: async () => [dynamicRoute('/404')],

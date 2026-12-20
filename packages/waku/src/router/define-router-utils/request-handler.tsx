@@ -54,6 +54,9 @@ const createNotFoundResponse = () =>
     },
   );
 
+const isForbiddenMethod = (method: string) =>
+  /^(?:CONNECT|TRACE|TRACK)$/i.test(method);
+
 const parseServerFunctionOrigin = (req: Request) => {
   const route = parseActionLocation(req);
   return route
@@ -369,6 +372,9 @@ export function createRequestHandler({
             return resolvedResponse;
           }
           if (typeof resolved === 'function') {
+            if (isForbiddenMethod(req.method)) {
+              return new Response(null, { status: 405 });
+            }
             const url = new URL(req.url);
             url.pathname = pathname;
             return resolved(new Request(url, req));
