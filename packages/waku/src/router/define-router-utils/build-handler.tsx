@@ -112,6 +112,7 @@ export function createBuildHandler({
       StaticRouterDefinition
     > = {};
     const staticElementIds: string[] = [];
+    const staticHandlerRoutePaths: string[] = [];
     const htmlTasks: ((prefetchCode: string) => Promise<void>)[] = [];
     const { runTask, waitForTasks } = createTaskRunner(500);
 
@@ -187,6 +188,7 @@ export function createBuildHandler({
               }
               throw error;
             }
+            staticHandlerRoutePaths.push(routePath);
             return;
           }
           validateRouteElementIds(resolved.elements);
@@ -340,6 +342,10 @@ export function createBuildHandler({
     await utils.saveBuildMetadata(
       ROUTER_METADATA.staticElementIds,
       JSON.stringify(staticElementIds),
+    );
+    await utils.saveBuildMetadata(
+      ROUTER_METADATA.staticHandlerRoutePaths,
+      JSON.stringify(staticHandlerRoutePaths),
     );
   };
 }

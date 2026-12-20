@@ -602,6 +602,17 @@ test.describe(`create-pages`, () => {
     },
   );
 
+  test(
+    'static api does not run for a path its file does not answer',
+    { tag: '@prd' },
+    async () => {
+      const res = await fetch(
+        `http://localhost:${port}/api/cache-time/index.html`,
+      );
+      expect(res.status).toBe(404);
+    },
+  );
+
   test('api hi with POST', async () => {
     const res = await fetch(`http://localhost:${port}/api/hi`, {
       method: 'POST',
@@ -619,12 +630,12 @@ test.describe(`create-pages`, () => {
     expect(res.headers.get('allow')).toBe('GET, POST');
   });
 
-  test('static api with a method other than GET', async () => {
+  test('static api with a method other than GET', async ({ mode }) => {
     const res = await fetch(`http://localhost:${port}/api/hi.txt`, {
       method: 'POST',
     });
-    expect(res.status).toBe(405);
-    expect(res.headers.get('allow')).toBe('GET');
+    expect(res.status).toBe(mode === 'DEV' ? 405 : 404);
+    expect(res.headers.get('allow')).toBe(mode === 'DEV' ? 'GET' : null);
   });
 
   test('api static paths', async () => {

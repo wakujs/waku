@@ -31,6 +31,8 @@ export const getConfig = async () => {
 };
 ```
 
+When `getConfig` doesn't return its config `as const`, `PageProps` from `waku/router` can't tell the render mode, so its `query` prop is optional.
+
 Static fits any content that is the same for every visitor and only changes when you deploy: marketing pages, documentation, blog posts. Because static pages execute at build time, request-specific information does not exist for them; there is no "current user" during a build.
 
 ## Declare a dynamic page

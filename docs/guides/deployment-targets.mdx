@@ -1,0 +1,51 @@
+---
+slug: deployment-targets
+title: Other Deployment Targets
+description: Deploy with the experimental Deno and Bun adapters, or build a minimal server with the edge adapter.
+category: Deployment
+order: 40
+---
+
+Node.js, Vercel, Netlify, and Cloudflare are covered in [Deployment](https://waku.gg/#deployment), and AWS Lambda in [its own guide](/guides/aws-lambda). The Deno and Bun adapters are selected in your own `src/waku.server.tsx`; see [Middleware](/guides/middleware) for loading `src/middleware` with it.
+
+## Deno Deploy (experimental)
+
+```ts
+// src/waku.server.tsx
+import { fsRouter } from 'waku';
+import adapter from 'waku/adapters/deno';
+
+export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')));
+```
+
+```sh
+npm run build
+deployctl deploy --prod dist/serve-deno.js --exclude node_modules
+```
+
+## Bun (experimental)
+
+```ts
+// src/waku.server.tsx
+import { fsRouter } from 'waku';
+import adapter from 'waku/adapters/bun';
+
+export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')));
+```
+
+```sh
+bun run --bun build
+```
+
+## Edge
+
+The `waku/adapters/edge` adapter provides a minimal server output without deployment target specific code. For example, you can use it with [Nitro](https://nitro.build/) to handle packaging for various deployment platforms. See [waku-nitro-example](https://github.com/hi-ogawa/waku-nitro-example) for the example.
+
+```ts
+// waku.config.ts
+import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  unstable_adapter: 'waku/adapters/edge',
+});
+```

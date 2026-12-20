@@ -379,6 +379,10 @@ export type CreateApi = <Path extends string>(
         path: Path;
         method: 'GET';
         handler: ApiHandler;
+        /**
+         * The param values to build a file for. Required when `path` has
+         * params.
+         */
         staticPaths?: (string | string[])[] | undefined;
         unstable_sourceFile?: string | undefined;
       }
@@ -830,7 +834,12 @@ export function createPages<
     assertUniqueParamNames(pathSpec, options.path);
     if (options.render === 'static') {
       const { numSlugs } = countSlugsAndWildcards(pathSpec);
-      if (numSlugs > 0 && options.staticPaths) {
+      if (numSlugs > 0) {
+        if (!options.staticPaths) {
+          throw new Error(
+            `Static API ${options.path} has params, so it needs staticPaths. Add staticPaths, or set render: 'dynamic'.`,
+          );
+        }
         forEachConcreteStaticPath(
           pathSpec,
           options.staticPaths,
