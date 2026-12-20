@@ -282,10 +282,10 @@ describe('create-waku CLI with args', () => {
     expect(stdout).toContain('Setting up project...');
   }, 10000);
 
-  test.each(['npm', 'bun'] as const)(
+  test.each(['npm/12.0.0', 'bun/1.4.4'] as const)(
     'marks the webpack peer as optional for %s',
     (manager) => {
-      run(['--project-name', projectName, '--skip-install'], {
+      const result = run(['--project-name', projectName, '--skip-install'], {
         cwd: import.meta.dirname,
         extendEnv: false,
         env: { PATH: process.env.PATH, npm_config_user_agent: manager },
@@ -297,8 +297,33 @@ describe('create-waku CLI with args', () => {
         'react-server-dom-webpack.peerDependenciesMeta.webpack.optional',
         true,
       );
+      expect(result.stderr).not.toContain('Skipping the webpack optimization');
     },
   );
+
+  test.each([
+    '',
+    'npm',
+    'npm/?',
+    'npm/10.9.2',
+    'npm/11.4.2',
+    'bun',
+    'bun/?',
+    'bun/1.2.14',
+    'bun/1.3.0',
+    'bun/1.4.3',
+  ] as const)('warns and omits packageExtensions for "%s"', (manager) => {
+    const result = run(['--project-name', projectName, '--skip-install'], {
+      cwd: import.meta.dirname,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+    });
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
+    );
+    expect(pkg).not.toHaveProperty('packageExtensions');
+    expect(result.stderr).toContain('Skipping the webpack optimization');
+  });
 
   test.each([
     ['pnpm', 'pnpm-workspace.yaml'],

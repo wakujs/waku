@@ -46,11 +46,24 @@ export async function installTemplate(
 
   // Waku uses Vite, so `react-server-dom-webpack` doesn't need its webpack peer.
   if (packageManager === 'npm' || packageManager === 'bun') {
-    newPackageJson.packageExtensions = {
-      'react-server-dom-webpack': {
-        peerDependenciesMeta: { webpack: { optional: true } },
-      },
-    };
+    const minimum = packageManager === 'npm' ? '12.0.0' : '1.4.4';
+    const version = process.env.npm_config_user_agent?.match(
+      /^(?:npm|bun)\/(\d+\.\d+\.\d+)(?:\s|$)/,
+    )?.[1];
+    if (
+      version &&
+      version.localeCompare(minimum, 'en-US', { numeric: true }) >= 0
+    ) {
+      newPackageJson.packageExtensions = {
+        'react-server-dom-webpack': {
+          peerDependenciesMeta: { webpack: { optional: true } },
+        },
+      };
+    } else {
+      console.warn(
+        `Skipping the webpack optimization. Use ${packageManager} ${minimum} or later to avoid installing webpack.`,
+      );
+    }
   } else if (packageManager === 'yarn' || !hasPnpmWorkspace(root)) {
     const configFile =
       packageManager === 'pnpm' ? 'pnpm-workspace.yaml' : '.yarnrc.yml';
