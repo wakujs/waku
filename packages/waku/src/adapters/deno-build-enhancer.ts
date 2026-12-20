@@ -12,7 +12,7 @@ const postBuild = async ({ distDir }: BuildOptions) => {
     'jsr:@hono/hono@' + require('../../package.json').dependencies.hono;
   const serveCode = `
 import { Hono } from '${hono}';
-import { serveStatic } from '${hono}/deno';
+import { serveStatic } from 'jsr:@hono/deno@^1.0.5';
 
 globalThis.__WAKU_DENO_ADAPTER_HONO__ = Hono;
 globalThis.__WAKU_DENO_ADAPTER_SERVE_STATIC__ = serveStatic;
