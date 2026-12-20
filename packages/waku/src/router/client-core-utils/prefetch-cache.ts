@@ -20,8 +20,10 @@ export type PrefetchEntry = {
 
 type PrefetchCache = Map<string, PrefetchEntry>;
 
-// null = first prefetch still in flight; served under the etag protocol
-type PrefetchedElementsCache = Map<string, Elements | null>;
+type PrefetchedElementsEntry =
+  { pending: number; elements: null } | { elements: Elements };
+
+type PrefetchedElementsCache = Map<string, PrefetchedElementsEntry>;
 
 const PREFETCH_TTL = 1000 * 60;
 export const PREFETCH_TTL_FOR_TEST = PREFETCH_TTL;
@@ -59,12 +61,28 @@ const setPrefetch = (
   prefetchCache.set(key, entry);
 };
 
+const getPrefetchedElements = (
+  prefetchedElementsCache: PrefetchedElementsCache,
+  rscPath: string,
+): Elements | undefined => {
+  const entry = prefetchedElementsCache.get(rscPath);
+  if (!entry || 'pending' in entry) {
+    return undefined;
+  }
+  return entry.elements;
+};
+
 const reservePrefetchedElements = (
   prefetchedElementsCache: PrefetchedElementsCache,
   rscPath: string,
-): void => {
-  if (prefetchedElementsCache.has(rscPath)) {
-    return;
+): PrefetchedElementsEntry | undefined => {
+  const entry = prefetchedElementsCache.get(rscPath);
+  if (entry) {
+    if ('pending' in entry) {
+      entry.pending++;
+      return entry;
+    }
+    return undefined;
   }
   if (prefetchedElementsCache.size >= PREFETCH_LIMIT) {
     const oldestKey = prefetchedElementsCache.keys().next().value;
@@ -72,15 +90,22 @@ const reservePrefetchedElements = (
       prefetchedElementsCache.delete(oldestKey);
     }
   }
-  prefetchedElementsCache.set(rscPath, null);
+  const reservation = { pending: 1, elements: null };
+  prefetchedElementsCache.set(rscPath, reservation);
+  return reservation;
 };
 
 const releasePrefetchedElements = (
   prefetchedElementsCache: PrefetchedElementsCache,
   rscPath: string,
+  reservation: PrefetchedElementsEntry | undefined,
 ): void => {
-  if (prefetchedElementsCache.get(rscPath) === null) {
-    prefetchedElementsCache.delete(rscPath);
+  const current = prefetchedElementsCache.get(rscPath);
+  if (current && current === reservation && 'pending' in current) {
+    current.pending--;
+    if (current.pending === 0) {
+      prefetchedElementsCache.delete(rscPath);
+    }
   }
 };
 
@@ -89,12 +114,14 @@ const mergePrefetchedElements = (
   rscPath: string,
   elements: Elements,
 ): void => {
-  reservePrefetchedElements(prefetchedElementsCache, rscPath);
-  const existing = prefetchedElementsCache.get(rscPath);
-  prefetchedElementsCache.set(
-    rscPath,
-    existing ? combineElements(existing, elements) : elements,
-  );
+  const entry = prefetchedElementsCache.get(rscPath);
+  const existing = entry?.elements;
+  if (!entry) {
+    reservePrefetchedElements(prefetchedElementsCache, rscPath);
+  }
+  prefetchedElementsCache.set(rscPath, {
+    elements: existing ? combineElements(existing, elements) : elements,
+  });
 };
 
 type PrefetchManager = {
@@ -129,7 +156,8 @@ export function createPrefetchManager(): PrefetchManager {
         getPrefetchCacheKey(rscPath, query),
         Date.now(),
       ),
-    getElements: (rscPath) => prefetchedElementsCache.get(rscPath) ?? undefined,
+    getElements: (rscPath) =>
+      getPrefetchedElements(prefetchedElementsCache, rscPath),
     expire: (keep) => {
       for (const [key, entry] of prefetchCache) {
         if (!(entry.resolved && keep(entry.rscPath, entry.resolved))) {
@@ -163,7 +191,7 @@ const startPrefetch = (
   if (getPrefetch(prefetchCache, key, now)) {
     return;
   }
-  const base = prefetchedElementsCache.get(rscPath) ?? undefined;
+  const base = getPrefetchedElements(prefetchedElementsCache, rscPath);
   const response = fetchElements(base);
   const promise = base
     ? response.then((elements) => combineElements(base, elements))
@@ -174,7 +202,10 @@ const startPrefetch = (
     rscPath,
   };
   setPrefetch(prefetchCache, key, entry);
-  reservePrefetchedElements(prefetchedElementsCache, rscPath);
+  const reservation = reservePrefetchedElements(
+    prefetchedElementsCache,
+    rscPath,
+  );
   promise.then(
     (resolved) => {
       entry.resolved = resolved;
@@ -186,7 +217,7 @@ const startPrefetch = (
       if (prefetchCache.get(key) === entry) {
         prefetchCache.delete(key);
       }
-      releasePrefetchedElements(prefetchedElementsCache, rscPath);
+      releasePrefetchedElements(prefetchedElementsCache, rscPath, reservation);
     },
   );
 };
