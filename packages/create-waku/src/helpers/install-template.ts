@@ -11,6 +11,27 @@ function hasPnpmWorkspace(dir: string): boolean {
   return parent !== dir && hasPnpmWorkspace(parent);
 }
 
+function supportsPackageExtensions(packageManager: 'npm' | 'pnpm' | 'bun') {
+  const minimum = {
+    npm: '12.0.0',
+    pnpm: '10.5.0', // Older pnpm versions require a packages field in `pnpm-workspace.yaml`.
+    bun: '1.4.4',
+  }[packageManager];
+  const version = process.env.npm_config_user_agent?.match(
+    /^(?:npm|pnpm|bun)\/(\d+\.\d+\.\d+)(?:\s|$)/,
+  )?.[1];
+  if (
+    version &&
+    version.localeCompare(minimum, 'en-US', { numeric: true }) >= 0
+  ) {
+    return true;
+  }
+  console.warn(
+    `Skipping the webpack optimization. Use ${packageManager} ${minimum} or later to avoid installing webpack.`,
+  );
+  return false;
+}
+
 export async function readTemplateNames(templateRoot: string) {
   // maybe include `.DS_Store` on macOS
   const names = (await fsPromises.readdir(templateRoot))
@@ -46,25 +67,17 @@ export async function installTemplate(
 
   // Waku uses Vite, so `react-server-dom-webpack` doesn't need its webpack peer.
   if (packageManager === 'npm' || packageManager === 'bun') {
-    const minimum = packageManager === 'npm' ? '12.0.0' : '1.4.4';
-    const version = process.env.npm_config_user_agent?.match(
-      /^(?:npm|bun)\/(\d+\.\d+\.\d+)(?:\s|$)/,
-    )?.[1];
-    if (
-      version &&
-      version.localeCompare(minimum, 'en-US', { numeric: true }) >= 0
-    ) {
+    if (supportsPackageExtensions(packageManager)) {
       newPackageJson.packageExtensions = {
         'react-server-dom-webpack': {
           peerDependenciesMeta: { webpack: { optional: true } },
         },
       };
-    } else {
-      console.warn(
-        `Skipping the webpack optimization. Use ${packageManager} ${minimum} or later to avoid installing webpack.`,
-      );
     }
-  } else if (packageManager === 'yarn' || !hasPnpmWorkspace(root)) {
+  } else if (
+    packageManager === 'yarn' ||
+    (!hasPnpmWorkspace(root) && supportsPackageExtensions(packageManager))
+  ) {
     const configFile =
       packageManager === 'pnpm' ? 'pnpm-workspace.yaml' : '.yarnrc.yml';
     await fsPromises.writeFile(

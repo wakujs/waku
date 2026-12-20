@@ -325,8 +325,27 @@ describe('create-waku CLI with args', () => {
     expect(result.stderr).toContain('Skipping the webpack optimization');
   });
 
+  test.each(['pnpm', 'pnpm/?', 'pnpm/9.15.9', 'pnpm/10.4.1'] as const)(
+    'skips creating pnpm-workspace.yaml for %s',
+    (manager) => {
+      const cwd = createTempDir();
+      const result = run(['--project-name', projectName, '--skip-install'], {
+        cwd,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+      });
+      const appDir = path.join(cwd, projectName);
+      expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
+      expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(
+        false,
+      );
+      expect(result.stderr).toContain('Use pnpm 10.5.0 or later');
+    },
+  );
+
   test.each([
-    ['pnpm', 'pnpm-workspace.yaml'],
+    ['pnpm/10.5.0', 'pnpm-workspace.yaml'],
+    ['pnpm/11.3.0', 'pnpm-workspace.yaml'],
     ['yarn', '.yarnrc.yml'],
   ] as const)(
     'marks the webpack peer as optional for %s',
@@ -360,7 +379,7 @@ describe('create-waku CLI with args', () => {
     run(['--project-name', projectName, '--skip-install'], {
       cwd,
       extendEnv: false,
-      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm' },
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
     });
     const appDir = path.join(cwd, projectName);
     expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
