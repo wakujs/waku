@@ -830,7 +830,12 @@ export function createPages<
     assertUniqueParamNames(pathSpec, options.path);
     if (options.render === 'static') {
       const { numSlugs } = countSlugsAndWildcards(pathSpec);
-      if (numSlugs > 0 && options.staticPaths) {
+      if (numSlugs > 0) {
+        if (!options.staticPaths) {
+          throw new Error(
+            `Static API ${options.path} has params, so it needs staticPaths. Add staticPaths, or set render: 'dynamic'.`,
+          );
+        }
         forEachConcreteStaticPath(
           pathSpec,
           options.staticPaths,
