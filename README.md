@@ -350,7 +350,7 @@ Layouts are created with a special `_layout.tsx` file name and wrap the entire r
 
 #### Root layout
 
-The root layout placed at `./pages/_layout.tsx` is especially useful. It can be used for setting global styles, global metadata, global providers, global data, and global components, such as a header and footer, as in the `_layout.tsx` example above.
+The root layout placed at `./pages/_layout.tsx` is especially useful. It can be used for setting global styles, global metadata, global providers, global data, and global components, such as a header and footer, as in the first example under Routing.
 
 Client components such as context providers can wrap the layout's server components, because they receive them as `children`. The `Providers` component in that example could be:
 
@@ -408,7 +408,7 @@ export const getConfig = async () => {
 
 ### Slices
 
-Slices are reusable components that are defined in the `src/pages/_slices` directory. They allow you to compose pages by assembling components like normal React components while specifying alternate rendering patterns.
+Slices are reusable components that are defined in the `src/pages/_slices` directory. They allow you to compose pages by assembling components like normal React components while specifying alternate rendering patterns. See [Security](https://waku.gg/guides/security) for checking access in slices.
 
 #### Creating slices
 
@@ -733,6 +733,8 @@ export const getConfig = async () => {
   } as const;
 };
 ```
+
+See [Security](https://waku.gg/guides/security) for keeping these files private.
 
 ## Middleware
 
