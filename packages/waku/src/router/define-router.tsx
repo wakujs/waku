@@ -208,7 +208,6 @@ export function defineRouter(fns: RouterOptions): Handlers & {
     const staticRouterDefinition =
       staticRouterDefinitionByRoutePath.get(pathname);
     if (!staticRouterDefinition) {
-      // an HTTP handler that the build ran is only its emitted file
       return staticHandlerRoutePaths.has(pathname)
         ? null
         : fns.resolve(pathname, query);

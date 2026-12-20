@@ -606,7 +606,6 @@ test.describe(`create-pages`, () => {
     'static api does not run for a path its file does not answer',
     { tag: '@prd' },
     async () => {
-      // not a trailing slash: on Windows the file answers it
       const res = await fetch(
         `http://localhost:${port}/api/cache-time/index.html`,
       );
@@ -635,7 +634,6 @@ test.describe(`create-pages`, () => {
     const res = await fetch(`http://localhost:${port}/api/hi.txt`, {
       method: 'POST',
     });
-    // the build output of a static api is only its file
     expect(res.status).toBe(mode === 'DEV' ? 405 : 404);
     expect(res.headers.get('allow')).toBe(mode === 'DEV' ? 'GET' : null);
   });
