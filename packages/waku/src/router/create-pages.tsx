@@ -379,6 +379,10 @@ export type CreateApi = <Path extends string>(
         path: Path;
         method: 'GET';
         handler: ApiHandler;
+        /**
+         * The param values to build a file for. Required when `path` has
+         * params.
+         */
         staticPaths?: (string | string[])[] | undefined;
         unstable_sourceFile?: string | undefined;
       }
