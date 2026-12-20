@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { createRequire, registerHooks } from 'node:module';
-import { URL, fileURLToPath } from 'node:url';
+import { URL } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
@@ -21,7 +21,7 @@ const server = require('react-server-dom-webpack/server.edge');
 const native = require('react/package.json').version.startsWith(
   '0.0.0-experimental-',
 );
-const sourceRoot = fileURLToPath(new URL('../../../src/', import.meta.url));
+const sourceRoot = new URL('../../../src/', import.meta.url).href;
 const { createWeakPromise } = await import(
   sourceRoot + 'lib/utils-server/weak-promise.ts'
 );
