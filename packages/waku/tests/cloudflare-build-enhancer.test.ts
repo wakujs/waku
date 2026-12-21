@@ -71,12 +71,12 @@ test('reads the worker name from the name key only', async () => {
   // keys that end in "name" come before it there.
   rmSync(previewConfigFile);
   writeFileSync(
-    'wrangler.jsonc',
-    JSON.stringify({
-      vars: { 'app-name': 'var', 'app name': 'var' },
-      services: [{ binding: 'AUTH', service: 'auth', script_name: 'other' }],
-      name: 'app',
-    }),
+    'wrangler.toml',
+    [
+      'vars = { app-name = "var", "app name" = "var" }',
+      'route = { pattern = "example.com/*", zone_name = "example.com" }',
+      'name = "app"',
+    ].join('\n'),
   );
   const build = await buildEnhancer(async () => {});
   await build(undefined, options);
