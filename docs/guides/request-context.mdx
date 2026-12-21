@@ -145,8 +145,9 @@ const sessionMiddleware = (): MiddlewareHandler => {
 
     await next();
 
-    if (sessionId) {
-      c.header(
+    if (c.res && sessionId) {
+      const headers = new Headers(c.res.headers);
+      headers.append(
         'set-cookie',
         cookie.stringifySetCookie({
           name: 'sessionId',
@@ -156,8 +157,12 @@ const sessionMiddleware = (): MiddlewareHandler => {
           sameSite: 'lax',
           secure: true,
         }),
-        { append: true },
       );
+      c.res = new Response(c.res.body, {
+        status: c.res.status,
+        statusText: c.res.statusText,
+        headers,
+      });
     }
   };
 };
