@@ -118,6 +118,7 @@ describe('createBootstrapScriptContent', () => {
     const content = createBootstrapScriptContent('/assets/index-abc123.js');
     expect(content).toContain('import("/assets/index-abc123.js").catch');
     expect(content).toContain('vite:preloadError');
+    // must be valid JS
     expect(() => new Function(content)).not.toThrow();
   });
 
@@ -128,7 +129,8 @@ describe('createBootstrapScriptContent', () => {
   });
 
   it('emits a terminated bare import without a build id', () => {
-    // Trailing semicolon: extraScriptContent must not continue the import.
+    // The trailing semicolon guards the concatenated extraScriptContent
+    // against continuing the import expression.
     expect(createBootstrapScriptContent('/assets/index-abc123.js')).toBe(
       'import("/assets/index-abc123.js");',
     );
@@ -282,7 +284,8 @@ describe('version skew recovery code', () => {
     expect(backing.get('waku:preload-error-build-id')).toBe('test-build');
   });
 
-  // Without a marker the next load cannot tell it already retried.
+  // Failing open here would reload forever, because the next document load
+  // cannot tell that it already retried.
   it('does not reload when sessionStorage is unavailable', () => {
     const throwing = () => {
       throw new Error('sessionStorage is disabled');
@@ -344,6 +347,7 @@ describe('getBootstrapPreamble', () => {
       debugId: 'debug-1',
     });
     expect(preamble).toContain('globalThis.__WAKU_INITIAL_RSC__ = (() =>');
+    // The initial entry carries the streamed Response and its debug id.
     expect(preamble).toContain('e.response = Promise.resolve(new Response(');
     expect(preamble).toContain('e.debugId = "debug-1";');
   });
@@ -356,7 +360,8 @@ describe('getBootstrapPreamble', () => {
   });
 
   it('strips indentation but keeps line boundaries', () => {
-    // Keep newlines so a // in a snippet cannot comment out the rest.
+    // Joining the lines without a separator would let a line comment in any
+    // emitted snippet comment out the rest of the script.
     vi.stubEnv('WAKU_BUILD_ID', 'test-build');
     const preamble = getBootstrapPreamble({
       hydrate: true,

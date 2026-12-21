@@ -153,8 +153,11 @@ test.describe('fs-router', () => {
         currentEntryRequests++;
       }
     });
-    // First document: rewrite every entry url to a missing chunk; reload gets
-    // the current document (preload + bootstrap both use the hash).
+    // Model a deploy-window skew. The first document is the old build, so it
+    // points at an entry chunk that the server does not have. The reload gets
+    // the current document, pointing at the chunk that really is deployed. The
+    // entry hash appears in a modulepreload link as well as in the bootstrap
+    // import, so rewrite every occurrence.
     let firstDocument = true;
     await page.route(`http://localhost:${port}/`, async (route) => {
       if (!firstDocument) {
@@ -201,7 +204,10 @@ test.describe('fs-router', () => {
         navigations++;
       }
     });
-    // Every document keeps the missing chunk; assert navigations settle (no loop).
+    // Unlike the test above, every document points at the missing chunk, so
+    // recovery can never succeed. Without the retry marker this reloads
+    // forever, so what matters is that the count settles rather than its
+    // exact value.
     await page.route(`http://localhost:${port}/`, async (route) => {
       const response = await route.fetch();
       const html = await response.text();

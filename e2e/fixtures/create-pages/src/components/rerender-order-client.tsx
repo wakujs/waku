@@ -13,7 +13,10 @@ declare global {
 
 const encoder = new TextEncoder();
 
-// wakujs/waku#2288 requires a Flight row to arrive after React suspends on it.
+// wakujs/waku#2288 needs a Flight row to land while React is yielding on it.
+// Hold back the rows that follow the page content and let the component
+// rendered just before them release the first one in a microtask: React has
+// already suspended on that row by then, and it resumes in a later task.
 const gateFetch =
   (fetchFn: typeof fetch): typeof fetch =>
   async (input, init) => {
@@ -46,6 +49,7 @@ const gateFetch =
       }
     };
     window.__rerenderOrderRelease = release;
+    // the rest of the response has to arrive eventually
     setTimeout(() => {
       while (held.length) {
         release();
