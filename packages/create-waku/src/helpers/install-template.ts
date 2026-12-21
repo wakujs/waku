@@ -8,7 +8,7 @@ function hasPnpmWorkspace(dir: string): boolean {
   if (
     existsSync(path.join(dir, 'pnpm-workspace.yaml')) ||
     (existsSync(packageJsonPath) &&
-      'workspaces' in JSON.parse(readFileSync(packageJsonPath, 'utf8')))
+      readFileSync(packageJsonPath, 'utf8').includes('"workspaces"'))
   ) {
     return true;
   }
@@ -16,15 +16,15 @@ function hasPnpmWorkspace(dir: string): boolean {
   return parent !== dir && hasPnpmWorkspace(parent);
 }
 
-function supportsPackageExtensions(packageManager: 'npm' | 'pnpm' | 'bun') {
+function supportsPackageExtensions(
+  packageManager: 'npm' | 'pnpm' | 'bun',
+  version: string | undefined,
+) {
   const minimum = {
     npm: '12.0.0',
     pnpm: '10.5.0', // Older pnpm versions require a packages field in `pnpm-workspace.yaml`.
     bun: '1.4.4',
   }[packageManager];
-  const version = process.env.npm_config_user_agent?.match(
-    /^(?:npm|pnpm|bun)\/(\d+\.\d+\.\d+)(?:\s|$)/,
-  )?.[1];
   if (
     version &&
     version.localeCompare(minimum, 'en-US', { numeric: true }) >= 0
@@ -32,7 +32,7 @@ function supportsPackageExtensions(packageManager: 'npm' | 'pnpm' | 'bun') {
     return true;
   }
   console.warn(
-    `Skipping the webpack optimization. Use ${packageManager} ${minimum} or later to avoid installing webpack.`,
+    `webpack will be installed as a peer of react-server-dom-webpack. Use ${packageManager} ${minimum} or later to skip it.`,
   );
   return false;
 }
@@ -51,6 +51,7 @@ export async function installTemplate(
   templateRoot: string,
   templateName: string,
   packageManager: 'npm' | 'pnpm' | 'yarn' | 'bun',
+  packageManagerVersion: string | undefined,
 ) {
   const pkg = {
     name: packageName,
@@ -71,7 +72,7 @@ export async function installTemplate(
   fse.copySync(templateDir, root);
 
   if (packageManager === 'npm' || packageManager === 'bun') {
-    if (supportsPackageExtensions(packageManager)) {
+    if (supportsPackageExtensions(packageManager, packageManagerVersion)) {
       newPackageJson.packageExtensions = {
         'react-server-dom-webpack': {
           peerDependenciesMeta: { webpack: { optional: true } },
@@ -79,13 +80,12 @@ export async function installTemplate(
       };
     }
   } else if (
-    packageManager === 'yarn' ||
-    (!hasPnpmWorkspace(root) && supportsPackageExtensions(packageManager))
+    packageManager === 'pnpm' &&
+    !hasPnpmWorkspace(root) &&
+    supportsPackageExtensions(packageManager, packageManagerVersion)
   ) {
-    const configFile =
-      packageManager === 'pnpm' ? 'pnpm-workspace.yaml' : '.yarnrc.yml';
     await fsPromises.writeFile(
-      path.join(root, configFile),
+      path.join(root, 'pnpm-workspace.yaml'),
       `packageExtensions:
   "react-server-dom-webpack@*":
     peerDependenciesMeta:

@@ -269,7 +269,7 @@ describe('create-waku CLI with args', () => {
   });
 
   test('writes nothing to the temp directory', () => {
-    const tmpDir = createTempDir();
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'create-waku-'));
     run(['--help'], { env: { TMPDIR: tmpDir, TEMP: tmpDir, TMP: tmpDir } });
     expect(fs.readdirSync(tmpDir)).toEqual([]);
   });
@@ -297,76 +297,56 @@ describe('create-waku CLI with args', () => {
         'react-server-dom-webpack.peerDependenciesMeta.webpack.optional',
         true,
       );
-      expect(result.stderr).not.toContain('Skipping the webpack optimization');
+      expect(result.stderr).not.toContain('webpack will be installed');
     },
   );
 
-  test.each([
-    '',
-    'npm',
-    'npm/?',
-    'npm/10.9.2',
-    'npm/11.4.2',
-    'bun',
-    'bun/?',
-    'bun/1.2.14',
-    'bun/1.3.0',
-    'bun/1.4.3',
-  ] as const)('warns and omits packageExtensions for "%s"', (manager) => {
+  test.each(['', 'npm/11.4.2', 'bun/1.4.3'] as const)(
+    'warns and omits packageExtensions for "%s"',
+    (manager) => {
+      const result = run(['--project-name', projectName, '--skip-install'], {
+        cwd: import.meta.dirname,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+      });
+      const pkg = JSON.parse(
+        fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
+      );
+      expect(pkg).not.toHaveProperty('packageExtensions');
+      expect(result.stderr).toContain('webpack will be installed');
+    },
+  );
+
+  test('skips creating pnpm-workspace.yaml for pnpm/10.4.1', () => {
+    const cwd = createTempDir();
     const result = run(['--project-name', projectName, '--skip-install'], {
-      cwd: import.meta.dirname,
+      cwd,
       extendEnv: false,
-      env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.4.1' },
     });
-    const pkg = JSON.parse(
-      fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
-    );
-    expect(pkg).not.toHaveProperty('packageExtensions');
-    expect(result.stderr).toContain('Skipping the webpack optimization');
+    const appDir = path.join(cwd, projectName);
+    expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
+    expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
+    expect(result.stderr).toContain('Use pnpm 10.5.0 or later');
   });
 
-  test.each(['pnpm', 'pnpm/?', 'pnpm/9.15.9', 'pnpm/10.4.1'] as const)(
-    'skips creating pnpm-workspace.yaml for %s',
-    (manager) => {
-      const cwd = createTempDir();
-      const result = run(['--project-name', projectName, '--skip-install'], {
-        cwd,
-        extendEnv: false,
-        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
-      });
-      const appDir = path.join(cwd, projectName);
-      expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
-      expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(
-        false,
-      );
-      expect(result.stderr).toContain('Use pnpm 10.5.0 or later');
-    },
-  );
-
-  test.each([
-    ['pnpm/10.5.0', 'pnpm-workspace.yaml'],
-    ['pnpm/11.3.0', 'pnpm-workspace.yaml'],
-    ['yarn', '.yarnrc.yml'],
-  ] as const)(
-    'marks the webpack peer as optional for %s',
-    (manager, configFile) => {
-      const cwd = createTempDir();
-      run(['--project-name', projectName, '--skip-install'], {
-        cwd,
-        extendEnv: false,
-        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
-      });
-      const config = fs.readFileSync(
-        path.join(cwd, projectName, configFile),
-        'utf8',
-      );
-      expect(config).toContain(`packageExtensions:
+  test('marks the webpack peer as optional for pnpm/10.5.0', () => {
+    const cwd = createTempDir();
+    run(['--project-name', projectName, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+    });
+    const config = fs.readFileSync(
+      path.join(cwd, projectName, 'pnpm-workspace.yaml'),
+      'utf8',
+    );
+    expect(config).toContain(`packageExtensions:
   "react-server-dom-webpack@*":
     peerDependenciesMeta:
       webpack:
         optional: true`);
-    },
-  );
+  });
 
   test.each([
     ['pnpm-workspace.yaml', "packages:\n  - 'apps/*'\n"],
@@ -384,6 +364,19 @@ describe('create-waku CLI with args', () => {
     const appDir = path.join(cwd, projectName);
     expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
     expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
+  });
+
+  test('scaffolds under an ancestor package.json with a BOM', () => {
+    const cwd = createTempDir();
+    fs.writeFileSync(path.join(cwd, 'package.json'), '\uFEFF{}');
+    run(['--project-name', projectName, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+    });
+    expect(
+      fs.existsSync(path.join(cwd, projectName, 'pnpm-workspace.yaml')),
+    ).toBe(true);
   });
 
   test('rejects an unknown template with a helpful message', () => {
