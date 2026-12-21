@@ -49,26 +49,23 @@ export type RootStore = {
 };
 
 const mountedRootStores: RootStore[] = [];
-// only HMR reloads change this, so it stays 0 in production
-let etagGeneration = 0;
 
 export function getDefaultRootStore(): RootStore | undefined {
   return mountedRootStores.at(-1);
 }
 
 export function clearRootCachedEtags(): void {
-  etagGeneration++;
   mountedRootStores.forEach((store) => {
     store.etags = {};
   });
 }
 
 export function publishEtags(store: RootStore, elements: Promise<Elements>) {
-  const generation = etagGeneration;
+  const saved = store.etags;
   let target: RootStore | undefined = store;
   void elements.then(
     (resolved) => {
-      if (target && generation === etagGeneration) {
+      if (target?.etags === saved) {
         target.etags = collectEtags(resolved);
       }
     },
