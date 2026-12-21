@@ -251,7 +251,7 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
     expect(generated).toContain("declare module 'waku/router'");
   });
 
-  test('generates getConfig types for destructured exports', async () => {
+  test('generates getConfig types for destructured exports but not type exports', async () => {
     const srcDir = mkdtempSync(path.join(tmpdir(), 'waku-typegen-'));
     try {
       mkdirSync(path.join(srcDir, 'pages'));
