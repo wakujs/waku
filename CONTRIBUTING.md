@@ -273,10 +273,10 @@ Before adding a comment, look for a better home, in this order:
   or "like any other" mean it describes the change, not the code.
 - Keep a comment to one line, rarely two. A comment that needs a paragraph
   belongs in one of the homes above.
-- Tests, fixtures, and e2e specs may comment more freely. A comment there can
-  explain the scenario, why a fixture or input is set up the way it is, or what
-  an assertion guards, in a few lines if that helps. Write it for the code as
-  it stands.
+- Tests, fixtures, and e2e specs may comment more freely than the rules above
+  allow. A comment there can explain the scenario, why a fixture or input is
+  set up the way it is, or what an assertion guards, in a few lines if that
+  helps. Write it for the code as it stands.
 - Do not restate a name or type, in a comment or in JSDoc, and do not repeat
   the same fact in multiple places.
 - `TODO`, `FIXME`, and `HACK` are acceptable when they describe an unresolved
