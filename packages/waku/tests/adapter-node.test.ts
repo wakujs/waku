@@ -60,3 +60,25 @@ test('sets immutable only for files the build marks immutable', async ({
     'private, no-store',
   );
 });
+
+test('does not set immutable on a range request', async ({
+  onTestFinished,
+}) => {
+  const distDir = mkdtempSync(path.join(tmpdir(), 'waku-node-'));
+  onTestFinished(() => rmSync(distDir, { recursive: true, force: true }));
+  config.distDir = distDir;
+  mkdirSync(path.join(distDir, 'public/assets'), { recursive: true });
+  writeFileSync(path.join(distDir, 'public/assets/file-hash.txt'), 'asset');
+
+  const entry = adapter({
+    handleRequest: async () => null,
+    handleBuild: async () => {},
+  });
+  const response = await entry.fetch(
+    new Request('http://localhost/app/assets/file-hash.txt', {
+      headers: { range: 'bytes=5-' },
+    }),
+  );
+  expect(response.status).toBe(416);
+  expect(response.headers.get('cache-control')).toBeNull();
+});

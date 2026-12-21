@@ -34,6 +34,21 @@ test.describe('cloudflare adapter', () => {
     await expect(page.getByTestId('static-env')).toHaveText('GREETING=hello');
   });
 
+  test('upgrades to a WebSocket', async ({ page }) => {
+    await page.goto(`http://localhost:${port}/`);
+    const echoed = await page.evaluate(
+      (url) =>
+        new Promise((resolve) => {
+          const socket = new WebSocket(url);
+          socket.onopen = () => socket.send('hello');
+          socket.onmessage = (event) => resolve(event.data);
+          socket.onerror = () => resolve('error');
+        }),
+      `ws://localhost:${port}/socket`,
+    );
+    expect(echoed).toBe('hello');
+  });
+
   test('does not serve the static build endpoint after the build', async ({
     request,
   }) => {

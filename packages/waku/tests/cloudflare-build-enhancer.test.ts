@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -58,4 +64,18 @@ test('removes the build token when the build fails', async () => {
   });
   await expect(build(undefined, options)).rejects.toThrow('build failed');
   expect(readPreviewConfig()).toBe(previewConfig);
+});
+
+test('reads the worker name from the name key only', async () => {
+  rmSync(previewConfigFile);
+  writeFileSync(
+    'wrangler.jsonc',
+    JSON.stringify({
+      services: [{ binding: 'AUTH', service: 'auth', script_name: 'other' }],
+      name: 'app',
+    }),
+  );
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  expect(JSON.parse(readPreviewConfig()).name).toBe('app');
 });

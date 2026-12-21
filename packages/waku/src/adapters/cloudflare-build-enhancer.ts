@@ -24,7 +24,7 @@ const readRootWranglerConfig = (): Record<string, unknown> | null => {
       }
       const content = fs.readFileSync(filePath, 'utf-8');
       const config: Record<string, unknown> = {};
-      const nameMatch = content.match(/"?name"?\s*[:=]\s*"([^"]+)"/);
+      const nameMatch = content.match(/\bname"?\s*[:=]\s*"([^"]+)"/);
       if (nameMatch) {
         config.name = nameMatch[1];
       }
