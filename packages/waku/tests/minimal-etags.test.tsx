@@ -2,7 +2,14 @@
 
 // Proves the per-slot cache-validator carry/replay lives in the minimal layer
 // (router-agnostic), driving the real minimal Root.
-import { act, useEffect } from 'react';
+import {
+  Suspense,
+  act,
+  use,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -20,17 +27,23 @@ import {
   IMMUTABLE_ETAG,
   isValidEtag,
 } from '../src/lib/utils-isomorphic/etags.js';
+import { callServerRsc } from '../src/minimal/client-runtime.js';
 import {
   adoptElements,
   collectEtags,
 } from '../src/minimal/client-utils/element-etags.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
-import { getDefaultRootStore } from '../src/minimal/client-utils/root-store.js';
+import {
+  clearRootCachedEtags,
+  getDefaultRootStore,
+} from '../src/minimal/client-utils/root-store.js';
 import {
   Root_UNSTABLE as Root,
   unstable_combineElements as combineElements,
   unstable_isImmutableElement as isImmutableElement,
+  useElementsPromise_UNSTABLE,
   useFetchRsc_UNSTABLE,
+  useMergeElements_UNSTABLE,
 } from '../src/minimal/client.js';
 import {
   unstable_buildElements as buildElements,
@@ -147,6 +160,159 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     expect('nonLatin1' in cached).toBe(false);
 
     view.unmount();
+  });
+
+  it('does not send stale etags from a child layout effect', async () => {
+    testHoisted.elements = { page: 'old', [ETAGS_ID]: { page: 'old' } };
+    let merge!: ReturnType<typeof useMergeElements_UNSTABLE>;
+    let call: Promise<unknown> | undefined;
+    const Probe = () => {
+      merge = useMergeElements_UNSTABLE();
+      const current = use(useElementsPromise_UNSTABLE());
+      useLayoutEffect(() => {
+        if (current.page === 'new') {
+          call = callServerRsc('actions#do', []);
+        }
+      }, [current]);
+      return null;
+    };
+    const view = await renderApp(
+      <Root>
+        <Probe />
+      </Root>,
+    );
+    try {
+      expect(getDefaultRootStore()?.etags.page).toBe('old');
+      testHoisted.elements = { _value: 'ok' };
+      await act(async () => {
+        await merge(
+          adoptElements({ page: 'new', [ETAGS_ID]: { page: 'new' } }),
+          (_, incoming) => incoming,
+        );
+      });
+      await expect(call).resolves.toBe('ok');
+      expect(sentEtags()?.page).not.toBe('old');
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('does not send stale etags when a replaced promise resolves late', async () => {
+    testHoisted.elements = { page: 'initial', [ETAGS_ID]: { page: 'initial' } };
+    let merge!: ReturnType<typeof useMergeElements_UNSTABLE>;
+    const Probe = () => {
+      merge = useMergeElements_UNSTABLE();
+      return null;
+    };
+    const view = await renderApp(
+      <Root>
+        <Probe />
+      </Root>,
+    );
+    try {
+      const pending = Promise.withResolvers<Record<string, unknown>>();
+      await act(async () => {
+        void merge(pending.promise, (_, incoming) => incoming);
+      });
+      await act(async () => {
+        await merge(
+          adoptElements({ page: 'new', [ETAGS_ID]: { page: 'new' } }),
+          (_, incoming) => incoming,
+        );
+      });
+      expect(getDefaultRootStore()?.etags).toEqual({ page: 'new' });
+      await act(async () => {
+        pending.resolve(
+          adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }),
+        );
+      });
+      testHoisted.elements = { _value: 'ok' };
+      await callServerRsc('actions#do', []);
+      const validators = sentEtags();
+      expect(validators).toEqual({ page: 'new' });
+      const result = await buildElements(validators, {
+        page: { getEtag: async () => 'old', render: () => 'old' },
+      });
+      expect(result.elements).toEqual({ page: 'old' });
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('does not send etags from a pending promise invalidated by HMR', async () => {
+    testHoisted.elements = { page: 'old', [ETAGS_ID]: { page: 'old' } };
+    let merge!: ReturnType<typeof useMergeElements_UNSTABLE>;
+    const Probe = () => {
+      merge = useMergeElements_UNSTABLE();
+      return null;
+    };
+    const view = await renderApp(
+      <Root>
+        <Probe />
+      </Root>,
+    );
+    try {
+      const pending = Promise.withResolvers<Record<string, unknown>>();
+      await act(async () => {
+        void merge(pending.promise, (_, incoming) => incoming);
+      });
+      clearRootCachedEtags();
+      await act(async () => {
+        pending.resolve(
+          adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }),
+        );
+      });
+      testHoisted.elements = { _value: 'ok' };
+      await callServerRsc('actions#do', []);
+      expect(sentEtags()).toEqual({});
+      await act(async () => {
+        await merge(
+          adoptElements({ page: 'new', [ETAGS_ID]: { page: 'new' } }),
+          (_, incoming) => incoming,
+        );
+      });
+      await callServerRsc('actions#do', []);
+      expect(sentEtags()).toEqual({ page: 'new' });
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('does not restore invalidated etags when Suspense reveals the Root', async () => {
+    testHoisted.elements = { page: 'old', [ETAGS_ID]: { page: 'old' } };
+    const gate = Promise.withResolvers<void>();
+    let setHidden!: (hidden: boolean) => void;
+    const Child = () => {
+      const [hidden, set] = useState(false);
+      setHidden = set;
+      if (hidden) {
+        use(gate.promise);
+      }
+      return <div>visible</div>;
+    };
+    const view = await renderApp(
+      <Suspense fallback="hidden">
+        <Root>
+          <Child />
+        </Root>
+      </Suspense>,
+    );
+    try {
+      expect(getDefaultRootStore()?.etags).toEqual({ page: 'old' });
+      clearRootCachedEtags();
+      await act(async () => setHidden(true));
+      expect(view.container.textContent).toContain('hidden');
+      await act(async () => {
+        setHidden(false);
+        gate.resolve();
+      });
+      expect(view.container.textContent).toContain('visible');
+      testHoisted.elements = { _value: 'ok' };
+      await callServerRsc('actions#do', []);
+      expect(sentEtags()).toEqual({});
+    } finally {
+      view.unmount();
+    }
   });
 
   it('isImmutableElement answers for the record a slot arrived in and its merges', async () => {
