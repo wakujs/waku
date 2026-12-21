@@ -8,6 +8,10 @@ order: 40
 
 Node.js, Vercel, Netlify, and Cloudflare are covered in [Deployment](https://waku.gg/#deployment), and AWS Lambda in [its own guide](/guides/aws-lambda). The Deno and Bun adapters are selected in your own `src/waku.server.tsx`; see [Middleware](/guides/middleware) for loading `src/middleware` with it.
 
+## Vercel
+
+On Vercel, Waku's build sets `Cache-Control: public, immutable, max-age=31536000` for every URL under `/assets/`, not only for the hashed files it writes there. Keep your own files out of `public/assets/` and your routes out of `/assets/`.
+
 ## Deno Deploy (experimental)
 
 ```ts
