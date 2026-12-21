@@ -265,7 +265,7 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
       writeFileSync(
         path.join(srcDir, 'pages/about.tsx'),
         `interface Config {}
-        export { Config as getConfig };
+        export type { Config as getConfig };
         export default () => null;`,
       );
       const generated = await generateFsRouterTypes(srcDir);
