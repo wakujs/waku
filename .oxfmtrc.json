@@ -37,12 +37,5 @@
         "trailingComma": "none"
       }
     }
-  ],
-  "ignorePatterns": [
-    "/.codesandbox",
-    "pnpm-lock.yaml",
-    "dist",
-    "worker-configuration.d.ts",
-    ".wrangler"
   ]
 }
