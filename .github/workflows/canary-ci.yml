@@ -56,3 +56,28 @@ jobs:
     with:
       ref: ${{ needs.prepare.outputs.head_sha }}
       react_version: ${{ needs.prepare.outputs.react_version }}
+
+  report:
+    needs: [prepare, canary-ci-e2e, canary-ci-test]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment the results on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          REACT_VERSION: ${{ needs.prepare.outputs.react_version }}
+          HEAD_SHA: ${{ needs.prepare.outputs.head_sha }}
+          E2E_RESULT: ${{ needs.canary-ci-e2e.result }}
+          TEST_RESULT: ${{ needs.canary-ci-test.result }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@- <<EOF
+          Canary CI with \`react@$REACT_VERSION\` on $HEAD_SHA
+
+          - E2E: $E2E_RESULT
+          - Test: $TEST_RESULT
+
+          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          EOF
