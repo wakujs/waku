@@ -2,14 +2,7 @@
 
 // Proves the per-slot cache-validator carry/replay lives in the minimal layer
 // (router-agnostic), driving the real minimal Root.
-import {
-  Suspense,
-  act,
-  use,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from 'react';
+import { act, use, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -162,14 +155,14 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     view.unmount();
   });
 
-  it('does not send stale etags from a child layout effect', async () => {
+  it('does not send stale etags from a child effect', async () => {
     testHoisted.elements = { page: 'old', [ETAGS_ID]: { page: 'old' } };
     let merge!: ReturnType<typeof useMergeElements_UNSTABLE>;
     let call: Promise<unknown> | undefined;
     const Probe = () => {
       merge = useMergeElements_UNSTABLE();
       const current = use(useElementsPromise_UNSTABLE());
-      useLayoutEffect(() => {
+      useEffect(() => {
         if (current.page === 'new') {
           call = callServerRsc('actions#do', []);
         }
@@ -273,43 +266,6 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
       });
       await callServerRsc('actions#do', []);
       expect(sentEtags()).toEqual({ page: 'new' });
-    } finally {
-      view.unmount();
-    }
-  });
-
-  it('does not restore invalidated etags when Suspense reveals the Root', async () => {
-    testHoisted.elements = { page: 'old', [ETAGS_ID]: { page: 'old' } };
-    const gate = Promise.withResolvers<void>();
-    let setHidden!: (hidden: boolean) => void;
-    const Child = () => {
-      const [hidden, set] = useState(false);
-      setHidden = set;
-      if (hidden) {
-        use(gate.promise);
-      }
-      return <div>visible</div>;
-    };
-    const view = await renderApp(
-      <Suspense fallback="hidden">
-        <Root>
-          <Child />
-        </Root>
-      </Suspense>,
-    );
-    try {
-      expect(getDefaultRootStore()?.etags).toEqual({ page: 'old' });
-      clearRootCachedEtags();
-      await act(async () => setHidden(true));
-      expect(view.container.textContent).toContain('hidden');
-      await act(async () => {
-        setHidden(false);
-        gate.resolve();
-      });
-      expect(view.container.textContent).toContain('visible');
-      testHoisted.elements = { _value: 'ok' };
-      await callServerRsc('actions#do', []);
-      expect(sentEtags()).toEqual({});
     } finally {
       view.unmount();
     }

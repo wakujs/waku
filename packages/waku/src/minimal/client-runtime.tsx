@@ -6,6 +6,7 @@ import {
   startTransition,
   use,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useState,
 } from 'react';
@@ -450,7 +451,7 @@ export function Root({
       unregisterReload?.();
     };
   }, [initialElements, initialInput, store]);
-  useLayoutEffect(() => publishEtags(store, elements), [elements, store]);
+  useEffect(() => publishEtags(store, elements), [elements, store]);
   return (
     <RootStoreContext value={store}>
       <ElementsContext value={elements}>

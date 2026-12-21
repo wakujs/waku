@@ -51,19 +51,12 @@ export type RootStore = {
 const mountedRootStores: RootStore[] = [];
 let etagGeneration = 0;
 
-const etagGenerationByElements =
-  import.meta.hot || (import.meta.env && import.meta.env.DEV)
-    ? new WeakMap<Promise<Elements>, number>()
-    : undefined;
-
 export function getDefaultRootStore(): RootStore | undefined {
   return mountedRootStores.at(-1);
 }
 
 export function clearRootCachedEtags(): void {
-  if (etagGenerationByElements) {
-    etagGeneration++;
-  }
+  etagGeneration++;
   mountedRootStores.forEach((store) => {
     store.etags = {};
   });
@@ -71,13 +64,6 @@ export function clearRootCachedEtags(): void {
 
 export function publishEtags(store: RootStore, elements: Promise<Elements>) {
   const generation = etagGeneration;
-  if (etagGenerationByElements) {
-    const previousGeneration = etagGenerationByElements.get(elements);
-    if (previousGeneration !== undefined && previousGeneration !== generation) {
-      return;
-    }
-    etagGenerationByElements.set(elements, generation);
-  }
   let target: RootStore | undefined = store;
   void elements.then(
     (resolved) => {
