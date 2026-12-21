@@ -273,6 +273,8 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
       value,
     });
 
+  // A merge result is cached per (prev, data), so React rebasing the updater
+  // re-runs it idempotently.
   const chainMergeCache = new WeakMap<
     object,
     WeakMap<object, Promise<Record<string, unknown>>>
