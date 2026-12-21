@@ -32,6 +32,10 @@ const packageManager = /bun/.test(userAgent)
       ? 'yarn'
       : 'npm';
 
+const packageManagerVersion = userAgent.match(
+  /^(?:npm|pnpm|bun)\/(\d+\.\d+\.\d+)(?:\s|$)/,
+)?.[1];
+
 const commands = {
   pnpm: {
     install: 'pnpm install',
@@ -272,7 +276,14 @@ async function init() {
   } else {
     // If an example repository is not provided for cloning, proceed
     // by installing from a template.
-    await installTemplate(root, packageName, templateRoot, templateName);
+    await installTemplate(
+      root,
+      packageName,
+      templateRoot,
+      templateName,
+      packageManager,
+      packageManagerVersion,
+    );
   }
 
   if (values['skip-install']) {

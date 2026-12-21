@@ -10,6 +10,7 @@ import {
   describe,
   expect,
   onTestFailed,
+  onTestFinished,
   test,
 } from 'vitest';
 
@@ -55,6 +56,12 @@ const runAsync = <Opts extends Options>(args: string[], options?: Opts) => {
     printErrors(command, stdoutLines.join('\n'), stderrLines.join('\n')),
   );
   return childProcess;
+};
+
+const createTempDir = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'create-waku-'));
+  onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
 };
 
 // Helper to create a non-empty directory
@@ -274,6 +281,131 @@ describe('create-waku CLI with args', () => {
     );
     expect(stdout).toContain('Setting up project...');
   }, 10000);
+
+  test.each(['npm/12.0.0', 'bun/1.4.4'] as const)(
+    'marks the webpack peer as optional for %s',
+    (manager) => {
+      const result = run(['--project-name', projectName, '--skip-install'], {
+        cwd: import.meta.dirname,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+      });
+      const pkg = JSON.parse(
+        fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
+      );
+      expect(pkg.packageExtensions).toHaveProperty(
+        'react-server-dom-webpack.peerDependenciesMeta.webpack.optional',
+        true,
+      );
+      expect(result.stderr).not.toContain('webpack will be installed');
+    },
+  );
+
+  test.each(['', 'npm/11.4.2', 'bun/1.4.3'] as const)(
+    'warns and omits packageExtensions for "%s"',
+    (manager) => {
+      const result = run(['--project-name', projectName, '--skip-install'], {
+        cwd: import.meta.dirname,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+      });
+      const pkg = JSON.parse(
+        fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
+      );
+      expect(pkg).not.toHaveProperty('packageExtensions');
+      expect(result.stderr).toContain('webpack will be installed');
+    },
+  );
+
+  test('skips creating pnpm-workspace.yaml for pnpm/10.4.1', () => {
+    const cwd = createTempDir();
+    const result = run(['--project-name', projectName, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.4.1' },
+    });
+    const appDir = path.join(cwd, projectName);
+    expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
+    expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
+    expect(result.stderr).toContain('Use pnpm 10.5.0 or later');
+  });
+
+  test('marks the webpack peer as optional for pnpm/10.5.0', () => {
+    const cwd = createTempDir();
+    run(['--project-name', projectName, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+    });
+    const config = fs.readFileSync(
+      path.join(cwd, projectName, 'pnpm-workspace.yaml'),
+      'utf8',
+    );
+    expect(config).toContain(`packageExtensions:
+  "react-server-dom-webpack@*":
+    peerDependenciesMeta:
+      webpack:
+        optional: true`);
+  });
+
+  test.each([
+    ['pnpm-workspace.yaml', "packages:\n  - 'apps/*'\n"],
+    ['package.json', '{ "workspaces": ["apps/*"] }'],
+  ])('reuses an ancestor workspace declared in %s', (file, content) => {
+    const root = createTempDir();
+    const cwd = path.join(root, 'apps');
+    fs.mkdirSync(cwd);
+    fs.writeFileSync(path.join(root, file), content);
+    run(['--project-name', projectName, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+    });
+    const appDir = path.join(cwd, projectName);
+    expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
+    expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
+  });
+
+  test('reuses an ancestor workspace reached through a symlink', async () => {
+    const root = createTempDir();
+    fs.mkdirSync(path.join(root, 'monorepo', 'apps'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'monorepo', 'pnpm-workspace.yaml'),
+      "packages:\n  - 'apps/*'\n",
+    );
+    fs.symlinkSync(
+      path.join(root, 'monorepo', 'apps'),
+      path.join(root, 'linked-apps'),
+      'junction',
+    );
+    const cmd = runAsync(
+      ['--project-name', `linked-apps/${projectName}`, '--skip-install'],
+      {
+        cwd: root,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+      },
+    );
+    cmd.stdin.write(`${projectName}\r`);
+    cmd.stdin.end();
+    await cmd;
+    const appDir = path.join(root, 'monorepo', 'apps', projectName);
+    expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
+    expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
+  });
+
+  test('scaffolds under an ancestor package.json with a BOM', () => {
+    const cwd = createTempDir();
+    fs.writeFileSync(path.join(cwd, 'package.json'), '\uFEFF{}');
+    run(['--project-name', projectName, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+    });
+    expect(
+      fs.existsSync(path.join(cwd, projectName, 'pnpm-workspace.yaml')),
+    ).toBe(true);
+  });
 
   test('rejects an unknown template with a helpful message', () => {
     const { stdout, stderr, exitCode } = run(
