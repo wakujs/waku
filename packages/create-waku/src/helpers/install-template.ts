@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import fse from 'fs-extra/esm';
@@ -81,7 +81,7 @@ export async function installTemplate(
     }
   } else if (
     packageManager === 'pnpm' &&
-    !hasPnpmWorkspace(root) &&
+    !hasPnpmWorkspace(realpathSync(root)) &&
     supportsPackageExtensions(packageManager, packageManagerVersion)
   ) {
     await fsPromises.writeFile(

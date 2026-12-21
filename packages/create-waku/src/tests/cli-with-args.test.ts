@@ -366,6 +366,34 @@ describe('create-waku CLI with args', () => {
     expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
   });
 
+  test('reuses an ancestor workspace reached through a symlink', async () => {
+    const root = createTempDir();
+    fs.mkdirSync(path.join(root, 'monorepo', 'apps'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'monorepo', 'pnpm-workspace.yaml'),
+      "packages:\n  - 'apps/*'\n",
+    );
+    fs.symlinkSync(
+      path.join(root, 'monorepo', 'apps'),
+      path.join(root, 'linked-apps'),
+      'junction',
+    );
+    const cmd = runAsync(
+      ['--project-name', `linked-apps/${projectName}`, '--skip-install'],
+      {
+        cwd: root,
+        extendEnv: false,
+        env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+      },
+    );
+    cmd.stdin.write(`${projectName}\r`);
+    cmd.stdin.end();
+    await cmd;
+    const appDir = path.join(root, 'monorepo', 'apps', projectName);
+    expect(fs.existsSync(path.join(appDir, 'package.json'))).toBe(true);
+    expect(fs.existsSync(path.join(appDir, 'pnpm-workspace.yaml'))).toBe(false);
+  });
+
   test('scaffolds under an ancestor package.json with a BOM', () => {
     const cwd = createTempDir();
     fs.writeFileSync(path.join(cwd, 'package.json'), '\uFEFF{}');
