@@ -10,7 +10,6 @@ import {
   SRC_PAGES,
   SRC_SERVER_ENTRY,
 } from '../constants.js';
-import { joinPath } from '../utils-isomorphic/path.js';
 
 const PKG_NAME = 'waku';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -144,7 +143,6 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
       const entryId = (
         environment.config.build.rolldownOptions.input as { index: string }
       ).index;
-      const privatePath = joinPath(server.config.root, config.privateDir) + '/';
       return () => {
         server.middlewares.use(async (req, res, next) => {
           try {
@@ -156,16 +154,6 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
               mod.INTERNAL_runFetch(process.env, req, ...args),
             )(req, res);
           } catch (e) {
-            if (
-              e instanceof Error &&
-              'id' in e &&
-              String(e.id).startsWith(privatePath)
-            ) {
-              console.error(e);
-              res.statusCode = 500;
-              res.end();
-              return;
-            }
             next(e);
           }
         });

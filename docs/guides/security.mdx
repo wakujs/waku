@@ -16,8 +16,6 @@ Vite exposes variables that start with `VITE_` to client code, so they are publi
 
 Read files in `./private` at runtime, as in [File system](https://waku.gg/#file-system). Importing one as an asset, such as `import url from '../../private/report.pdf?url'` in a page, publishes it: the build copies it to the public output, or inlines a small file in the page.
 
-In development, when a module under `./private` fails to compile, Waku prints the error in the terminal and keeps Vite's error overlay, which includes the module's source, from the browser. The error message quotes the failing line, and can reach the browser when a component loads the module with `import()`.
-
 ## Slices
 
 Any client can request a slice by its ID, whether or not a page renders it. Check access inside a slice that shows private data, as you would in a page.
