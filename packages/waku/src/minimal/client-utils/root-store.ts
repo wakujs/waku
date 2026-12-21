@@ -49,6 +49,7 @@ export type RootStore = {
 };
 
 const mountedRootStores: RootStore[] = [];
+// only HMR reloads change this, so it stays 0 in production
 let etagGeneration = 0;
 
 export function getDefaultRootStore(): RootStore | undefined {
