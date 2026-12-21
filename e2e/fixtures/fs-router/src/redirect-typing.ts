@@ -1,6 +1,7 @@
 import { requestRedirect } from 'waku/router/server';
 import { nestedRoute } from './lib/routes';
 
+// Type-level assertions only; never called.
 export const assertRedirectTyping = (computed: string) => [
   () => requestRedirect('/bar'),
   () => requestRedirect(nestedRoute({ params: { name: 'x' } })),

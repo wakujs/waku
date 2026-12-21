@@ -4,6 +4,8 @@ import { groupedSearchRoute, nestedRoute } from './lib/routes';
 
 type Router = ReturnType<typeof useRouter>;
 
+// Type-level assertions only; this function is never called. RouteConfig.paths
+// is augmented by the generated pages.gen.ts, so a computed string is rejected.
 export function assertRouterTargetTyping(router: Router, computed: string) {
   void router.prefetch('/bar');
   void router.push('/bar');
