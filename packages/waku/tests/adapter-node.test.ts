@@ -76,6 +76,7 @@ test('does not set immutable on a range request', async ({
   });
   const response = await entry.fetch(
     new Request('http://localhost/app/assets/file-hash.txt', {
+      // the file has 5 bytes, so no byte is in this range
       headers: { range: 'bytes=5-' },
     }),
   );

@@ -34,6 +34,8 @@ test.describe('cloudflare adapter', () => {
     await expect(page.getByTestId('static-env')).toHaveText('GREETING=hello');
   });
 
+  // Outside a production worker the adapter copies some responses to drop
+  // their gzip encoding, and a 101 cannot be copied.
   test('upgrades to a WebSocket', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     const echoed = await page.evaluate(

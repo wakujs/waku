@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import rsc from '@vitejs/plugin-rsc';
-import type { InlineConfig, ViteDevServer } from 'vite';
+import type { HotPayload, InlineConfig, ViteDevServer } from 'vite';
 import {
   createServer,
   isFileLoadingAllowed,
@@ -185,14 +185,19 @@ test("keeps a private module's source from the browser when its transform fails"
   const { rscRoot, rscServer } = await startRscServer();
   const environment = rscServer.environments.rsc!;
   const file = `${rscRoot}/private/secret.ts`;
+  // hotUpdate gets a changed file's modules only when the module graph has them
   await environment.transformRequest(file);
   const sendToBrowser = vi.spyOn(rscServer.environments.client.hot, 'send');
+  // Vite ends a failed update by reporting the error on the environment's own
+  // channel, which for `rsc` prints it in the terminal.
   const reported = new Promise<void>((resolve) => {
-    vi.spyOn(environment.hot, 'send').mockImplementation((payload: unknown) => {
-      if ((payload as { type?: unknown }).type === 'error') {
-        resolve();
-      }
-    });
+    vi.spyOn(environment.hot, 'send').mockImplementation(
+      (payload: HotPayload | string) => {
+        if (typeof payload !== 'string' && payload.type === 'error') {
+          resolve();
+        }
+      },
+    );
   });
   writeFileSync(file, 'export const secret = 1 +;');
   rscServer.watcher.emit('change', file);
