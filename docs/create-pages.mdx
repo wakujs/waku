@@ -698,7 +698,9 @@ createApi({
 });
 ```
 
-Wildcard API params are passed as `string[]`, and named segment params are passed as `string`.
+The file name alone decides the content type in production. When the param ends the path, as in `/files/[name]`, a `staticPaths` value that ends in `.html` is served as HTML whatever `Content-Type` the handler sets. When the values come from content you don't control, put the extension in the path, as above, not in the values.
+
+Wildcard API params are passed as `string[]`, and named segment params are passed as `string`. They are percent-decoded; see [Security](https://waku.gg/guides/security#route-params) for what a param can hold.
 
 ### Slices
 

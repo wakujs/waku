@@ -67,7 +67,7 @@ Commands:
   router      Router subcommands (run 'waku router' for details)
 
 Options:
-  -h, --host            Hostname to bind (e.g. 0.0.0.0)
+  -h, --host            Hostname to bind (default: localhost for dev, all interfaces for start)
   -p, --port            Port number for the server
   -v, --version         Display the version number
       --help            Display this help message

@@ -26,6 +26,8 @@ export default logger;
 
 In production, requests answered from the static build output, such as prerendered pages, skip middleware; it runs on every other request. A [static deployment](/guides/static-deployments) runs middleware only in `waku dev`.
 
+A response that an API handler returns straight from `fetch()` has immutable headers, so middleware that sets one on `c.res.headers` after `next()`, as Hono's `secureHeaders()` does, throws and the request answers `500`. Return a copy from the handler, `new Response(res.body, res)`. In your own middleware, `c.header()` works on such a response too.
+
 ## With Your Own Server Entry
 
 A custom `src/waku.server.tsx` does not load `src/middleware` on its own, and skips it without a warning. Pass the modules in the adapter options:

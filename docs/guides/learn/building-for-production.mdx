@@ -52,6 +52,8 @@ Open [http://localhost:8080](http://localhost:8080) and check the two pages from
 
 This is the whole freshness model, observed: **static at build time, fresh at request time**. To update prerendered content, such as a blog post in `src/lib/posts.ts`, run `npm run build` again: a rebuild produces new artifacts. Restart `npm run start` afterwards, because the running server still refers to the previous build.
 
+The server listens on all network interfaces, which a container needs, so other machines on your network can reach it. Run `npm run start -- --host localhost` to keep it to your machine.
+
 ## Development builds
 
 The build sets `NODE_ENV` to `production` unless it is already set, in the shell or in `.env` or `.env.local`. With any value other than `production`, the build uses React's development build. It reports errors in full, so a build with `NODE_ENV=development` can help to debug a problem that only shows up after building:
