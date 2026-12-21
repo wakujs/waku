@@ -82,3 +82,106 @@ test('reads the worker name from the name key only', async () => {
   await build(undefined, options);
   expect(JSON.parse(readPreviewConfig()).name).toBe('app');
 });
+
+// The top-level keys plain workerd reads from a wrangler config; it refuses
+// any other key (https://github.com/cloudflare/workerd/blob/main/src/workerd/server/cli/wrangler.rs).
+const WORKERD_CONFIG_KEYS = [
+  '$schema',
+  'name',
+  'main',
+  'compatibility_date',
+  'compatibility_flags',
+  'vars',
+  'secrets',
+  'durable_objects',
+  'exports',
+  'migrations',
+  'kv_namespaces',
+  'r2_buckets',
+  'triggers',
+  'queues',
+  'workflows',
+  'd1_databases',
+  'secrets_store_secrets',
+  'ratelimits',
+  'assets',
+  'no_bundle',
+];
+
+test('writes a fallback config that plain workerd accepts', async () => {
+  // Without @cloudflare/vite-plugin nothing writes the preview config.
+  rmSync(previewConfigFile);
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  const config = JSON.parse(readPreviewConfig());
+  for (const key of Object.keys(config)) {
+    expect(WORKERD_CONFIG_KEYS).toContain(key);
+  }
+  expect(config.no_bundle).toBeUndefined();
+  expect(config.main).toBe('index.js');
+});
+
+const captureWarnings = () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  return () => {
+    const calls = warn.mock.calls.map((args) => args.join(' '));
+    warn.mockRestore();
+    return calls;
+  };
+};
+
+test('warns that wrangler deploy will skip a user root config', async () => {
+  rmSync(previewConfigFile);
+  writeFileSync(
+    'wrangler.jsonc',
+    JSON.stringify({
+      name: 'app',
+      main: './worker.ts',
+      kv_namespaces: [{ binding: 'KV', id: 'kv' }],
+    }),
+  );
+  const done = captureWarnings();
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  const [warning, ...rest] = done();
+  expect(rest).toEqual([]);
+  expect(warning).toContain('dist/server/wrangler.json');
+  expect(warning).toContain('wrangler deploy --config wrangler.jsonc');
+  const redirect = JSON.parse(
+    readFileSync(path.join('.wrangler', 'deploy', 'config.json'), 'utf-8'),
+  );
+  expect(redirect.configPath).toBe('../../dist/server/wrangler.json');
+});
+
+test('does not warn about the root config Waku generated', async () => {
+  rmSync(previewConfigFile);
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  // The next build starts from a clean dist but keeps the root config.
+  rmSync('dist', { recursive: true });
+  const done = captureWarnings();
+  await build(undefined, options);
+  expect(done()).toEqual([]);
+});
+
+test('does not warn when @cloudflare/vite-plugin wrote the preview config', async () => {
+  writeFileSync('wrangler.jsonc', JSON.stringify({ name: 'app' }));
+  const done = captureWarnings();
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  expect(done()).toEqual([]);
+});
+
+test('does not warn when the deploy redirect points at another config', async () => {
+  rmSync(previewConfigFile);
+  writeFileSync('wrangler.jsonc', JSON.stringify({ name: 'app' }));
+  mkdirSync(path.join('.wrangler', 'deploy'), { recursive: true });
+  writeFileSync(
+    path.join('.wrangler', 'deploy', 'config.json'),
+    JSON.stringify({ configPath: '../../wrangler.jsonc' }),
+  );
+  const done = captureWarnings();
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  expect(done()).toEqual([]);
+});

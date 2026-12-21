@@ -15,8 +15,11 @@ const DEFAULT_COMPATIBILITY_DATE = '2025-11-17';
 const DEFAULT_COMPATIBILITY_FLAGS = ['nodejs_als'];
 const DEFAULT_HTML_HANDLING = 'drop-trailing-slash';
 
+// In the order wrangler looks for them.
+const ROOT_CONFIG_FILES = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'];
+
 const readRootWranglerConfig = (): Record<string, unknown> | null => {
-  for (const file of ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml']) {
+  for (const file of ROOT_CONFIG_FILES) {
     try {
       const filePath = path.resolve(file);
       if (!fs.existsSync(filePath)) {
@@ -77,6 +80,9 @@ const getWranglerConfig = (
   serverless: boolean,
   assetsDirectory: string,
   main?: string,
+  // Under `no_bundle`, wrangler finds the chunks only through `rules`, which
+  // plain workerd refuses. Without both, each tool bundles `main` itself.
+  noBundle = true,
 ): string => {
   const rootConfig = readRootWranglerConfig();
   const config: Record<string, unknown> = {
@@ -95,69 +101,95 @@ const getWranglerConfig = (
       directory: assetsDirectory,
       html_handling: DEFAULT_HTML_HANDLING,
     },
-    rules: [{ type: 'ESModule', globs: ['**/*.js', '**/*.mjs'] }],
-    no_bundle: true,
+    ...(noBundle && {
+      rules: [{ type: 'ESModule', globs: ['**/*.js', '**/*.mjs'] }],
+      no_bundle: true,
+    }),
   };
   return JSON.stringify(config, null, 2) + '\n';
 };
 
+// Writes the root config if there is none, and returns the one the user
+// owns, if any.
 const preBuild = async ({
   srcDir,
   distDir,
   DIST_PUBLIC,
   serverless,
-}: BuildOptions) => {
+}: BuildOptions): Promise<string | undefined> => {
   const mainEntry = path.resolve(path.join(srcDir, 'waku.server'));
-  const wranglerTomlFile = path.resolve('wrangler.toml');
-  const wranglerJsonFile = path.resolve('wrangler.json');
-  const wranglerJsoncFile = path.resolve('wrangler.jsonc');
-  if (
-    !fs.existsSync(wranglerTomlFile) &&
-    !fs.existsSync(wranglerJsonFile) &&
-    !fs.existsSync(wranglerJsoncFile)
-  ) {
-    fs.writeFileSync(
-      wranglerJsoncFile,
-      getWranglerConfig(
-        serverless,
-        `./${distDir}/${DIST_PUBLIC}`,
-        serverless
-          ? forceRelativePath(path.relative(process.cwd(), mainEntry))
-          : undefined,
-      ),
-    );
+  const generated = getWranglerConfig(
+    serverless,
+    `./${distDir}/${DIST_PUBLIC}`,
+    serverless
+      ? forceRelativePath(path.relative(process.cwd(), mainEntry))
+      : undefined,
+  );
+  const rootConfigFile = ROOT_CONFIG_FILES.find((file) =>
+    fs.existsSync(path.resolve(file)),
+  );
+  if (!rootConfigFile) {
+    fs.writeFileSync(path.resolve('wrangler.jsonc'), generated);
+    return;
   }
+  // A root config identical to the one Waku generates came from an earlier
+  // build, not from the user.
+  const isGenerated =
+    rootConfigFile === 'wrangler.jsonc' &&
+    fs.readFileSync(path.resolve(rootConfigFile), 'utf-8') === generated;
+  return isGenerated ? undefined : rootConfigFile;
 };
 
-const postBuild = async ({
-  distDir,
-  DIST_PUBLIC,
-  serverless,
-}: BuildOptions) => {
+const postBuild = async (
+  { distDir, DIST_PUBLIC, serverless }: BuildOptions,
+  userConfigFile: string | undefined,
+) => {
   if (!serverless) {
     return;
   }
-  const distServerWranglerJson = path.join(distDir, 'server', 'wrangler.json');
-  if (!fs.existsSync(distServerWranglerJson)) {
-    fs.mkdirSync(path.dirname(distServerWranglerJson), { recursive: true });
+  // Posix paths: Node accepts them on Windows, and they read the same in logs.
+  const previewConfigFile = path.posix.join(distDir, 'server', 'wrangler.json');
+  const writesFallback = !fs.existsSync(previewConfigFile);
+  if (writesFallback) {
+    fs.mkdirSync(path.dirname(previewConfigFile), { recursive: true });
     const assetsDirectory = path.posix.relative(
       path.posix.join(distDir, 'server'),
       path.posix.join(distDir, DIST_PUBLIC),
     );
     // Fallback for the case without @cloudflare/vite-plugin.
     fs.writeFileSync(
-      distServerWranglerJson,
-      getWranglerConfig(true, assetsDirectory, 'index.js'),
+      previewConfigFile,
+      getWranglerConfig(true, assetsDirectory, 'index.js', false),
     );
   }
-  const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
+  const deployConfigFile = '.wrangler/deploy/config.json';
+  const configPath = path.posix.relative(
+    path.posix.dirname(deployConfigFile),
+    previewConfigFile,
+  );
   if (!fs.existsSync(deployConfigFile)) {
     fs.mkdirSync(path.dirname(deployConfigFile), { recursive: true });
-    const configPath = path.posix.relative(
-      path.posix.join('.wrangler', 'deploy'),
-      path.posix.join(distDir, 'server', 'wrangler.json'),
-    );
     fs.writeFileSync(deployConfigFile, JSON.stringify({ configPath }));
+  }
+  if (
+    writesFallback &&
+    userConfigFile &&
+    readRedirect(deployConfigFile) === configPath
+  ) {
+    console.warn(
+      `[waku] ${deployConfigFile} sends a plain \`wrangler deploy\` to ${previewConfigFile}, ` +
+        `which Waku generated with only the ASSETS binding, not to ${userConfigFile}. ` +
+        `To deploy ${userConfigFile} instead, run \`wrangler deploy --config ${userConfigFile}\`; ` +
+        `its \`main\` must then be built code, such as a Worker that imports ${path.posix.join(distDir, 'server', 'index.js')}.`,
+    );
+  }
+};
+
+const readRedirect = (deployConfigFile: string): unknown => {
+  try {
+    return JSON.parse(fs.readFileSync(deployConfigFile, 'utf-8')).configPath;
+  } catch {
+    return undefined;
   }
 };
 
@@ -196,11 +228,11 @@ export default async function buildEnhancer(
   build: (utils: unknown, options: BuildOptions) => Promise<void>,
 ): Promise<typeof build> {
   return async (utils: unknown, options: BuildOptions) => {
-    await preBuild(options);
+    const userConfigFile = await preBuild(options);
     await withBuildToken(options, (buildToken) =>
       build(utils, { ...options, buildToken }),
     );
-    await postBuild(options);
+    await postBuild(options, userConfigFile);
   };
 }
 

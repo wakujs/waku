@@ -59,15 +59,45 @@ const directoryContainsPattern = (dir: string, pattern: RegExp): boolean => {
   return false;
 };
 
+// The top-level keys plain workerd reads from a wrangler config
+// (https://github.com/cloudflare/workerd/blob/main/src/workerd/server/cli/wrangler.rs).
+const WORKERD_CONFIG_KEYS = [
+  '$schema',
+  'name',
+  'main',
+  'compatibility_date',
+  'compatibility_flags',
+  'vars',
+  'secrets',
+  'durable_objects',
+  'exports',
+  'migrations',
+  'kv_namespaces',
+  'r2_buckets',
+  'triggers',
+  'queues',
+  'workflows',
+  'd1_databases',
+  'secrets_store_secrets',
+  'ratelimits',
+  'assets',
+  'no_bundle',
+];
+
 const assertCloudflareBuildOutput = (dir: string) => {
   const file = join(dir, 'dist', 'server', 'wrangler.json');
   expect(existsSync(file)).toBe(true);
   const json = JSON.parse(readFileSync(file, 'utf-8')) as {
+    [key: string]: unknown;
     main?: string;
     assets?: { directory?: string };
   };
   expect(json.main).toBe('index.js');
   expect(json.assets?.directory).toBeTruthy();
+  // Plain workerd refuses any other top-level key.
+  for (const key of Object.keys(json)) {
+    expect(WORKERD_CONFIG_KEYS).toContain(key);
+  }
   const deployConfig = join(dir, '.wrangler', 'deploy', 'config.json');
   expect(existsSync(deployConfig)).toBe(true);
   const deployJson = JSON.parse(readFileSync(deployConfig, 'utf-8')) as {
