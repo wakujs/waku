@@ -1,12 +1,14 @@
 {
   "name": "02_basic-js",
   "version": "0.1.0",
-  "type": "module",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "waku dev",
     "build": "waku build",
-    "start": "waku start"
+    "start": "waku start",
+    "lint": "oxlint",
+    "format": "oxfmt"
   },
   "dependencies": {
     "hono": "^5.0.3",
@@ -20,6 +22,8 @@
     "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "^6.2.0",
     "babel-plugin-react-compiler": "^1.0.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "tailwindcss": "^4.3.5"
   }
 }

@@ -1,0 +1,4 @@
+{
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "rules": { "react/rules-of-hooks": "error" }
+}
