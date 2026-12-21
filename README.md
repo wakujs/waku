@@ -554,7 +554,7 @@ The `router` object also contains several methods for programmatic navigation:
 
 - `router.replace(to)` - replace the current history entry (same argument as `push`)
 
-- `router.reload()` - reload the current route
+- `router.reload(options?)` - reload the current route; it scrolls to the top unless you pass `{ scroll: false }`, which keeps the scroll position (useful when refetching on a live event)
 
 - `router.back()` - navigate to the previous entry in the session history
 
