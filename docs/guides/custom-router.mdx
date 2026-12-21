@@ -125,7 +125,7 @@ if (globalThis.__WAKU_HYDRATE__) {
 
 ## HTTP Handlers
 
-Return an async function from `resolve` for an API endpoint. The function receives the real request, including its method, headers, and body, with the pathname relative to Waku's base path. It runs only for HTTP requests, not when the client tries to fetch a route payload.
+Return an async function from `resolve` for an API endpoint. The function receives the real request, including its method, headers, and body, with the pathname relative to Waku's base path. It runs only for HTTP requests, not when the client tries to fetch a route payload. A `Request` cannot carry `CONNECT`, `TRACE` or `TRACK`, so such a request receives a `501` response and the function does not run.
 
 The handler owns its returned `Response`, including its status and headers. Return
 `Response.redirect()` with an absolute URL for a redirect or a response with
@@ -140,7 +140,7 @@ The request body can be read only once. If resolution needs to inspect it before
 
 ## Build Paths
 
-The optional `getBuildPaths` returns pathname strings, without queries or fragments. These use the same `resolve` callback as runtime requests. Spell a path that writes a static file as a browser sends it (`/caf%C3%A9`, not `/caf%c3%a9`): a static file server reads the file for any spelling of its name, so another spelling can stand in for a different route's file, such as `/%5Froot` for the RSC file of `/`.
+The optional `getBuildPaths` returns pathname strings, without queries or fragments. These use the same `resolve` callback as runtime requests. Spell a path that writes a static file as a browser sends it (`/caf%C3%A9`, not `/caf%c3%a9`): a static file server reads the file for any spelling of its name, so another spelling can stand in for a different route's file, such as `/%5Froot` for the RSC file of `/`. A prerendered route's RSC file is named after the decoded path, which has to be a valid `rscPath` (see [Minimal API](/guides/minimal-api)): the build fails for a path with `%23` or `%3F`, or with a doubly encoded dot segment such as `%252e%252e`.
 
 - Routes with only immutable sources emit RSC and HTML files.
 - Mutable routes cache only their immutable sources; mutable content is rendered at runtime.

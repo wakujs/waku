@@ -92,7 +92,7 @@ type FetchRscElementsOptions = {
   initial?: NonNullable<ReturnType<typeof consumeInitialRscEntry>>;
 };
 
-const requestRsc = (
+const requestRsc = async (
   fetchFn: typeof fetch,
   rscPath: string,
   rscParams: unknown,
@@ -327,7 +327,8 @@ const fetchWithoutRoot: FetchRsc = (rscPath, rscParams, options) =>
  * Returns the fetch of the enclosing `Root_UNSTABLE`, which runs that Root's
  * enhancers and returns response entries without merging them into the Root or
  * `unstable_base`. Omitted slots must be retained by the caller. Outside a Root
- * it runs no enhancers.
+ * it runs no enhancers. The fetch rejects for an `rscPath` that
+ * `unstable_formatRscUrl` throws for.
  */
 export function useFetchRsc(): FetchRsc {
   return use(RootStoreContext)?.fetchRsc ?? fetchWithoutRoot;
@@ -390,6 +391,7 @@ export function Root({
   rscEnhancers = EMPTY_RSC_ENHANCERS,
   children,
 }: {
+  /** The initial fetch rejects for a path that `unstable_formatRscUrl` throws for. */
   initialRscPath?: string;
   initialRscParams?: unknown;
   /**

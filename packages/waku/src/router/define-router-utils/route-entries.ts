@@ -55,7 +55,9 @@ export function getQuery(params: unknown): string {
   const query =
     params instanceof URLSearchParams
       ? params.get('query')
-      : (params as { query?: unknown } | undefined)?.query;
+      : typeof params === 'object'
+        ? (params as { query?: unknown } | null)?.query
+        : undefined;
   return typeof query === 'string' ? normalizeQuery(query) : '';
 }
 

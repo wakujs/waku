@@ -418,6 +418,24 @@ test.describe(`create-pages`, () => {
     }
   });
 
+  test('a form post with an action that cannot be decoded is a bad request', async () => {
+    const body = new FormData();
+    body.set('$ACTION_ID_missing#action', '');
+    const res = await fetch(`http://localhost:${port}/rerender-action`, {
+      method: 'POST',
+      body,
+    });
+    expect(res.status).toBe(400);
+  });
+
+  test('a route request with a temporary reference as its params is rendered', async () => {
+    const res = await fetch(`http://localhost:${port}/RSC/R/dynamic.txt`, {
+      method: 'POST',
+      body: '"$T"',
+    });
+    expect(res.status).toBe(200);
+  });
+
   test('errors', async ({ page }) => {
     serverOutput.splice(0);
     await page.goto(`http://localhost:${port}`);
@@ -628,6 +646,15 @@ test.describe(`create-pages`, () => {
     });
     expect(res.status).toBe(405);
     expect(res.headers.get('allow')).toBe('GET, POST');
+  });
+
+  test('api hi with a method that a Request cannot carry', async ({
+    request,
+  }) => {
+    const res = await request.fetch(`http://localhost:${port}/api/hi`, {
+      method: 'TRACE',
+    });
+    expect(res.status()).toBe(501);
   });
 
   test('static api with a method other than GET', async ({ mode }) => {

@@ -90,7 +90,7 @@ At this level, Waku gives you rendering primitives and very little policy.
 Two terms are important:
 
 - `RSC ID`: the key of an element returned by `renderRsc`.
-- `rscPath`: an application-defined string that identifies which RSC payload to fetch. Waku treats it as opaque.
+- `rscPath`: an application-defined string that identifies which RSC payload to fetch. It is sent in the request URL path, so Waku refuses an `rscPath` that has a `.` or `..` segment, also when percent-encoded, or contains `?`, `#`, `\` or a control character. Put free-form data, such as user input, in `rscParams`.
 
 If the server returns:
 
@@ -338,11 +338,11 @@ The `utils` argument provides these helpers:
 
 `handleRequest` may return any of the following:
 
-| Return value          | Meaning                                                                      |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `ReadableStream`      | Waku wraps it in a response with `Cache-Control: private, no-store`.         |
-| `Response`            | Returned as-is.                                                              |
-| `null` or `undefined` | Unhandled. The adapter passes it to the next Hono handler, a 404 by default. |
+| Return value          | Meaning                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `ReadableStream`      | Waku wraps it in a response with `Cache-Control: private, no-store` and `Vary: X-Waku-Etags`. |
+| `Response`            | Returned as-is.                                                                               |
+| `null` or `undefined` | Unhandled. The adapter passes it to the next Hono handler, a 404 by default.                  |
 
 Important details:
 
@@ -350,7 +350,7 @@ Important details:
 - `renderHtmlFallback({ nonce })` sets the CSP nonce on the client bootstrap script without rendering a route. Use the nonce from your response's CSP header for request-time fallback HTML, including dynamic routes with document SSR disabled. See [Configure CSP](/guides/csp).
 - `renderHtml` and `renderHtmlFallback` accept `unstable_extraScriptContent` for additional bootstrap code. `generateDefaultHtml(fileName, options)` accepts the fallback options for build-time bootstrap code; use request-specific nonces only with request-time HTML, not static files.
 - RSC IDs starting with `_` are reserved for Waku internals.
-- `rscPath` and `rscParams` are opaque application data. Waku does not assign them semantics.
+- `rscPath` and `rscParams` are application data. Waku does not assign them semantics.
 - Each `fetchRsc` call issues a new request. A router-like abstraction can own prefetching and response reuse.
 
 #### HTTP Responses and Render Cancellation
@@ -359,9 +359,12 @@ Return a `Response` from `handleRequest` to set HTTP status and headers. Helpers
 called before rendering can throw a `Response`; Waku returns it unchanged.
 Runtime Flight streams use `Cache-Control: private, no-store` because their
 content can depend on the request, including decisions made after streaming
-starts. To set a different cache policy, return an explicit `Response` with your
-chosen headers.
-HTML responses from `renderHtml` and `renderHtmlFallback` carry the same header.
+starts. They also carry `Vary: X-Waku-Etags`, because a payload built with the
+request's etags omits the slots the client holds. To set a different cache
+policy, return an explicit `Response` with your chosen headers, and keep that
+`Vary` header for such a payload.
+HTML responses from `renderHtml` and `renderHtmlFallback` carry the same
+`Cache-Control` header.
 To set a different cache policy, change it on the returned `Response`.
 HTTP responses are separate from the Flight payload. A client fetch receiving a
 non-success status rejects with an `Error` whose `cause` is the `Response`.

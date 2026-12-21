@@ -497,6 +497,29 @@ test.describe(`rsc-basic`, () => {
     ).toBe(404);
   });
 
+  test('a server function id with a cache tag or an unknown module is not found', async ({
+    page,
+  }) => {
+    await page.goto(`http://localhost:${port}/`);
+    const [call] = await Promise.all([
+      page.waitForRequest((request) => request.url().includes('/RSC/F/')),
+      page.getByTestId('server-ping').getByTestId('ping').click(),
+    ]);
+    const index = call.url().lastIndexOf('/');
+    const moduleUrl = call.url().slice(0, index);
+    const name = call.url().slice(index);
+    const post = (url: string) =>
+      page.request.post(url, {
+        data: '[]',
+        headers: { 'content-type': 'text/plain' },
+      });
+
+    expect((await post(`${moduleUrl}$$cache=x${name}`)).status()).toBe(404);
+    expect(
+      (await post(`http://localhost:${port}/RSC/F/missing${name}`)).status(),
+    ).toBe(404);
+  });
+
   test('refetch', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await page.getByTestId('refetch1').click();

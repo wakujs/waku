@@ -223,6 +223,34 @@ describe('getInput server action request validation', () => {
     expect(await getStatus(input.tryAction())).toBe(400);
   });
 
+  it('answers 400 when the action of a form submission cannot be decoded', async () => {
+    const decodeActions = [
+      vi.fn().mockRejectedValue(new Error('bad')),
+      vi.fn(() => {
+        throw new Error('bad');
+      }),
+    ];
+    for (const decodeAction of decodeActions) {
+      const input = await getInput(
+        new Request('https://app.test/page', {
+          method: 'POST',
+          body: new FormData(),
+          headers: { origin: 'https://app.test' },
+        }),
+        makeConfig(),
+        undefined,
+        vi.fn(),
+        decodeAction,
+        vi.fn(),
+        vi.fn(),
+      );
+      if (input.type !== 'http' || !input.tryAction) {
+        throw new Error('expected a form action');
+      }
+      expect(await getStatus(input.tryAction())).toBe(400);
+    }
+  });
+
   it('answers 404 when the server function id names no server reference', async () => {
     for (const exported of [undefined, 'text', { call: () => {} }, () => {}]) {
       const decodeReply = vi.fn().mockResolvedValue([]);
@@ -277,6 +305,7 @@ describe('getInput server action request validation', () => {
       '__proto__#bar',
       'valueOf$$cache=x#bar',
       'toString$$cache=x#repeat',
+      'foo$$cache=x#bar',
     ]) {
       expect(await getStatus(call(id)), id).toBe(404);
     }
@@ -286,7 +315,7 @@ describe('getInput server action request validation', () => {
     }
     expect(decodeReply).not.toHaveBeenCalled();
     for (const [id, exported] of [
-      ['foo$$cache=x#bar', bar],
+      ['foo#bar', bar],
       ['baz#toString', ownToString],
     ] as const) {
       const input = await call(id);

@@ -658,6 +658,24 @@ describe('minimal/client transport failures', () => {
     });
   });
 
+  test('an rscPath that a URL path does not keep rejects without a request', async () => {
+    const fetchFn = vi.fn();
+    vi.stubGlobal('fetch', fetchFn);
+
+    await expect(fetchRsc('../uploads/avatar')).rejects.toThrow(
+      'Invalid rscPath',
+    );
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  test('a refused rscPath rejects the response, which closes the dev debug channel', async () => {
+    await fetchRsc('../uploads/avatar').catch(() => {});
+
+    await expect(mocks.createFromFetch.mock.calls[0]?.[0]).rejects.toThrow(
+      'Invalid rscPath',
+    );
+  });
+
   test('a network error passes through unchanged', async () => {
     const failure = new TypeError('Failed to fetch');
     vi.stubGlobal('fetch', () => Promise.reject(failure));

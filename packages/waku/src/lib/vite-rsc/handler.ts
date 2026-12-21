@@ -22,6 +22,7 @@ import type {
   ProcessBuild,
   ProcessRequest,
 } from '../types.js';
+import { ETAGS_HEADER } from '../utils-isomorphic/etags.js';
 import { sanitizeLog } from '../utils-isomorphic/log.js';
 import { joinPath } from '../utils-isomorphic/path.js';
 import { DEBUG_ID_HEADER } from '../utils-isomorphic/react-debug-channel.js';
@@ -47,10 +48,15 @@ const loadServerFunction = async (id: string) => {
   try {
     return await loadServerAction(id);
   } catch (error) {
-    // the error of @vitejs/plugin-rsc for an export that the module does not have
+    const [moduleId] = id.split('#');
+    // the errors of @vitejs/plugin-rsc for a module or an export that does not exist
     if (
       error instanceof Error &&
-      error.message === `server reference not found '${id}'`
+      [
+        `server reference not found '${id}'`,
+        `server reference not found '${moduleId}'`,
+        `[vite-rsc] invalid server reference '${moduleId}'`,
+      ].includes(error.message)
     ) {
       return undefined;
     }
@@ -125,7 +131,7 @@ const toProcessRequest =
 
     if (res instanceof ReadableStream) {
       return new Response(res, {
-        headers: { 'cache-control': 'private, no-store' },
+        headers: { 'cache-control': 'private, no-store', vary: ETAGS_HEADER },
       });
     }
     return res ?? null;

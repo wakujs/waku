@@ -36,9 +36,11 @@ const loadServerFunction = async (
   serverFunctionId: string,
   loadServerAction: (id: string) => Promise<unknown>,
 ) => {
-  const [file = ''] = serverFunctionId.split('#');
-  const [moduleId = ''] = file.split(REFERENCE_CACHE_TAG);
-  if (isObjectPrototypeKey(moduleId)) {
+  const [moduleId = ''] = serverFunctionId.split('#');
+  if (
+    moduleId.includes(REFERENCE_CACHE_TAG) ||
+    isObjectPrototypeKey(moduleId)
+  ) {
     return undefined;
   }
   const loaded = await loadServerAction(serverFunctionId);
@@ -125,7 +127,12 @@ export async function getInput(
         tryAction: () =>
           (parsing ??= (async () => {
             const formData = (await readRequestBody(req)) as FormData;
-            const decodedAction = await decodeAction(formData);
+            let decodedAction: unknown;
+            try {
+              decodedAction = await decodeAction(formData);
+            } catch {
+              throw createBadRequest();
+            }
             if (!isServerReference(decodedAction)) {
               return { action: false as const, formData };
             }

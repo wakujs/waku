@@ -74,7 +74,9 @@ test.each([
 
 test.each([
   { message: "server reference not found 'actions#save'", status: 404 },
-  { message: "server reference not found 'actions'", status: 500 },
+  { message: "server reference not found 'actions'", status: 404 },
+  { message: "[vite-rsc] invalid server reference 'actions'", status: 404 },
+  { message: "server reference not found 'other'", status: 500 },
 ])(
   'returns $status when loading the server function throws "$message"',
   async ({ message, status }) => {
@@ -192,6 +194,16 @@ test('marks runtime streams private before their bodies finish', async () => {
     controller.close();
   }
   expect(await response?.text()).toBe('shelllate result');
+});
+
+test('varies a runtime stream by the client etags header', async () => {
+  const { processRequest } = runtime(async (_input, utils) =>
+    utils.renderRsc({}),
+  );
+  const response = await processRequest(
+    new Request('https://app.example/RSC/page.txt'),
+  );
+  expect(response?.headers.get('vary')).toBe('X-Waku-Etags');
 });
 
 test('preserves an explicit response cache policy', async () => {

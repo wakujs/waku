@@ -1,6 +1,12 @@
 import { addBase } from './path.js';
 
+const hasDotSegment = (path: string) =>
+  /(?:^|[/\\]|%2f|%5c)(?:\.|%2e){1,2}(?=$|[/\\]|%2f|%5c)/i.test(path);
+
 export function encodeRscPath(rscPath: string) {
+  if (/[?#\\]|\p{Cc}/u.test(rscPath) || hasDotSegment(rscPath)) {
+    throw new Error('Invalid rscPath: ' + rscPath);
+  }
   if (rscPath === '') {
     rscPath = '_';
   } else {
@@ -31,7 +37,9 @@ export function decodeRscPath(encoded: string) {
 /**
  * Encodes `rscPath` under Waku's configured base path and RSC endpoint.
  * Returns a new URL preserving `baseUrl`'s origin, query, and fragment.
- * `baseUrl` must be absolute.
+ * `baseUrl` must be absolute. Throws for an `rscPath` that a URL path does not
+ * keep as written: one that has a `.` or `..` segment, also when
+ * percent-encoded, or contains `?`, `#`, `\` or a control character.
  */
 export function formatRscUrl(rscPath: string, baseUrl: string | URL): URL {
   const url = new URL(baseUrl);
