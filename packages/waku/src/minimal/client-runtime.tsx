@@ -303,6 +303,8 @@ const getInitialRsc = (
     rscEnhancers,
   );
 
+const createEmptyElements = () => ({});
+
 type MergeElements = (
   elements: Elements | Promise<Elements>,
   merge?: (
@@ -357,7 +359,7 @@ export function useMergeElements() {
         return Promise.resolve({});
       }
       const elements = Promise.resolve(data);
-      const recovered = elements.catch(() => ({}));
+      const recovered = elements.catch(createEmptyElements);
       store.setElements((prev) => merge(prev, recovered));
       return elements;
     },
