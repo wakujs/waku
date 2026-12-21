@@ -7,6 +7,8 @@ on:
 permissions:
   contents: read
 
+cache-mode: read
+
 jobs:
   prepare:
     if: |
@@ -32,7 +34,7 @@ jobs:
             version="canary"
           fi
           echo "react_version=$version" >> $GITHUB_OUTPUT
-      - name: Get the PR head commit at comment time
+      - name: Get the PR head commit
         id: get-head
         env:
           GH_TOKEN: ${{ github.token }}
