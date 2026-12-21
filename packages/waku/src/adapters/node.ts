@@ -32,24 +32,27 @@ export default createServerEntryAdapter(
     } = options || {};
     const app = new Hono();
     if (isBuild) {
-      const staticMiddleware = serveStatic({
-        root: path.join(config.distDir, DIST_PUBLIC),
-        rewriteRequestPath: (path) => path.slice(config.basePath.length - 1),
-      });
-      app.use(`${config.basePath}*`, async (c, next) => {
-        const res = await staticMiddleware(c, next);
-        if (
-          res &&
-          res.status !== 416 &&
-          immutableFiles.has(c.req.path.slice(config.basePath.length))
-        ) {
-          res.headers.set(
-            'cache-control',
-            'public, immutable, max-age=31536000',
-          );
-        }
-        return res;
-      });
+      app.use(
+        `${config.basePath}*`,
+        serveStatic({
+          root: path.join(config.distDir, DIST_PUBLIC),
+          rewriteRequestPath: (path) => path.slice(config.basePath.length - 1),
+          onFound: (_path, c) => {
+            const isRangeNotSatisfiable = c.res.headers
+              .get('content-range')
+              ?.startsWith('bytes */');
+            if (
+              !isRangeNotSatisfiable &&
+              immutableFiles.has(c.req.path.slice(config.basePath.length))
+            ) {
+              c.res.headers.set(
+                'cache-control',
+                'public, immutable, max-age=31536000',
+              );
+            }
+          },
+        }),
+      );
     }
     if (bodyLimitOptions !== false) {
       app.use(
