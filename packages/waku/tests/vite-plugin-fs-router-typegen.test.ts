@@ -251,6 +251,37 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
     expect(generated).toContain("declare module 'waku/router'");
   });
 
+  test('generates getConfig types for destructured exports', async () => {
+    const srcDir = mkdtempSync(path.join(tmpdir(), 'waku-typegen-'));
+    try {
+      mkdirSync(path.join(srcDir, 'pages'));
+      writeFileSync(
+        path.join(srcDir, 'pages/index.tsx'),
+        `export const { getConfig } = {
+          getConfig: () => ({ render: 'dynamic' }) as const,
+        };
+        export default () => null;`,
+      );
+      writeFileSync(
+        path.join(srcDir, 'pages/about.tsx'),
+        `interface Config {}
+        export { Config as getConfig };
+        export default () => null;`,
+      );
+      const generated = await generateFsRouterTypes(srcDir);
+      expect(generated).toContain(
+        "| ({ path: '/' } & GetConfigResponse<typeof File_Index_getConfig>)",
+      );
+      expect(generated).toContain(
+        "import type { getConfig as File_Index_getConfig } from './pages/index';",
+      );
+      expect(generated).toContain("| { path: '/about'; render: 'static' }");
+      expect(generated).not.toContain('File_About_getConfig');
+    } finally {
+      rmSync(srcDir, { recursive: true, force: true });
+    }
+  });
+
   test('escapes quotes and backslashes in string literals', () => {
     expect(toStringLiteralForTest('/about')).toBe("'/about'");
     expect(toStringLiteralForTest("/it's")).toBe("'/it\\'s'");

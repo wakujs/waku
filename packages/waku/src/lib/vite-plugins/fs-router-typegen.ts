@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { readdir, writeFile } from 'node:fs/promises';
 import { parse, transformWithOxc } from 'vite';
-import type { ParseResult, Plugin } from 'vite';
+import type { Plugin } from 'vite';
 // Layering rule: src/lib must not import src modules outside src/lib.
 // Exception: typegen must share fsRouter's path conventions.
 import {
@@ -16,20 +16,6 @@ type FsRouterDirs = {
   apiDir?: string;
   slicesDir?: string;
   interceptorsDir?: string;
-};
-
-type ProgramNode = ParseResult['program'];
-type ImportDeclaration = ProgramNode['body'][number] & {
-  type: 'ImportDeclaration';
-};
-type ImportSpecifier = ImportDeclaration['specifiers'][number] & {
-  type: 'ImportSpecifier';
-};
-type ExportNamedDeclaration = ProgramNode['body'][number] & {
-  type: 'ExportNamedDeclaration';
-};
-type ExportSpecifier = ExportNamedDeclaration['specifiers'][number] & {
-  type: 'ExportSpecifier';
 };
 
 // https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-names-and-keywords
@@ -97,22 +83,17 @@ const parseModule = async (filePath: string) => {
     : filePath.endsWith('.ts')
       ? 'ts'
       : 'jsx';
-  const transformed = await transformWithOxc(source, filePath, {
+  // Module metadata can include exports of local type declarations.
+  const { code } = await transformWithOxc(source, filePath, {
     lang,
     jsx: 'preserve',
   });
-  return (await parse(filePath, transformed.code, { lang } as never)).program;
+  return (
+    await parse(filePath, code, {
+      lang: lang === 'ts' ? 'js' : 'jsx',
+    })
+  ).module;
 };
-
-const getImportedName = (specifier: ImportSpecifier) =>
-  specifier.imported.type === 'Identifier'
-    ? specifier.imported.name
-    : String(specifier.imported.value);
-
-const getExportedName = (specifier: ExportSpecifier) =>
-  specifier.exported.type === 'Identifier'
-    ? specifier.exported.name
-    : String(specifier.exported.value);
 
 /**
  * Generates `pages.gen.ts` for fsRouter while the dev server runs. Waku adds it
@@ -179,29 +160,12 @@ export async function detectFsRouterUsage(srcDir: string): Promise<boolean> {
   }
 
   try {
-    const file = await parseModule(existingServerEntry);
-    const usesFsRouter = file.body.some((node) => {
-      if (node.type !== 'ImportDeclaration') {
-        return false;
-      }
-      if (
-        node.source.type !== 'Literal' ||
-        typeof node.source.value !== 'string' ||
-        !node.source.value.startsWith('waku')
-      ) {
-        return false;
-      }
-      return node.specifiers.some((specifier) => {
-        if (
-          specifier.type !== 'ImportSpecifier' ||
-          specifier.local.type !== 'Identifier'
-        ) {
-          return false;
-        }
-        return getImportedName(specifier) === 'fsRouter';
-      });
-    });
-    return usesFsRouter;
+    const module = await parseModule(existingServerEntry);
+    return module.staticImports.some(
+      ({ moduleRequest, entries }) =>
+        moduleRequest.value.startsWith('waku') &&
+        entries.some(({ importName }) => importName.name === 'fsRouter'),
+    );
   } catch {
     return false;
   }
@@ -241,32 +205,10 @@ export async function generateFsRouterTypes(
   };
 
   const fileExportsGetConfig = async (filePath: string) => {
-    const file = await parseModule(pagesPath + filePath);
-    return file.body.some((node) => {
-      if (node.type !== 'ExportNamedDeclaration') {
-        return false;
-      }
-      if (
-        node.declaration?.type === 'VariableDeclaration' &&
-        node.declaration.declarations.some(
-          (decl) =>
-            decl.id.type === 'Identifier' && decl.id.name === 'getConfig',
-        )
-      ) {
-        return true;
-      }
-      if (
-        node.declaration?.type === 'FunctionDeclaration' &&
-        node.declaration.id?.name === 'getConfig'
-      ) {
-        return true;
-      }
-      return node.specifiers.some(
-        (specifier) =>
-          specifier.type === 'ExportSpecifier' &&
-          getExportedName(specifier) === 'getConfig',
-      );
-    });
+    const module = await parseModule(pagesPath + filePath);
+    return module.staticExports.some(({ entries }) =>
+      entries.some(({ exportName }) => exportName.name === 'getConfig'),
+    );
   };
 
   const generateFile = async (filePaths: string[]): Promise<string | null> => {
