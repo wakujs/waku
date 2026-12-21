@@ -552,4 +552,21 @@ test.describe('minimal hot reload', () => {
     await expectNoFullReloadFor(page);
     await expect(page.getByTestId('title')).toHaveText('Hello HMR2 Waku');
   });
+
+  test("keeps a private module's source out of the error response", async ({
+    request,
+  }) => {
+    writeFileSync(
+      join(minimalHmrFixtureDir, 'private/secret.ts'),
+      'export const secret = 1 +;',
+    );
+    const entryFile = join(minimalHmrFixtureDir, 'src/waku.server.tsx');
+    writeFileSync(
+      entryFile,
+      "import '../private/secret';\n" + readFileSync(entryFile, 'utf-8'),
+    );
+    const url = `http://localhost:${port}/`;
+    await expect.poll(async () => (await request.get(url)).status()).toBe(500);
+    expect(await (await request.get(url)).text()).not.toContain('secret = 1');
+  });
 });
