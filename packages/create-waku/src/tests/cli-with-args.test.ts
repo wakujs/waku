@@ -368,14 +368,14 @@ describe('create-waku CLI with args', () => {
     },
   );
 
-  test('reuses an ancestor pnpm workspace', () => {
+  test.each([
+    ['pnpm-workspace.yaml', "packages:\n  - 'apps/*'\n"],
+    ['package.json', '{ "workspaces": ["apps/*"] }'],
+  ])('reuses an ancestor workspace declared in %s', (file, content) => {
     const root = createTempDir();
     const cwd = path.join(root, 'apps');
     fs.mkdirSync(cwd);
-    fs.writeFileSync(
-      path.join(root, 'pnpm-workspace.yaml'),
-      "packages:\n  - 'apps/*'\n",
-    );
+    fs.writeFileSync(path.join(root, file), content);
     run(['--project-name', projectName, '--skip-install'], {
       cwd,
       extendEnv: false,

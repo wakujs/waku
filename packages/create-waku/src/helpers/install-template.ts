@@ -1,10 +1,15 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import fse from 'fs-extra/esm';
 
 function hasPnpmWorkspace(dir: string): boolean {
-  if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
+  const packageJsonPath = path.join(dir, 'package.json');
+  if (
+    existsSync(path.join(dir, 'pnpm-workspace.yaml')) ||
+    (existsSync(packageJsonPath) &&
+      'workspaces' in JSON.parse(readFileSync(packageJsonPath, 'utf8')))
+  ) {
     return true;
   }
   const parent = path.dirname(dir);
@@ -65,7 +70,6 @@ export async function installTemplate(
 
   fse.copySync(templateDir, root);
 
-  // Waku uses Vite, so `react-server-dom-webpack` doesn't need its webpack peer.
   if (packageManager === 'npm' || packageManager === 'bun') {
     if (supportsPackageExtensions(packageManager)) {
       newPackageJson.packageExtensions = {
