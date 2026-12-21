@@ -118,7 +118,6 @@ describe('createBootstrapScriptContent', () => {
     const content = createBootstrapScriptContent('/assets/index-abc123.js');
     expect(content).toContain('import("/assets/index-abc123.js").catch');
     expect(content).toContain('vite:preloadError');
-    // must be valid JS
     expect(() => new Function(content)).not.toThrow();
   });
 
@@ -347,7 +346,6 @@ describe('getBootstrapPreamble', () => {
       debugId: 'debug-1',
     });
     expect(preamble).toContain('globalThis.__WAKU_INITIAL_RSC__ = (() =>');
-    // The initial entry carries the streamed Response and its debug id.
     expect(preamble).toContain('e.response = Promise.resolve(new Response(');
     expect(preamble).toContain('e.debugId = "debug-1";');
   });

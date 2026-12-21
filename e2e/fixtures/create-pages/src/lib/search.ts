@@ -11,7 +11,6 @@ export const demoSearchCodec = {
     new URLSearchParams({ q: search.q, page: String(search.page) }).toString(),
 } as const;
 
-// Make `Unstable_SearchCodec` a used import so the type is exercised here too.
 demoSearchCodec satisfies Unstable_SearchCodec<DemoSearch>;
 
 declare module 'waku/router' {
