@@ -5,10 +5,6 @@ import { defineConfig } from 'waku/config';
 
 export default defineConfig({
   vite: {
-    plugins: [
-      tailwindcss(),
-      react(),
-      babel({ presets: [reactCompilerPreset()] }),
-    ],
+    plugins: [tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
   },
 });
