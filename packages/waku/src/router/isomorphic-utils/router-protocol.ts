@@ -20,7 +20,8 @@ export const IS_ORIGIN_ID = 'IS_ORIGIN';
 export const INTENT_ID = 'INTENT';
 
 export type RouteIntentData =
-  { status: 404 } | { status: 303 | 307 | 308; location: string };
+  | { status: 404 }
+  | { status: 303 | 307 | 308; location: string };
 
 export const ACTION_LOCATION_HEADER = 'X-Waku-Action-Location';
 

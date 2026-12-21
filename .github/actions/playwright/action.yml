@@ -28,7 +28,7 @@ runs:
         echo "Version: $VERSION"
         echo "PLAYWRIGHT_VERSION=$VERSION" >> $GITHUB_ENV
         echo "version=$VERSION" >> $GITHUB_OUTPUT
-    
+
     - name: Put $HOME in env
       if: runner.os == 'windows'
       shell: pwsh

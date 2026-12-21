@@ -21,7 +21,8 @@ export type PrefetchEntry = {
 type PrefetchCache = Map<string, PrefetchEntry>;
 
 type PrefetchedElementsEntry =
-  { pending: number; elements: null } | { elements: Elements };
+  | { pending: number; elements: null }
+  | { elements: Elements };
 
 type PrefetchedElementsCache = Map<string, PrefetchedElementsEntry>;
 

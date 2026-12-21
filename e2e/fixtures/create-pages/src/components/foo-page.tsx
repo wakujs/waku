@@ -1,5 +1,4 @@
 import 'server-only';
-
 import { Counter } from './counter.js';
 
 const Foo = () => (

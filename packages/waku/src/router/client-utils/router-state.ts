@@ -76,7 +76,9 @@ export function getRouterState(
   elements: Record<string | symbol, unknown>,
 ): RouterState | undefined {
   const state = elements[ROUTER_STATE_ID] as
-    RouterState | InstantRouterState | undefined;
+    | RouterState
+    | InstantRouterState
+    | undefined;
   return state && 'state' in state ? state.state : state;
 }
 
@@ -84,7 +86,9 @@ export function getInstantSlotIds(
   elements: Record<string | symbol, unknown>,
 ): ReadonlySet<string> | undefined {
   const state = elements[ROUTER_STATE_ID] as
-    RouterState | InstantRouterState | undefined;
+    | RouterState
+    | InstantRouterState
+    | undefined;
   return state && 'state' in state ? state.slotIds : undefined;
 }
 

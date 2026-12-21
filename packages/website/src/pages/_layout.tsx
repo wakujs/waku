@@ -1,5 +1,4 @@
 import '../styles.css';
-
 import type { ReactNode } from 'react';
 import { Analytics } from '../components/analytics';
 import { Providers } from '../components/providers';

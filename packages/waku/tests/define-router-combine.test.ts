@@ -79,9 +79,9 @@ describe('combineRouters', () => {
     );
 
     const company = await requestRoute(router, '/company');
-    expect((company?.['page:/company'] as ReactElement).type).toBe(Company);
+    expect((company!['page:/company'] as ReactElement).type).toBe(Company);
     const about = await requestRoute(router, '/about');
-    expect((about?.['page:/about'] as ReactElement).type).toBe(About);
+    expect((about!['page:/about'] as ReactElement).type).toBe(About);
     expect(await requestRoute(router, '/missing')).toBeNull();
   });
 

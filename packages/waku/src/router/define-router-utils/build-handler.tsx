@@ -57,7 +57,8 @@ export type BuildPath =
   | {
       pathname: string;
       routerDefinition?:
-        RouterDefinition | ((req: Request) => Promise<Response>);
+        | RouterDefinition
+        | ((req: Request) => Promise<Response>);
       prerender?: boolean;
       prefetchRegExp?: string;
     };

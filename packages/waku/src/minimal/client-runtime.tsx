@@ -124,7 +124,8 @@ const decodeRsc = (
   responsePromise: Promise<Response>,
   temporaryReferences: ReturnType<typeof createTemporaryReferenceSet>,
   debugChannel:
-    ReturnType<typeof setupDebugChannel>['debugChannel'] | undefined,
+    | ReturnType<typeof setupDebugChannel>['debugChannel']
+    | undefined,
 ): Promise<Elements> =>
   Promise.resolve(
     createFromFetch<Elements>(checkStatus(responsePromise), {
