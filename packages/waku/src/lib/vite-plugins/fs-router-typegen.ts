@@ -83,7 +83,6 @@ const parseModule = async (filePath: string) => {
     : filePath.endsWith('.ts')
       ? 'ts'
       : 'jsx';
-  // Module metadata can include exports of local type declarations.
   const transformed = await transformWithOxc(source, filePath, {
     lang,
     jsx: 'preserve',
