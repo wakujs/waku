@@ -233,6 +233,13 @@ export default defineConfig({
       },
     },
     {
+      files: ['**/*.{js,jsx,mjs,cjs}'],
+      env: { browser: true },
+      rules: {
+        'no-undef': 'error',
+      },
+    },
+    {
       files: ['**/*.{ts,tsx,js,jsx}'],
       rules: {
         'typescript/no-floating-promises': 'error',
