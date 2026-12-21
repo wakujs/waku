@@ -55,9 +55,10 @@ const lint = (cases: LintCase[]) => {
       writeFileSync(path, code);
       return path;
     });
+    // Relative paths keep the largest test under Windows' command-line limit.
     const { stdout } = spawnSync(
       process.execPath,
-      [oxlint, '--format', 'json', ...paths],
+      [oxlint, '--format', 'json', ...paths.map((path) => relative(tmp, path))],
       { cwd: tmp, encoding: 'utf8' },
     );
     const { diagnostics } = JSON.parse(stdout) as {
