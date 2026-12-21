@@ -67,11 +67,13 @@ test('removes the build token when the build fails', async () => {
 });
 
 test('reads the worker name from the name key only', async () => {
+  // Without the preview config, the name comes from the root config. Other
+  // keys that end in "name" come before it there.
   rmSync(previewConfigFile);
   writeFileSync(
     'wrangler.jsonc',
     JSON.stringify({
-      vars: { 'app-name': 'var' },
+      vars: { 'app-name': 'var', 'app name': 'var' },
       services: [{ binding: 'AUTH', service: 'auth', script_name: 'other' }],
       name: 'app',
     }),
