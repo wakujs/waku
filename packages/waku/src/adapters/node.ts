@@ -38,7 +38,13 @@ export default createServerEntryAdapter(
           root: path.join(config.distDir, DIST_PUBLIC),
           rewriteRequestPath: (path) => path.slice(config.basePath.length - 1),
           onFound: (_path, c) => {
-            if (immutableFiles.has(c.req.path.slice(config.basePath.length))) {
+            const isRangeNotSatisfiable = c.res.headers
+              .get('content-range')
+              ?.startsWith('bytes */');
+            if (
+              !isRangeNotSatisfiable &&
+              immutableFiles.has(c.req.path.slice(config.basePath.length))
+            ) {
               c.res.headers.set(
                 'cache-control',
                 'public, immutable, max-age=31536000',
