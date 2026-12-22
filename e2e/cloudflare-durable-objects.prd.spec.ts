@@ -9,7 +9,8 @@ test.describe('cloudflare durable objects', () => {
 
   test.beforeAll(async () => {
     ({ port, stopApp } = await startApp('PRD', {
-      cmd: 'npx wrangler dev',
+      // Its own inspector port, so it can run next to the cloudflare-adapter spec.
+      cmd: 'npx wrangler dev --inspector-port 0',
       portFlag: '--port',
     }));
   });
