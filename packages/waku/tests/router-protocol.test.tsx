@@ -1,19 +1,9 @@
 // @vitest-environment happy-dom
 
-import {
-  Suspense,
-  act,
-  use,
-  useCallback,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { Suspense, act, use, useCallback, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import {
-  ETAGS_HEADER,
-  parseClientEtags,
-} from '../src/lib/utils-isomorphic/etags.js';
+import { ETAGS_HEADER, parseClientEtags } from '../src/lib/utils-isomorphic/etags.js';
 import { createRenderUtils } from '../src/lib/utils-server/render.js';
 import { callServerRsc } from '../src/minimal/client-runtime.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
@@ -38,25 +28,19 @@ import {
   useServerFunctionRouting_UNSTABLE as useServerFunctionRouting,
 } from '../src/router/client-core.js';
 import { INTENT_ID } from '../src/router/isomorphic-utils/router-protocol.js';
-import {
-  unstable_defineRouter as defineRouter,
-  requestRefresh,
-} from '../src/router/server.js';
+import { unstable_defineRouter as defineRouter, requestRefresh } from '../src/router/server.js';
 
 vi.mock('react-server-dom-webpack/client', () => ({
   default: {
-    createFromFetch: async (response: Promise<Response>) =>
-      (await response).json(),
+    createFromFetch: async (response: Promise<Response>) => (await response).json(),
     encodeReply: async () => '',
     createTemporaryReferenceSet: () => new Map(),
   },
 }));
 
 vi.mock('../src/server.js', () => ({
-  serializeRsc: async (value: unknown) =>
-    new TextEncoder().encode(JSON.stringify(value)),
-  deserializeRsc: async (bytes: Uint8Array) =>
-    JSON.parse(new TextDecoder().decode(bytes)),
+  serializeRsc: async (value: unknown) => new TextEncoder().encode(JSON.stringify(value)),
+  deserializeRsc: async (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes)),
 }));
 
 type Elements = Readonly<Record<string | symbol, unknown>>;
@@ -132,9 +116,7 @@ const mount = async (
     }
     const result = await router.handleRequest(
       {
-        ...(parsed.type === 'call'
-          ? { ...parsed, fn: action, args: [] }
-          : parsed),
+        ...(parsed.type === 'call' ? { ...parsed, fn: action, args: [] } : parsed),
         req,
         pathname: new URL(req.url).pathname,
         etags: parseClientEtags(req.headers.get(ETAGS_HEADER)),
@@ -160,10 +142,7 @@ const mount = async (
     const mergeElements = useMergeElements();
     const cache = useRouterCache();
     const settled = useRef(elements);
-    const getSettledRoute = useCallback(
-      () => getRouteFromElements(settled.current)!,
-      [],
-    );
+    const getSettledRoute = useCallback(() => getRouteFromElements(settled.current)!, []);
     useServerFunctionRouting(serverFunctionRouting, {
       getSettledRoute,
       getPendingRoute: noPendingRoute,
@@ -218,17 +197,11 @@ test('immutable route identities do not collide across paths or imply a static p
   const binding = await mount(router, '/first');
   let view = binding.getView();
   expect(
-    view.cache.canReuseStaticRoute(
-      { path: '/first', query: '', hash: '' },
-      view.elements,
-    ),
+    view.cache.canReuseStaticRoute({ path: '/first', query: '', hash: '' }, view.elements),
   ).toBe(true);
-  expect(
-    view.cache.hasCachedShell(
-      { path: '/second', query: '', hash: '' },
-      view.elements,
-    ),
-  ).toBe(false);
+  expect(view.cache.hasCachedShell({ path: '/second', query: '', hash: '' }, view.elements)).toBe(
+    false,
+  );
   await act(async () => {
     await view.mergeElements(
       view.fetchRsc(encodeRoutePath('/second'), undefined, {
@@ -241,25 +214,14 @@ test('immutable route identities do not collide across paths or imply a static p
   expect(view.elements[getRouteSlotId('/first')]).toBe('/first');
   expect(view.elements[getRouteSlotId('/second')]).toBe('/second');
   expect(
-    view.cache.canReuseStaticRoute(
-      { path: '/second', query: '', hash: '' },
-      view.elements,
-    ),
+    view.cache.canReuseStaticRoute({ path: '/second', query: '', hash: '' }, view.elements),
   ).toBe(true);
   const dynamic = await view.fetchRsc(encodeRoutePath('/dynamic'));
-  expect(
-    view.cache.hasCachedShell(
-      { path: '/dynamic', query: '', hash: '' },
-      dynamic,
-    ),
-  ).toBe(true);
+  expect(view.cache.hasCachedShell({ path: '/dynamic', query: '', hash: '' }, dynamic)).toBe(true);
   view.cache.learnStaticFromElements(dynamic);
-  expect(
-    view.cache.canReuseStaticRoute(
-      { path: '/dynamic', query: '', hash: '' },
-      dynamic,
-    ),
-  ).toBe(false);
+  expect(view.cache.canReuseStaticRoute({ path: '/dynamic', query: '', hash: '' }, dynamic)).toBe(
+    false,
+  );
 });
 
 test('an omitted mutable slot still keeps the response route dynamic', async () => {
@@ -275,11 +237,9 @@ test('an omitted mutable slot still keeps the response route dynamic', async () 
   });
   const binding = await mount(router, '/page', 'q=one');
   const { fetchRsc, elements } = binding.getView();
-  const patch = await fetchRsc(
-    encodeRoutePath('/page'),
-    new URLSearchParams({ query: 'q=two' }),
-    { unstable_base: elements },
-  );
+  const patch = await fetchRsc(encodeRoutePath('/page'), new URLSearchParams({ query: 'q=two' }), {
+    unstable_base: elements,
+  });
   expect(binding.payloads.at(-1)).not.toHaveProperty('page');
   expect(binding.payloads.at(-1)).not.toHaveProperty(getRouteSlotId('/page'));
   expect(patch).not.toHaveProperty('page');
@@ -296,8 +256,7 @@ test('an omitted mutable slot still keeps the response route dynamic', async () 
 test('a custom 404 reports its rendered route and enables following not-found intents', async () => {
   const binding = await mount(
     defineRouter({
-      resolve: async (path, query) =>
-        path === '/404' ? route('not found: ' + query) : null,
+      resolve: async (path, query) => (path === '/404' ? route('not found: ' + query) : null),
       getHas404: async () => true,
     }),
     '/missing',

@@ -198,9 +198,7 @@ If statically prerendering a segment route at build time, a `staticPaths` array 
 import type { PageProps } from 'waku/router';
 
 // Create blog article pages
-export default async function BlogArticlePage({
-  params: { slug },
-}: PageProps<'/blog/[slug]'>) {
+export default async function BlogArticlePage({ params: { slug } }: PageProps<'/blog/[slug]'>) {
   const data = await getData(slug);
 
   return <>{/* ...*/}</>;
@@ -381,11 +379,7 @@ import type { ReactNode } from 'react';
 import { ErrorBoundary } from 'waku/router/client';
 
 // Create root element
-export default async function RootElement({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default async function RootElement({ children }: { children: ReactNode }) {
   return (
     <ErrorBoundary>
       <html lang="en">
@@ -776,9 +770,7 @@ import type { PageProps } from 'waku/router';
 import { MDX } from '../../components/mdx';
 import { getArticle, getStaticPaths } from '../../lib/blog';
 
-export default async function BlogArticlePage({
-  params: { slug },
-}: PageProps<'/blog/[slug]'>) {
+export default async function BlogArticlePage({ params: { slug } }: PageProps<'/blog/[slug]'>) {
   const article = await getArticle(slug);
 
   return (
@@ -845,10 +837,7 @@ Alternatively, you may export a default function as a "catch-all" handler that r
 ```ts
 // ./src/pages/_api/other-endpoint.ts
 export default function handler(request: Request): Response {
-  return Response.json(
-    { message: 'Default handler ' + request.method },
-    { status: 200 },
-  );
+  return Response.json({ message: 'Default handler ' + request.method }, { status: 200 });
 }
 ```
 
@@ -860,10 +849,7 @@ For API routes with dynamic segments (e.g., `./src/pages/_api/users/[id].ts`), y
 // ./src/pages/_api/users/[id].ts
 import type { ApiContext } from 'waku/router';
 
-export async function GET(
-  _req: Request,
-  { params }: ApiContext<'/users/[id]'>,
-) {
+export async function GET(_req: Request, { params }: ApiContext<'/users/[id]'>) {
   const { id } = params; // id is typed as string
   return Response.json({ id, message: `Hello user ${id}` });
 }
@@ -966,11 +952,7 @@ export const ContactForm = ({ sendMessage }) => {
 
   return (
     <>
-      <textarea
-        value={message}
-        onChange={(event) => setMessage(event.target.value)}
-        rows={4}
-      />
+      <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={4} />
       <button onClick={() => sendMessage(message)}>Send message</button>
     </>
   );

@@ -8,10 +8,7 @@
  * type Case2 = Split<'a,b,c', ','>
  * ```
  */
-export type Split<
-  Str extends string,
-  Del extends string | number,
-> = string extends Str
+export type Split<Str extends string, Del extends string | number> = string extends Str
   ? string[]
   : '' extends Str
     ? []
@@ -76,9 +73,7 @@ type IsTuple<T extends readonly unknown[]> = NotExtends<number, T['length']>;
  * type Case2 = If<false, 'valid', 'invalid'>
  * ```
  */
-type If<Condition, IfTrue = true, IfFalse = false> = Condition extends true
-  ? IfTrue
-  : IfFalse;
+type If<Condition, IfTrue = true, IfFalse = false> = Condition extends true ? IfTrue : IfFalse;
 
 /**
  * Returns the first argument if it is an empty array, otherwise returns `never`
@@ -88,10 +83,7 @@ type If<Condition, IfTrue = true, IfFalse = false> = Condition extends true
  * type Result = EmptyArray<[1]>
  * ```
  */
-type EmptyArray<T extends readonly unknown[]> = T extends readonly [
-  unknown,
-  ...unknown[],
-]
+type EmptyArray<T extends readonly unknown[]> = T extends readonly [unknown, ...unknown[]]
   ? never
   : T;
 
@@ -114,11 +106,7 @@ type IsNever<T> = [T] extends [never] ? true : false;
  * // false
  * type Result - IsEmptyArray<[1]>
  */
-type IsEmptyArray<T extends readonly unknown[]> = If<
-  IsNever<EmptyArray<T>>,
-  false,
-  true
->;
+type IsEmptyArray<T extends readonly unknown[]> = If<IsNever<EmptyArray<T>>, false, true>;
 
 /**
  *  Returns the second argument if the first argument is an empty array (defaults to `true`), otherwise returns the third argument (defaults to `false`)
@@ -128,11 +116,11 @@ type IsEmptyArray<T extends readonly unknown[]> = If<
  * type Result = IfEmptyArray<[], string, number>
  * ```
  */
-type IfEmptyArray<
-  T extends readonly unknown[],
-  IfTrue = true,
-  IfFalse = false,
-> = If<IsEmptyArray<T>, IfTrue, IfFalse>;
+type IfEmptyArray<T extends readonly unknown[], IfTrue = true, IfFalse = false> = If<
+  IsEmptyArray<T>,
+  IfTrue,
+  IfFalse
+>;
 
 /**
  * Type version of `Array.prototype.join()`. Joins the first array argument by the second argument
@@ -146,10 +134,7 @@ type IfEmptyArray<
  * type Case3 = Join<["o"], "u">
  * ```
  */
-export type Join<
-  T extends readonly (string | number)[],
-  Glue extends string | number,
-> =
+export type Join<T extends readonly (string | number)[], Glue extends string | number> =
   IsTuple<T> extends true
     ? T extends readonly [
         infer First extends string | number,

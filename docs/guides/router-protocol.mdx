@@ -304,11 +304,9 @@ import {
 function useLoadRoute() {
   const fetchRsc = useFetchRsc_UNSTABLE();
   const fetchRoute: Unstable_FetchRoute = ({ route }, signal) =>
-    fetchRsc(
-      unstable_encodeRoutePath(route.path),
-      unstable_createRscParams(route.query),
-      { signal },
-    );
+    fetchRsc(unstable_encodeRoutePath(route.path), unstable_createRscParams(route.query), {
+      signal,
+    });
   return (requested: Unstable_RouteProps, options: Unstable_LoadOptions) =>
     unstable_load(fetchRoute, requested, options);
 }

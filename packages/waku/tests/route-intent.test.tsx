@@ -1,13 +1,6 @@
 // @vitest-environment happy-dom
 
-import {
-  Component,
-  Suspense,
-  act,
-  startTransition,
-  use,
-  useLayoutEffect,
-} from 'react';
+import { Component, Suspense, act, startTransition, use, useLayoutEffect } from 'react';
 import type { ReactNode } from 'react';
 import { createRequire } from 'node:module';
 import { createRoot } from 'react-dom/client';
@@ -47,10 +40,7 @@ type Elements = Readonly<Record<string | symbol, unknown>>;
 const { createFromReadableStream } = createRequire(import.meta.url)(
   'react-server-dom-webpack/client.edge',
 ) as {
-  createFromReadableStream: (
-    stream: ReadableStream,
-    options: unknown,
-  ) => Promise<Elements>;
+  createFromReadableStream: (stream: ReadableStream, options: unknown) => Promise<Elements>;
 };
 const mocks = vi.hoisted(() => ({
   queue: [] as Array<Elements | Promise<Elements>>,
@@ -188,9 +178,7 @@ test.each([false, true])(
   async (ready) => {
     vi.stubEnv('WAKU_BUILD_ID', 'current');
     sessionStorage.setItem('waku:build-id-mismatch-reload:current', '');
-    const reload = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     const caught = vi
       .spyOn(ErrorBoundary.prototype, 'componentDidCatch')
       .mockImplementation(() => {});
@@ -212,10 +200,7 @@ test.each([false, true])(
       await mount();
       if (ready) {
         mocks.queue.push({
-          ...payload(
-            '/gate',
-            Promise.resolve(JSON.stringify({ status: 307, location: '/two' })),
-          ),
+          ...payload('/gate', Promise.resolve(JSON.stringify({ status: 307, location: '/two' }))),
           root: appRoot,
           _buildId: 'current',
         });
@@ -254,10 +239,7 @@ test('a ready redirect retains content until its destination loads', async () =>
   const destination = defer<Elements>();
   mocks.queue.push(
     {
-      ...payload(
-        '/gate',
-        Promise.resolve(JSON.stringify({ status: 307, location: '/done' })),
-      ),
+      ...payload('/gate', Promise.resolve(JSON.stringify({ status: 307, location: '/done' }))),
       [getRouteSlotId('/gate')]: <p>Intermediate gate screen</p>,
     },
     destination.promise,
@@ -287,10 +269,7 @@ test.each([false, true])(
     mocks.queue.push(payload('/one'));
     const view = await mount();
     mocks.queue.push(
-      payload(
-        '/gate',
-        Promise.resolve(JSON.stringify({ status: 307, location: '/done' })),
-      ),
+      payload('/gate', Promise.resolve(JSON.stringify({ status: 307, location: '/done' }))),
     );
     await act(async () => {
       controls.router.prefetch('/gate');
@@ -458,17 +437,13 @@ test.each([false, true])(
     });
     const requests = vi.mocked(fetch).mock.calls.length;
     mocks.queue.push(payload('/missing'), payload('/404'));
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response('missing', { status: 404 }),
-    );
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('missing', { status: 404 }));
     await act(async () => {
       intent.resolve({ status: 307, location: '/missing?q=one' });
       await flush();
     });
     expect(view.textContent).toContain('Page /404');
-    expect(window.location.pathname + window.location.search).toBe(
-      '/missing?q=one',
-    );
+    expect(window.location.pathname + window.location.search).toBe('/missing?q=one');
     expect(vi.mocked(fetch).mock.calls).toHaveLength(requests + 2);
   },
 );
@@ -638,9 +613,7 @@ test('a Router cache fetch in an initial descendant layout effect observes its i
   mocks.queue.push(
     { ...payload('/one'), [getRouteSlotId('/one')]: <FetchOnMount /> },
     {
-      [INTENT_ID]: Promise.resolve(
-        JSON.stringify({ status: 307, location: '/done' }),
-      ),
+      [INTENT_ID]: Promise.resolve(JSON.stringify({ status: 307, location: '/done' })),
       sidebar: 'loaded',
     },
     payload('/done'),
@@ -697,8 +670,7 @@ test('a static response clears the previous dynamic route intent', async () => {
   mocks.queue.push(payload('/one', pending.promise));
   const view = await mount();
   const metadata = await createFromReadableStream(
-    new Response('0:{"ROUTE":["/two",""],"IS_STATIC":true,"INTENT":null}\n')
-      .body!,
+    new Response('0:{"ROUTE":["/two",""],"IS_STATIC":true,"INTENT":null}\n').body!,
     {
       serverConsumerManifest: {
         moduleMap: {},
@@ -782,9 +754,7 @@ test.each(['page', 'slice', 'action'] as const)(
   async (source) => {
     const pending = defer<string | undefined>();
     const destination = defer<Elements>();
-    mocks.queue.push(
-      payload('/one', source === 'page' ? pending.promise : undefined),
-    );
+    mocks.queue.push(payload('/one', source === 'page' ? pending.promise : undefined));
     const view = await mount();
     if (source !== 'page') {
       mocks.queue.push({ [INTENT_ID]: pending.promise });
@@ -875,36 +845,33 @@ test('a dynamic redirect is fetched again while its static destination is reused
   expect(vi.mocked(fetch).mock.calls).toHaveLength(requests + 1);
 });
 
-test.each([false, true])(
-  'rejects fragment-only server redirects (ready: %s)',
-  async (ready) => {
-    mocks.queue.push(payload('/one'));
-    await mount();
-    const pending = deferIntent();
-    if (ready) {
-      pending.resolve({ status: 307, location: '/article#comments' });
-    }
-    mocks.queue.push(payload('/article', pending.promise));
-    if (!ready) {
-      await act(async () => {
+test.each([false, true])('rejects fragment-only server redirects (ready: %s)', async (ready) => {
+  mocks.queue.push(payload('/one'));
+  await mount();
+  const pending = deferIntent();
+  if (ready) {
+    pending.resolve({ status: 307, location: '/article#comments' });
+  }
+  mocks.queue.push(payload('/article', pending.promise));
+  if (!ready) {
+    await act(async () => {
+      await controls.router.push('/article');
+      await flush();
+    });
+  }
+  await expect(
+    act(async () => {
+      if (ready) {
         await controls.router.push('/article');
-        await flush();
-      });
-    }
-    await expect(
-      act(async () => {
-        if (ready) {
-          await controls.router.push('/article');
-        } else {
-          pending.resolve({ status: 307, location: '/article#comments' });
-        }
-        await flush();
-      }),
-    ).rejects.toThrow('detected a navigation loop');
-    expect(window.location.hash).toBe('');
-    expect(vi.mocked(fetch).mock.calls).toHaveLength(2);
-  },
-);
+      } else {
+        pending.resolve({ status: 307, location: '/article#comments' });
+      }
+      await flush();
+    }),
+  ).rejects.toThrow('detected a navigation loop');
+  expect(window.location.hash).toBe('');
+  expect(vi.mocked(fetch).mock.calls).toHaveLength(2);
+});
 
 test('a hash-only navigation preserves the current server-render intent', async () => {
   const pending = deferIntent();
@@ -994,9 +961,7 @@ test.each([false, true])(
 );
 
 test('an absolute intent leaves once without fetching its destination', async () => {
-  const leave = vi
-    .spyOn(window.location, 'replace')
-    .mockImplementation(() => {});
+  const leave = vi.spyOn(window.location, 'replace').mockImplementation(() => {});
   const intent = deferIntent();
   mocks.queue.push(payload('/one', intent.promise));
   await mount();
@@ -1008,9 +973,7 @@ test('an absolute intent leaves once without fetching its destination', async ()
     });
     await flush();
   });
-  expect(leave).toHaveBeenCalledExactlyOnceWith(
-    window.location.origin + '/api/logout',
-  );
+  expect(leave).toHaveBeenCalledExactlyOnceWith(window.location.origin + '/api/logout');
   expect(vi.mocked(fetch).mock.calls).toHaveLength(requests);
 });
 
@@ -1030,9 +993,7 @@ test('a navigation to a same-origin URL with credentials leaves them out of the 
 });
 
 test('an app-relative redirect stays on this origin after a navigation to a pathname starting with //', async () => {
-  const leave = vi
-    .spyOn(window.location, 'replace')
-    .mockImplementation(() => {});
+  const leave = vi.spyOn(window.location, 'replace').mockImplementation(() => {});
   mocks.queue.push(payload('/one'));
   const view = await mount();
   const intent = deferIntent();
@@ -1041,9 +1002,7 @@ test('an app-relative redirect stays on this origin after a navigation to a path
     await controls.router.push('/.//other.example//other.example/x');
     await flush();
   });
-  expect(window.location.href).toBe(
-    window.location.origin + '//other.example//other.example/x',
-  );
+  expect(window.location.href).toBe(window.location.origin + '//other.example//other.example/x');
   mocks.queue.push(payload('/login'));
   await act(async () => {
     intent.resolve({ status: 307, location: '/login' });
@@ -1055,9 +1014,7 @@ test('an app-relative redirect stays on this origin after a navigation to a path
 });
 
 test('an app-relative redirect stays on this origin after an action refreshes a document whose pathname starts with //', async () => {
-  const leave = vi
-    .spyOn(window.location, 'replace')
-    .mockImplementation(() => {});
+  const leave = vi.spyOn(window.location, 'replace').mockImplementation(() => {});
   window.history.replaceState({}, '', '/.//other.example//other.example/x');
   mocks.queue.push({ ...payload('/404'), [HAS404_ID]: true });
   const view = await mount('/404');
@@ -1084,9 +1041,7 @@ test('an app-relative redirect stays on this origin after an action refreshes a 
 const requestedPathnames = () =>
   vi
     .mocked(fetch)
-    .mock.calls.map(
-      ([input]) => new URL(String(input), window.location.href).pathname,
-    );
+    .mock.calls.map(([input]) => new URL(String(input), window.location.href).pathname);
 
 test('a document at a path that is not a route path hydrates the not-found page', async () => {
   window.history.replaceState({}, '', '/exists///');
@@ -1125,9 +1080,7 @@ test('a navigation to a path with an encoded dot segment requests no part of it 
 test('without a not-found page, a path that is not a route path is requested as written and fails as a missing route', async () => {
   mocks.queue.push(payload('/one'));
   const view = await mount();
-  vi.mocked(fetch).mockResolvedValueOnce(
-    new Response('Not Found', { status: 404 }),
-  );
+  vi.mocked(fetch).mockResolvedValueOnce(new Response('Not Found', { status: 404 }));
   mocks.queue.push({});
   let outcome: unknown;
   await act(async () => {
@@ -1170,11 +1123,9 @@ test.each(['push', 'replace'] as const)(
     await mount();
     const initialLength = window.history.length;
     let atLeave: { href: string; length: number } | undefined;
-    const leave = vi
-      .spyOn(window.location, 'replace')
-      .mockImplementation(() => {
-        atLeave = { href: window.location.href, length: window.history.length };
-      });
+    const leave = vi.spyOn(window.location, 'replace').mockImplementation(() => {
+      atLeave = { href: window.location.href, length: window.history.length };
+    });
     mocks.queue.push(
       payload(
         '/gate',
@@ -1307,9 +1258,7 @@ test('partial intent observers belong to their Root and survive another Router u
   });
   mocks.queue.push(
     {
-      [INTENT_ID]: Promise.resolve(
-        JSON.stringify({ status: 307, location: '/done' }),
-      ),
+      [INTENT_ID]: Promise.resolve(JSON.stringify({ status: 307, location: '/done' })),
     },
     payload('/done'),
   );
@@ -1317,12 +1266,8 @@ test('partial intent observers belong to their Root and survive another Router u
     await cachesByName.get('first')!.fetchRsc(encodeSliceId('sidebar'));
     await flush();
   });
-  expect(view.querySelector('[data-root="first"]')?.textContent).toContain(
-    'Page /done',
-  );
-  expect(view.querySelector('[data-root="second"]')?.textContent).toContain(
-    'Page /two',
-  );
+  expect(view.querySelector('[data-root="first"]')?.textContent).toContain('Page /done');
+  expect(view.querySelector('[data-root="second"]')?.textContent).toContain('Page /two');
   await act(async () => {
     root!.render(
       <>
@@ -1334,9 +1279,7 @@ test('partial intent observers belong to their Root and survive another Router u
   });
   mocks.queue.push(
     {
-      [INTENT_ID]: Promise.resolve(
-        JSON.stringify({ status: 307, location: '/last' }),
-      ),
+      [INTENT_ID]: Promise.resolve(JSON.stringify({ status: 307, location: '/last' })),
     },
     payload('/last'),
   );
@@ -1344,9 +1287,7 @@ test('partial intent observers belong to their Root and survive another Router u
     await cachesByName.get('second')!.fetchRsc(encodeSliceId('sidebar'));
     await flush();
   });
-  expect(view.querySelector('[data-root="second"]')?.textContent).toContain(
-    'Page /last',
-  );
+  expect(view.querySelector('[data-root="second"]')?.textContent).toContain('Page /last');
   expect(window.location.pathname).toBe('/last');
 });
 
@@ -1378,9 +1319,9 @@ test.each([false, true])(
     });
     expect(view.textContent).toContain('Page /404');
     expect(view.textContent).not.toContain('Cached shell /missing');
-    expect(
-      window.location.pathname + window.location.search + window.location.hash,
-    ).toBe('/missing?q=one#section');
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/missing?q=one#section',
+    );
     expect(push).toHaveBeenCalledOnce();
   },
 );
@@ -1416,10 +1357,7 @@ test('an instant HTTP 404 follow replaces the painted history entry on a server 
   expect(replace).toHaveBeenCalledOnce();
 });
 
-class AppBoundary extends Component<
-  { children: ReactNode },
-  { error?: unknown }
-> {
+class AppBoundary extends Component<{ children: ReactNode }, { error?: unknown }> {
   state: { error?: unknown } = {};
   static getDerivedStateFromError(error: unknown) {
     return { error };
@@ -1451,9 +1389,7 @@ test.each(['not-found', 'malformed'] as const)(
     });
     const view = await mount();
     await act(async () => {
-      pending.resolve(
-        kind === 'not-found' ? JSON.stringify({ status: 404 }) : 'invalid JSON',
-      );
+      pending.resolve(kind === 'not-found' ? JSON.stringify({ status: 404 }) : 'invalid JSON');
       await flush();
     });
     expect(view.querySelector('header')?.textContent).toBe('App header');
@@ -1643,9 +1579,7 @@ test.each([404, 500])(
     expect(controls.elements['slice:sidebar']).toBeDefined();
     expect(BrokenPage).toHaveBeenCalledTimes(attempts);
     expect(caught).toHaveBeenCalledTimes(failures);
-    expect(view.textContent).toContain(
-      status === 404 ? 'Not Found' : 'Caught an unexpected error',
-    );
+    expect(view.textContent).toContain(status === 404 ? 'Not Found' : 'Caught an unexpected error');
     mocks.queue.push({ ...payload('/two'), root: appRoot });
     await act(async () => {
       await controls.router.reload();
@@ -1676,9 +1610,7 @@ test.each(['not-found', 'invalid'] as const)(
       await flush();
     });
     await act(async () => {
-      intent.resolve(
-        kind === 'not-found' ? JSON.stringify({ status: 404 }) : 'invalid',
-      );
+      intent.resolve(kind === 'not-found' ? JSON.stringify({ status: 404 }) : 'invalid');
       await flush();
     });
     const failures = caught.mock.calls.length;

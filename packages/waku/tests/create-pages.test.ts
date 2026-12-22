@@ -7,10 +7,7 @@ import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
 import type { PageProps, PathsForPages } from '../src/router/base-types.js';
 import type { GetSlugs } from '../src/router/create-pages-utils/inferred-path-types.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
-import {
-  createPages,
-  getPathMappingWithoutGroupsForTest,
-} from '../src/router/create-pages.js';
+import { createPages, getPathMappingWithoutGroupsForTest } from '../src/router/create-pages.js';
 import type {
   CreateApi,
   CreateLayout,
@@ -84,11 +81,7 @@ const complexTestRouter = (fn: typeof createPages, component = Fake) => {
     const staticWildcardPage = createPage({
       render: 'static',
       path: '/static/wild/[...wild]',
-      staticPaths: [
-        ['bar'],
-        ['hello', 'hello-2'],
-        ['foo', 'foo-2', 'foo-3'],
-      ] as const,
+      staticPaths: [['bar'], ['hello', 'hello-2'], ['foo', 'foo-2', 'foo-3']] as const,
       component,
     });
 
@@ -132,15 +125,11 @@ describe('type tests', () => {
     );
   });
   it('PathWithWildcard', () => {
-    expectType<PathWithWildcardForTest<'/test/[...path]', never, 'path'>>(
-      '/test/[...path]',
+    expectType<PathWithWildcardForTest<'/test/[...path]', never, 'path'>>('/test/[...path]');
+    expectType<PathWithWildcardForTest<'/test/[slug]/[...path]', 'slug', 'path'>>(
+      '/test/[slug]/[...path]',
     );
-    expectType<
-      PathWithWildcardForTest<'/test/[slug]/[...path]', 'slug', 'path'>
-    >('/test/[slug]/[...path]');
-    expectType<
-      PathWithWildcardForTest<'/test/[slug]/[...path]', 'slug', 'path'>
-    >(
+    expectType<PathWithWildcardForTest<'/test/[slug]/[...path]', 'slug', 'path'>>(
       // @ts-expect-error: PathWithWildcard fails if the path does not match.
       '/test/[a]/[...path]',
     );
@@ -155,9 +144,7 @@ describe('type tests', () => {
     expectType<HasSlugInPathForTest<'/@[username]', 'other'>>(false);
     expectType<HasSlugInPathForTest<'/u-[id]', 'id'>>(true);
     expectType<HasSlugInPathForTest<'/test/pre-[id]-suf', 'id'>>(true);
-    expectType<HasSlugInPathForTest<'/users/@[username]/posts', 'username'>>(
-      true,
-    );
+    expectType<HasSlugInPathForTest<'/users/@[username]/posts', 'username'>>(true);
   });
   it('IsValidPathInSlugPath', () => {
     expectType<IsValidPathInSlugPathForTest<'/test/[a]/[b]'>>(true);
@@ -189,11 +176,7 @@ describe('type tests', () => {
   });
   it('StaticSlugRoutePathsTuple', () => {
     expectType<StaticSlugRoutePathsTupleForTest<'/test/[a]/[b]'>>(['a', 'b']);
-    expectType<StaticSlugRoutePathsTupleForTest<'/test/[a]/[b]/[c]'>>([
-      'foo',
-      'bar',
-      'buzz',
-    ]);
+    expectType<StaticSlugRoutePathsTupleForTest<'/test/[a]/[b]/[c]'>>(['foo', 'bar', 'buzz']);
     // @ts-expect-error: Too many slugs
     expectType<StaticSlugRoutePathsTupleForTest<'/test/[a]/[b]/[c]'>>([
       'foo',
@@ -347,9 +330,7 @@ describe('type tests', () => {
         render: 'static',
         path: '/[lang]',
         component: (props) => {
-          expectType<TypeEqual<typeof props.params.lang, string | undefined>>(
-            true,
-          );
+          expectType<TypeEqual<typeof props.params.lang, string | undefined>>(true);
           return props.children;
         },
       });
@@ -367,9 +348,7 @@ describe('type tests', () => {
         path: '/[lang]',
         staticPaths: Math.random() < 0.5 ? ['en'] : undefined,
         component: (props) => {
-          expectType<TypeEqual<typeof props.params.lang, string | undefined>>(
-            true,
-          );
+          expectType<TypeEqual<typeof props.params.lang, string | undefined>>(true);
           return props.children;
         },
       });
@@ -377,10 +356,7 @@ describe('type tests', () => {
       createLayout({
         render: 'static',
         path: '/[lang]',
-        component: (_props: {
-          params: { lang: string };
-          children: ReactNode;
-        }) => null,
+        component: (_props: { params: { lang: string }; children: ReactNode }) => null,
       });
     });
     it('dynamic', () => {
@@ -451,9 +427,7 @@ describe('type tests', () => {
         render: 'dynamic',
         id: 'items/[category]/[...rest]',
         component: ({ params }) => {
-          expectType<
-            TypeEqual<typeof params, { category: string; rest: string[] }>
-          >(true);
+          expectType<TypeEqual<typeof params, { category: string; rest: string[] }>>(true);
           return params.rest.join('/');
         },
       });
@@ -592,13 +566,7 @@ describe('type tests', () => {
       expectType<
         TypeEqual<
           PathsForPages<typeof _multiplePageRouter>,
-          | '/'
-          | '/foo'
-          | '/bar/a'
-          | '/bar/b'
-          | '/buzz/a'
-          | '/buzz/b/c'
-          | '/buzz/hello/world'
+          '/' | '/foo' | '/bar/a' | '/bar/b' | '/buzz/a' | '/buzz/b/c' | '/buzz/hello/world'
         >
       >(true);
     });
@@ -650,33 +618,23 @@ describe('type tests', () => {
           component: () => 'User',
         }),
       ]);
-      expectType<
-        TypeEqual<
-          PathsForPages<typeof _prefixedRouter>,
-          `/@${string}` | `/u-${string}`
-        >
-      >(true);
+      expectType<TypeEqual<PathsForPages<typeof _prefixedRouter>, `/@${string}` | `/u-${string}`>>(
+        true,
+      );
     });
 
     it('static with prefixed slugs', () => {
       const mockedCreatePages: typeof createPages = vi.fn();
 
-      const _prefixedStaticRouter = mockedCreatePages(
-        async ({ createPage }) => [
-          createPage({
-            render: 'static',
-            path: '/@[username]',
-            staticPaths: ['joe', 'alice'] as const,
-            component: () => 'Profile',
-          }),
-        ],
-      );
-      expectType<
-        TypeEqual<
-          PathsForPages<typeof _prefixedStaticRouter>,
-          '/@joe' | '/@alice'
-        >
-      >(true);
+      const _prefixedStaticRouter = mockedCreatePages(async ({ createPage }) => [
+        createPage({
+          render: 'static',
+          path: '/@[username]',
+          staticPaths: ['joe', 'alice'] as const,
+          component: () => 'Profile',
+        }),
+      ]);
+      expectType<TypeEqual<PathsForPages<typeof _prefixedStaticRouter>, '/@joe' | '/@alice'>>(true);
     });
 
     it('static + dynamic mixed', () => {
@@ -691,9 +649,7 @@ describe('type tests', () => {
           component: () => 'about me',
         }),
       ]);
-      expectType<
-        TypeEqual<PathsForPages<typeof _simpleRouter>, '/' | '/about'>
-      >(true);
+      expectType<TypeEqual<PathsForPages<typeof _simpleRouter>, '/' | '/about'>>(true);
 
       // good and complex
       const _complexRouter = complexTestRouter(mockedCreatePages);
@@ -732,12 +688,7 @@ describe('type tests', () => {
           component: () => 'exact',
         }),
       ]);
-      expectType<
-        TypeEqual<
-          PathsForPages<typeof _exactRouter>,
-          '/about' | '/exact/[slug]'
-        >
-      >(true);
+      expectType<TypeEqual<PathsForPages<typeof _exactRouter>, '/about' | '/exact/[slug]'>>(true);
 
       const exactFlag = Math.random() < 0.5;
       const _flagRouter = mockedCreatePages(async ({ createPage }) => [
@@ -748,9 +699,7 @@ describe('type tests', () => {
           component: () => 'blog',
         }),
       ]);
-      expectType<
-        TypeEqual<PathsForPages<typeof _flagRouter>, `/blog/${string}`>
-      >(true);
+      expectType<TypeEqual<PathsForPages<typeof _flagRouter>, `/blog/${string}`>>(true);
     });
 
     it('static catch-all with empty tuple resolves to root', () => {
@@ -770,25 +719,18 @@ describe('type tests', () => {
         }),
       ]);
       expectType<
-        TypeEqual<
-          PathsForPages<typeof _rootCatchAllRouter>,
-          '/' | '/a/b' | '/docs' | '/docs/guide'
-        >
+        TypeEqual<PathsForPages<typeof _rootCatchAllRouter>, '/' | '/a/b' | '/docs' | '/docs/guide'>
       >(true);
 
-      const _groupedCatchAllRouter = mockedCreatePages(
-        async ({ createPage }) => [
-          createPage({
-            render: 'static',
-            path: '/(group)/[...slug]',
-            staticPaths: [[]] as const,
-            component: () => 'GroupedCatchAll',
-          }),
-        ],
-      );
-      expectType<TypeEqual<PathsForPages<typeof _groupedCatchAllRouter>, '/'>>(
-        true,
-      );
+      const _groupedCatchAllRouter = mockedCreatePages(async ({ createPage }) => [
+        createPage({
+          render: 'static',
+          path: '/(group)/[...slug]',
+          staticPaths: [[]] as const,
+          component: () => 'GroupedCatchAll',
+        }),
+      ]);
+      expectType<TypeEqual<PathsForPages<typeof _groupedCatchAllRouter>, '/'>>(true);
     });
   });
 });
@@ -888,9 +830,7 @@ describe('createPages pages and layouts', () => {
       },
     ]);
     const [{ handler }] = Array.from(await getConfigs()) as any;
-    const res = await handler(
-      new Request(new URL('http://localhost:3000/test')),
-    );
+    const res = await handler(new Request(new URL('http://localhost:3000/test')));
     expect(res.headers.get('content-type')).toEqual('text/plain;charset=UTF-8');
     const text = await res.text();
     expect(text).toEqual('Hello World');
@@ -922,9 +862,7 @@ describe('createPages pages and layouts', () => {
       },
     ]);
     const [{ handler }] = Array.from(await getConfigs()) as any;
-    const res = await handler(
-      new Request(new URL('http://localhost:3000/test/foo')),
-    );
+    const res = await handler(new Request(new URL('http://localhost:3000/test/foo')));
     expect(res.headers.get('content-type')).toEqual('text/plain;charset=UTF-8');
     const text = await res.text();
     expect(text).toEqual('Hello World');
@@ -1018,9 +956,7 @@ describe('createPages pages and layouts', () => {
 
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
-    expect(
-      configs.map((config) => [config.pathSpec, Object.keys(config.elements)]),
-    ).toEqual(
+    expect(configs.map((config) => [config.pathSpec, Object.keys(config.elements)])).toEqual(
       ['en', 'ja'].map((lang) => [
         [
           { type: 'literal', name: lang },
@@ -1061,9 +997,10 @@ describe('createPages pages and layouts', () => {
 
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
-    expect(
-      configs.map((config) => Object.keys(config.elements).at(-1)),
-    ).toEqual(['page:/en/post/[slug]', 'page:/[lang]/post/[slug]']);
+    expect(configs.map((config) => Object.keys(config.elements).at(-1))).toEqual([
+      'page:/en/post/[slug]',
+      'page:/[lang]/post/[slug]',
+    ]);
   });
 
   it('expands nested static layouts by the staticPaths they share', async () => {
@@ -1099,9 +1036,7 @@ describe('createPages pages and layouts', () => {
 
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
-    expect(
-      configs.map((config) => [config.pathSpec, Object.keys(config.elements)]),
-    ).toEqual([
+    expect(configs.map((config) => [config.pathSpec, Object.keys(config.elements)])).toEqual([
       [
         [
           { type: 'literal', name: 'en' },
@@ -1172,10 +1107,7 @@ describe('createPages pages and layouts', () => {
 
     const { getConfigs } = injectedFunctions();
     const [config] = Array.from(await getConfigs()) as any[];
-    expect(Object.keys(config.elements)).toEqual([
-      'layout:/[lang%3Den]',
-      'page:/[lang=en]/[slug]',
-    ]);
+    expect(Object.keys(config.elements)).toEqual(['layout:/[lang%3Den]', 'page:/[lang=en]/[slug]']);
   });
 
   it('escapes brackets in plain segments of layout slot IDs', async () => {
@@ -1519,9 +1451,7 @@ describe('createPages pages and layouts', () => {
     ]);
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs());
-    const sliceConfig = configs.find(
-      (c: any) => c.type === 'slice' && c.id === 'tooltip/[id]',
-    );
+    const sliceConfig = configs.find((c: any) => c.type === 'slice' && c.id === 'tooltip/[id]');
     expect(sliceConfig).toEqual({
       type: 'slice',
       id: 'tooltip/[id]',
@@ -1536,8 +1466,7 @@ describe('createPages pages and layouts', () => {
 
   it('creates a slice with nested slug pattern', async () => {
     const TestPage = () => null;
-    const TestSlice = (_props: { params: { category: string; id: string } }) =>
-      null;
+    const TestSlice = (_props: { params: { category: string; id: string } }) => null;
     createPages(async ({ createSlice, createPage }) => [
       createPage({
         render: 'dynamic',
@@ -1611,9 +1540,7 @@ describe('createPages pages and layouts', () => {
     ]);
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs());
-    const sliceConfig = configs.find(
-      (c: any) => c.type === 'slice' && c.id === 'simple',
-    );
+    const sliceConfig = configs.find((c: any) => c.type === 'slice' && c.id === 'simple');
     expect(sliceConfig).toEqual({
       type: 'slice',
       id: 'simple',
@@ -1714,9 +1641,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      /more than one catch-all segment/,
-    );
+    await expect(getConfigs).rejects.toThrowError(/more than one catch-all segment/);
   });
 
   it('static slug slice fails when staticPaths is missing', async () => {
@@ -1734,9 +1659,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      /Static slice with slug requires staticPaths/,
-    );
+    await expect(getConfigs).rejects.toThrowError(/Static slice with slug requires staticPaths/);
   });
 
   it('static slug slice fails when staticPaths length does not match slugs', async () => {
@@ -1755,9 +1678,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'staticPaths does not match with slug pattern',
-    );
+    await expect(getConfigs).rejects.toThrowError('staticPaths does not match with slug pattern');
   });
 
   it('fails when two slices share the same id', async () => {
@@ -1787,9 +1708,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Duplicated slice id: items/a',
-    );
+    await expect(getConfigs).rejects.toThrowError('Duplicated slice id: items/a');
   });
 
   it('creates a nested static page', async () => {
@@ -2251,9 +2170,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid staticPaths value: ".."',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid staticPaths value: ".."');
   });
 
   it('fails for a staticPaths value that is not a path segment in an api', async () => {
@@ -2267,29 +2184,24 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid staticPaths value: ".."',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid staticPaths value: ".."');
   });
 
-  it.each(['..', '%2e%2e'])(
-    'fails for the staticPaths value %j in a slice',
-    async (value) => {
-      createPages(async ({ createPage, createSlice }) => [
-        createPage({ render: 'dynamic', path: '/', component: () => null }),
-        createSlice({
-          render: 'static',
-          id: 'note/[id]',
-          staticPaths: [value],
-          component: () => null,
-        }),
-      ]);
-      const { getConfigs } = injectedFunctions();
-      await expect(getConfigs).rejects.toThrowError(
-        `Invalid staticPaths value: ${JSON.stringify(value)}`,
-      );
-    },
-  );
+  it.each(['..', '%2e%2e'])('fails for the staticPaths value %j in a slice', async (value) => {
+    createPages(async ({ createPage, createSlice }) => [
+      createPage({ render: 'dynamic', path: '/', component: () => null }),
+      createSlice({
+        render: 'static',
+        id: 'note/[id]',
+        staticPaths: [value],
+        component: () => null,
+      }),
+    ]);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(
+      `Invalid staticPaths value: ${JSON.stringify(value)}`,
+    );
+  });
 
   it('fails for a staticPaths value that is not a path segment in a layout', async () => {
     createPages(async ({ createLayout, createPage }) => [
@@ -2306,9 +2218,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid staticPaths value: ".."',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid staticPaths value: ".."');
   });
 
   it('fails for a layout staticPaths value that reads as a route group', async () => {
@@ -2326,9 +2236,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid staticPaths value: "(draft)"',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid staticPaths value: "(draft)"');
   });
 
   it('accepts a staticPaths value in parentheses for an api and a slice', async () => {
@@ -2351,16 +2259,11 @@ describe('createPages pages and layouts', () => {
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
     expect(
-      configs.some(
-        (config) =>
-          config.type === 'api' && config.pathSpec[1]?.name === '(draft)',
-      ),
+      configs.some((config) => config.type === 'api' && config.pathSpec[1]?.name === '(draft)'),
     ).toBe(true);
-    expect(
-      configs.some(
-        (config) => config.type === 'slice' && config.id === 'note/(draft)',
-      ),
-    ).toBe(true);
+    expect(configs.some((config) => config.type === 'slice' && config.id === 'note/(draft)')).toBe(
+      true,
+    );
   });
 
   it('fails for a static page path that would end in index.html', async () => {
@@ -2373,9 +2276,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid static path: /blog/index.html',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid static path: /blog/index.html');
   });
 
   it('fails for a static page path that would end in index.html once its route group is removed', async () => {
@@ -2388,9 +2289,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid static path: /blog/index.html',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid static path: /blog/index.html');
   });
 
   it('fails for a static api path that would end in index.html', async () => {
@@ -2404,9 +2303,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid static path: /feed/index.html',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid static path: /feed/index.html');
   });
 
   it('fails for a dynamic page path that would end in a layout value of index.html', async () => {
@@ -2424,9 +2321,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Invalid static path: /index.html',
-    );
+    await expect(getConfigs).rejects.toThrowError('Invalid static path: /index.html');
   });
 
   it('accepts index.html as a slice value and as a layout value above a page', async () => {
@@ -2452,10 +2347,7 @@ describe('createPages pages and layouts', () => {
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
     expect(
-      configs.some(
-        (config) =>
-          config.type === 'slice' && config.id === 'document/index.html',
-      ),
+      configs.some((config) => config.type === 'slice' && config.id === 'document/index.html'),
     ).toBe(true);
     expect(
       configs.some(
@@ -2521,9 +2413,7 @@ describe('createPages pages and layouts', () => {
       }),
     ]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'staticPaths does not match with slug pattern',
-    );
+    await expect(getConfigs).rejects.toThrowError('staticPaths does not match with slug pattern');
   });
 
   it('creates a static page with slugs containing dots (version numbers)', async () => {
@@ -2640,8 +2530,7 @@ describe('createPages pages and layouts', () => {
     ],
     [
       'a page path with "^"',
-      ({ createPage }) =>
-        createPage({ render: 'dynamic', path: '/a^b', component: () => null }),
+      ({ createPage }) => createPage({ render: 'dynamic', path: '/a^b', component: () => null }),
       'path',
     ],
     [
@@ -2656,8 +2545,7 @@ describe('createPages pages and layouts', () => {
     ],
     [
       'a page path with "|"',
-      ({ createPage }) =>
-        createPage({ render: 'dynamic', path: '/a|b', component: () => null }),
+      ({ createPage }) => createPage({ render: 'dynamic', path: '/a|b', component: () => null }),
       'path',
     ],
     [
@@ -2676,9 +2564,7 @@ describe('createPages pages and layouts', () => {
       return [];
     });
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      `A ${label} cannot contain "%", "^" or "|"`,
-    );
+    await expect(getConfigs).rejects.toThrowError(`A ${label} cannot contain "%", "^" or "|"`);
   });
 
   it.each(['/a?b', '/a#b', '/a\\b', '/a\nb', '/a\u0000b/[slug]'])(
@@ -2946,9 +2832,7 @@ describe('createPages pages and layouts', () => {
   ])('rejects a repeated param name in $kind', async ({ register }) => {
     createPages(async (fns) => [register(fns)]);
     const { getConfigs } = injectedFunctions();
-    await expect(getConfigs).rejects.toThrowError(
-      'Duplicated param name in path:',
-    );
+    await expect(getConfigs).rejects.toThrowError('Duplicated param name in path:');
   });
 
   it('keeps repeated brackets in an exact path', async () => {
@@ -3184,14 +3068,11 @@ describe('createPages pages and layouts', () => {
       ],
       message: 'Duplicated path: /[name]',
     },
-  ])(
-    'fails for $name that differ only in param names',
-    async ({ register, message }) => {
-      createPages(async (fns) => register(fns) as never);
-      const { getConfigs } = injectedFunctions();
-      await expect(getConfigs).rejects.toThrowError(message);
-    },
-  );
+  ])('fails for $name that differ only in param names', async ({ register, message }) => {
+    createPages(async (fns) => register(fns) as never);
+    const { getConfigs } = injectedFunctions();
+    await expect(getConfigs).rejects.toThrowError(message);
+  });
 
   it('registers a static page with staticPaths and a dynamic page at one pattern', async () => {
     createPages(async ({ createPage }) => [
@@ -3296,9 +3177,7 @@ describe('createPages pages and layouts', () => {
     assert(layout?.getEtagFromOptions);
     await layout.getEtagFromOptions({ routePath: '/en', query: undefined });
     expect(layoutGetEtag).toHaveBeenCalledWith({ params: { lang: 'en' } });
-    const slice = configs.find(
-      (c) => c.type === 'slice' && c.id === 'tooltip/[id]',
-    );
+    const slice = configs.find((c) => c.type === 'slice' && c.id === 'tooltip/[id]');
     assert(slice?.type === 'slice' && slice.getEtagFromParams);
     await slice.getEtagFromParams({ id: '1' });
     expect(sliceGetEtag).toHaveBeenCalledWith({ params: { id: '1' } });
@@ -3369,9 +3248,7 @@ describe('createPages pages and layouts', () => {
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs());
     const getPage = (path: string) => {
-      const config = configs.find(
-        (c) => c.type === 'route' && `page:${path}` in c.elements,
-      );
+      const config = configs.find((c) => c.type === 'route' && `page:${path}` in c.elements);
       assert(config?.type === 'route');
       const page = config.elements[`page:${path}`];
       assert(page);
@@ -3392,9 +3269,7 @@ describe('createPages pages and layouts', () => {
       routePath: '/dynamic',
       query: '',
     });
-    expect(getEtag).toHaveBeenCalledWith(
-      expect.objectContaining({ query: '' }),
-    );
+    expect(getEtag).toHaveBeenCalledWith(expect.objectContaining({ query: '' }));
   });
 
   it('registers layouts at one path in two groups', async () => {
@@ -4205,9 +4080,9 @@ describe('createPages pages and layouts', () => {
     });
     const { getConfigs } = injectedFunctions();
     await getConfigs();
-    expect(() =>
-      savedCreateRoot?.({ render: 'static', component: () => null }),
-    ).toThrowError('createRoot no longer available');
+    expect(() => savedCreateRoot?.({ render: 'static', component: () => null })).toThrowError(
+      'createRoot no longer available',
+    );
   });
 });
 
@@ -4233,9 +4108,7 @@ describe('createPages api', () => {
       },
     ]);
     const [{ handler }] = Array.from(await getConfigs()) as any;
-    const res = await handler(
-      new Request(new URL('http://localhost:3000/test')),
-    );
+    const res = await handler(new Request(new URL('http://localhost:3000/test')));
     expect(res.headers.get('content-type')).toEqual('text/plain;charset=UTF-8');
     const text = await res.text();
     expect(text).toEqual('Hello World');
@@ -4267,9 +4140,7 @@ describe('createPages api', () => {
       },
     ]);
     const [{ handler }] = Array.from(await getConfigs()) as any;
-    const res = await handler(
-      new Request(new URL('http://localhost:3000/test/foo')),
-    );
+    const res = await handler(new Request(new URL('http://localhost:3000/test/foo')));
     expect(res.headers.get('content-type')).toEqual('text/plain;charset=UTF-8');
     const text = await res.text();
     expect(text).toEqual('Hello World foo');
@@ -4290,9 +4161,7 @@ describe('createPages api', () => {
     const { getConfigs } = injectedFunctions();
     const [{ handler }] = Array.from(await getConfigs()) as any;
     for (const method of ['DELETE', 'constructor']) {
-      const res = await handler(
-        new Request('http://localhost:3000/test', { method }),
-      );
+      const res = await handler(new Request('http://localhost:3000/test', { method }));
       expect(res.status, method).toEqual(405);
       expect(res.headers.get('allow'), method).toEqual('GET, POST');
     }
@@ -4303,17 +4172,14 @@ describe('createPages api', () => {
       createApi({
         path: '/test',
         render: 'dynamic',
-        handlers: Object.assign(
-          Object.create({ all: async () => new Response('inherited') }),
-          { GET: async () => new Response('get') },
-        ),
+        handlers: Object.assign(Object.create({ all: async () => new Response('inherited') }), {
+          GET: async () => new Response('get'),
+        }),
       }),
     ]);
     const { getConfigs } = injectedFunctions();
     const [{ handler }] = Array.from(await getConfigs()) as any;
-    const res = await handler(
-      new Request('http://localhost:3000/test', { method: 'POST' }),
-    );
+    const res = await handler(new Request('http://localhost:3000/test', { method: 'POST' }));
     expect(res.status).toEqual(405);
     expect(res.headers.get('allow')).toEqual('GET');
   });
@@ -4328,9 +4194,7 @@ describe('createPages api', () => {
     ]);
     const { getConfigs } = injectedFunctions();
     const [{ handler }] = Array.from(await getConfigs()) as any;
-    const res = await handler(
-      new Request('http://localhost:3000/test', { method: 'constructor' }),
-    );
+    const res = await handler(new Request('http://localhost:3000/test', { method: 'constructor' }));
     expect(await res.text()).toEqual('all');
   });
 
@@ -4362,9 +4226,7 @@ describe('createPages api', () => {
       via: 'QUERY',
       body: { q: 'waku' },
     });
-    const postRes = await handler(
-      new Request('http://localhost:3000/search', { method: 'POST' }),
-    );
+    const postRes = await handler(new Request('http://localhost:3000/search', { method: 'POST' }));
     expect(await postRes.json()).toEqual({ via: 'all' });
   });
 
@@ -4399,10 +4261,7 @@ describe('createPages api', () => {
     ]);
 
     // Call handlers and verify params
-    await apiConfigs[0]!.handler(
-      new Request('http://localhost:3000/test/a/b'),
-      { params: {} },
-    );
+    await apiConfigs[0]!.handler(new Request('http://localhost:3000/test/a/b'), { params: {} });
     await apiConfigs[1]!.handler(new Request('http://localhost:3000/test/c'), {
       params: {},
     });
@@ -4903,31 +4762,17 @@ describe('createPages - grouped paths', () => {
       >
     >(true);
 
-    expectType<TypeEqual<PageProps<'/(marketing)/about'>['path'], '/about'>>(
-      true,
-    );
+    expectType<TypeEqual<PageProps<'/(marketing)/about'>['path'], '/about'>>(true);
     expectType<TypeEqual<PageProps<'/(marketing)'>['path'], '/'>>(true);
-    expectType<
-      TypeEqual<
-        PageProps<'/(marketing)/blog/[slug]'>['path'],
-        `/blog/${string}`
-      >
-    >(true);
+    expectType<TypeEqual<PageProps<'/(marketing)/blog/[slug]'>['path'], `/blog/${string}`>>(true);
     expectType<TypeEqual<PageProps<string>['path'], string>>(true);
-    expectType<
-      TypeEqual<PageProps<`/(group)/${string}`>['path'], `/${string}`>
-    >(true);
-    expectType<
-      TypeEqual<PageProps<`/(group)/docs/${string}`>['path'], `/docs/${string}`>
-    >(true);
+    expectType<TypeEqual<PageProps<`/(group)/${string}`>['path'], `/${string}`>>(true);
+    expectType<TypeEqual<PageProps<`/(group)/docs/${string}`>['path'], `/docs/${string}`>>(true);
   });
 
   it('layout renderer passes parent slug props without child slug for dynamic routes', async () => {
     const TestPage = () => null;
-    const TestLayout = (_props: {
-      children: ReactNode;
-      params: { lang: string };
-    }) => null;
+    const TestLayout = (_props: { children: ReactNode; params: { lang: string } }) => null;
     createPages(async ({ createPage, createLayout }) => [
       createLayout({
         render: 'dynamic',
@@ -4949,9 +4794,7 @@ describe('createPages - grouped paths', () => {
         config.pathSpec?.[1]?.name === 'lang' &&
         config.pathSpec?.[2]?.name === 'slug',
     );
-    const element = routeConfig.elements[
-      'layout:/layout-props/[lang]'
-    ].renderer({
+    const element = routeConfig.elements['layout:/layout-props/[lang]'].renderer({
       routePath: '/layout-props/en/post-1',
       query: undefined,
     });
@@ -5023,21 +4866,18 @@ describe('createPages search codec', () => {
     const { getConfigs } = injectedFunctions();
     const configs = Array.from(await getConfigs()) as any[];
     const routeConfig = configs.find(
-      (config) =>
-        config.type === 'route' && config.pathSpec?.[0]?.name === 'search-test',
+      (config) => config.type === 'route' && config.pathSpec?.[0]?.name === 'search-test',
     );
     expect(routeConfig.searchCodec).toBe(codec);
     const pageEl = routeConfig.elements['page:/search-test'];
     // parsed search is injected from the query
-    expect(
-      pageEl.renderer({ routePath: '/search-test', query: 'page=2' }).props
-        .search,
-    ).toEqual({ page: 2 });
+    expect(pageEl.renderer({ routePath: '/search-test', query: 'page=2' }).props.search).toEqual({
+      page: 2,
+    });
     // default search when there is no query
-    expect(
-      pageEl.renderer({ routePath: '/search-test', query: undefined }).props
-        .search,
-    ).toEqual({ page: 1 });
+    expect(pageEl.renderer({ routePath: '/search-test', query: undefined }).props.search).toEqual({
+      page: 1,
+    });
     // a thrown parse becomes a 400
     let thrown: unknown;
     try {
@@ -5075,9 +4915,7 @@ describe('getPathMappingWithoutGroups', () => {
   it('handles paths with pathless groups', () => {
     const pathSpec = parsePathWithSlug('/(foo)/bar');
     expect(getPathMappingWithoutGroupsForTest(pathSpec, '/bar')).toEqual({});
-    expect(getPathMappingWithoutGroupsForTest(pathSpec, '/(foo)/bar')).toEqual(
-      null,
-    );
+    expect(getPathMappingWithoutGroupsForTest(pathSpec, '/(foo)/bar')).toEqual(null);
   });
 
   it('handles paths with pathless groups and groups', () => {
@@ -5085,11 +4923,7 @@ describe('getPathMappingWithoutGroups', () => {
     expect(getPathMappingWithoutGroupsForTest(pathSpec, '/bar/123')).toEqual({
       id: '123',
     });
-    expect(
-      getPathMappingWithoutGroupsForTest(pathSpec, '/(foo)/bar/123'),
-    ).toEqual(null);
-    expect(
-      getPathMappingWithoutGroupsForTest(pathSpec, '/(foo)/bar/[id]'),
-    ).toEqual(null);
+    expect(getPathMappingWithoutGroupsForTest(pathSpec, '/(foo)/bar/123')).toEqual(null);
+    expect(getPathMappingWithoutGroupsForTest(pathSpec, '/(foo)/bar/[id]')).toEqual(null);
   });
 });

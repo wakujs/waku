@@ -8,8 +8,7 @@ export default adapter({
     }
     if (input.type === 'http' && input.pathname === '/bootstrap') {
       return renderHtmlFallback({
-        unstable_extraScriptContent:
-          'sessionStorage.setItem("bootstrap", "request");',
+        unstable_extraScriptContent: 'sessionStorage.setItem("bootstrap", "request");',
       });
     }
     return renderHtmlFallback();
@@ -17,8 +16,7 @@ export default adapter({
   handleBuild: async ({ generateDefaultHtml }) => {
     await generateDefaultHtml('index.html');
     await generateDefaultHtml('bootstrap.html', {
-      unstable_extraScriptContent:
-        'sessionStorage.setItem("bootstrap", "build");',
+      unstable_extraScriptContent: 'sessionStorage.setItem("bootstrap", "build");',
     });
   },
 });

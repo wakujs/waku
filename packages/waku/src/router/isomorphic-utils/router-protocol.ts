@@ -1,9 +1,5 @@
 import { encodePath } from './path-spec.js';
-import {
-  hasDotSegment,
-  isRoutePath,
-  pathnameToRoutePath,
-} from './route-path.js';
+import { hasDotSegment, isRoutePath, pathnameToRoutePath } from './route-path.js';
 import type { RouteProps } from './route-path.js';
 
 /** Element-map key for `[pathname, query]` of the represented route. */
@@ -19,9 +15,7 @@ export const IS_ORIGIN_ID = 'IS_ORIGIN';
 
 export const INTENT_ID = 'INTENT';
 
-export type RouteIntentData =
-  | { status: 404 }
-  | { status: 303 | 307 | 308; location: string };
+export type RouteIntentData = { status: 404 } | { status: 303 | 307 | 308; location: string };
 
 export const ACTION_LOCATION_HEADER = 'X-Waku-Action-Location';
 
@@ -32,13 +26,9 @@ export type RouteData = readonly [path: string, query: string];
  * without metadata. The route can differ from the request; cached and instant
  * paints also carry it, so this does not imply a fetch has settled.
  */
-export function getRouteFromElements(
-  elements: Record<string, unknown>,
-): RouteProps | undefined {
+export function getRouteFromElements(elements: Record<string, unknown>): RouteProps | undefined {
   const routeData = elements[ROUTE_ID] as RouteData | undefined;
-  return routeData
-    ? { path: routeData[0], query: routeData[1], hash: '' }
-    : undefined;
+  return routeData ? { path: routeData[0], query: routeData[1], hash: '' } : undefined;
 }
 
 /**
@@ -46,9 +36,7 @@ export function getRouteFromElements(
  * sources must be immutable. Returns false without metadata; unrelated to
  * prerendering.
  */
-export function isStaticFromElements(
-  elements: Record<string, unknown>,
-): boolean {
+export function isStaticFromElements(elements: Record<string, unknown>): boolean {
   return !!elements[IS_STATIC_ID];
 }
 
@@ -58,12 +46,7 @@ export function has404FromElements(elements: Record<string, unknown>): boolean {
 }
 
 export function isMetaKey(key: string) {
-  return (
-    key === ROUTE_ID ||
-    key === HAS404_ID ||
-    key === IS_STATIC_ID ||
-    key === INTENT_ID
-  );
+  return key === ROUTE_ID || key === HAS404_ID || key === IS_STATIC_ID || key === INTENT_ID;
 }
 
 const ROUTE_SLOT_ID_PREFIX = 'route:';
@@ -122,9 +105,7 @@ const encodeUnroutablePath = (pathname: string) =>
   hasDotSegment(pathname) ? ROUTE_PREFIX : ROUTE_PREFIX + pathname;
 
 export function encodeRequestedRoutePath(pathname: string): string {
-  return isRoutePath(pathname)
-    ? encodeRoutePath(pathname)
-    : encodeUnroutablePath(pathname);
+  return isRoutePath(pathname) ? encodeRoutePath(pathname) : encodeUnroutablePath(pathname);
 }
 
 export function parseRoutePath(rscPath: string): string | null {
@@ -133,14 +114,8 @@ export function parseRoutePath(rscPath: string): string | null {
   }
   const encoded = rscPath.slice(ROUTE_PREFIX.length);
   const routePath =
-    encoded === '/_root'
-      ? '/'
-      : encoded.startsWith('/__')
-        ? '/_' + encoded.slice(3)
-        : encoded;
-  return isRoutePath(routePath) && encodeRoutePath(routePath) === rscPath
-    ? routePath
-    : null;
+    encoded === '/_root' ? '/' : encoded.startsWith('/__') ? '/_' + encoded.slice(3) : encoded;
+  return isRoutePath(routePath) && encodeRoutePath(routePath) === rscPath ? routePath : null;
 }
 
 /**
@@ -159,9 +134,7 @@ export function normalizeQuery(query: string): string {
   return new URLSearchParams('?' + query).toString();
 }
 
-export function parseActionLocation(
-  req: Request,
-): { path: string; query: string } | null {
+export function parseActionLocation(req: Request): { path: string; query: string } | null {
   const location = req.headers.get(ACTION_LOCATION_HEADER);
   if (!location?.startsWith('/') || location.includes('#')) {
     return null;
@@ -176,9 +149,7 @@ export function parseActionLocation(
     return null;
   }
   const path = pathnameToRoutePath(url.pathname);
-  return isRoutePath(path)
-    ? { path, query: url.searchParams.toString() }
-    : null;
+  return isRoutePath(path) ? { path, query: url.searchParams.toString() } : null;
 }
 
 /**

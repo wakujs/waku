@@ -4,11 +4,7 @@ import { Suspense, act, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  ETAGS_HEADER,
-  ETAGS_ID,
-  IMMUTABLE_ETAG,
-} from '../src/lib/utils-isomorphic/etags.js';
+import { ETAGS_HEADER, ETAGS_ID, IMMUTABLE_ETAG } from '../src/lib/utils-isomorphic/etags.js';
 import { adoptElements } from '../src/minimal/client-utils/element-etags.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
 import { getDefaultRootStore } from '../src/minimal/client-utils/root-store.js';
@@ -79,9 +75,7 @@ const renderApp = async (element: ReactElement) => {
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(null, { status: 200 }),
-  );
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
   clearInitialRscEntries();
 });
 afterEach(() => {
@@ -173,9 +167,7 @@ describe('instant element etags', () => {
     });
 
     const lastCall = vi.mocked(globalThis.fetch).mock.calls.at(-1);
-    const headers = new Headers(
-      (lastCall?.[1] as RequestInit | undefined)?.headers,
-    );
+    const headers = new Headers((lastCall?.[1] as RequestInit | undefined)?.headers);
     const sent = JSON.parse(headers.get(ETAGS_HEADER) ?? '{}');
     expect(sent.widget).toBe('etag-widget');
     expect(sent.page).toBe('etag-page-2');

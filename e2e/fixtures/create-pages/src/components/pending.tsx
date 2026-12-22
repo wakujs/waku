@@ -19,7 +19,5 @@ export const Pending = () => {
 
 export const LongSuspensePending = () => {
   const { pending } = useNavigationStatus();
-  return pending ? (
-    <div data-testid="long-suspense-pending">Pending...</div>
-  ) : null;
+  return pending ? <div data-testid="long-suspense-pending">Pending...</div> : null;
 };

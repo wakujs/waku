@@ -3,10 +3,7 @@ import fs from 'node:fs/promises';
 import * as cookie from 'cookie';
 import { contextStorage } from 'hono/context-storage';
 import adapter from 'waku/adapters/default';
-import {
-  Children_UNSTABLE as Children,
-  Slot_UNSTABLE as Slot,
-} from 'waku/minimal/client';
+import { Children_UNSTABLE as Children, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 import { unstable_cancelRender as cancelRender } from 'waku/minimal/server';
 import { App } from '@/components/app';
 import { CancelRender } from './components/cancel-render';
@@ -100,33 +97,24 @@ export default adapter(
       }
       if (input.type === 'http') {
         const mode = modeFromPathname(input.pathname);
-        const cookies = cookie.parseCookie(
-          input.req.headers.get('cookie') || '',
-        );
+        const cookies = cookie.parseCookie(input.req.headers.get('cookie') || '');
         const count = (Number(cookies.count) || 0) + 1;
-        const items = JSON.parse(
-          await fs.readFile('./private/items.json', 'utf8'),
-        ) as unknown[];
-        return cookieStorage.run(
-          { count, itemCount: items.length },
-          async () => {
-            const html = await renderHtml(
-              await renderRsc({ App: appForMode(mode) }),
-              <Slot id="App">
-                {mode === 'children' ? (
-                  <span data-testid="client-child">client child</span>
-                ) : null}
-              </Slot>,
+        const items = JSON.parse(await fs.readFile('./private/items.json', 'utf8')) as unknown[];
+        return cookieStorage.run({ count, itemCount: items.length }, async () => {
+          const html = await renderHtml(
+            await renderRsc({ App: appForMode(mode) }),
+            <Slot id="App">
+              {mode === 'children' ? <span data-testid="client-child">client child</span> : null}
+            </Slot>,
+          );
+          if (mode === 'cookie') {
+            html.headers.append(
+              'set-cookie',
+              cookie.stringifySetCookie({ name: 'count', value: `${count}` }),
             );
-            if (mode === 'cookie') {
-              html.headers.append(
-                'set-cookie',
-                cookie.stringifySetCookie({ name: 'count', value: `${count}` }),
-              );
-            }
-            return html;
-          },
-        );
+          }
+          return html;
+        });
       }
     },
     handleBuild: async ({ generateDefaultHtml }) => {

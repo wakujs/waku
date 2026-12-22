@@ -22,11 +22,7 @@ const getStatus = async (promise: Promise<unknown>) => {
   }
 };
 
-const makeRequest = (
-  headers: HeadersInit = {},
-  init: RequestInit = {},
-  protocol = 'https',
-) =>
+const makeRequest = (headers: HeadersInit = {}, init: RequestInit = {}, protocol = 'https') =>
   new Request(`${protocol}://app.test/RSC/F/foo/bar.txt`, {
     method: 'POST',
     body: '[]',
@@ -60,10 +56,10 @@ describe('getInput request URLs', () => {
     vi.stubEnv('WAKU_CONFIG_BASE_PATH', options.basePath);
     vi.stubEnv('WAKU_CONFIG_RSC_BASE', options.rscBase);
     const config = makeConfig(options);
-    const document = new Request(
-      `https://app.test${options.basePath}form?a=1`,
-      { method: 'POST', body: new FormData() },
-    );
+    const document = new Request(`https://app.test${options.basePath}form?a=1`, {
+      method: 'POST',
+      body: new FormData(),
+    });
     const inspectedDocument = parseRequest(document);
     expect(inspectedDocument).toMatchObject({
       type: 'http',
@@ -76,9 +72,7 @@ describe('getInput request URLs', () => {
     });
     expect(document.bodyUsed).toBe(false);
 
-    const payload = new Request(
-      formatRscUrl('widget', 'https://app.test/?query=hello'),
-    );
+    const payload = new Request(formatRscUrl('widget', 'https://app.test/?query=hello'));
     const inspectedPayload = parseRequest(payload);
     expect(inspectedPayload).toMatchObject({ type: 'rsc', rscPath: 'widget' });
     if (inspectedPayload?.type !== 'rsc') {
@@ -94,10 +88,7 @@ describe('getInput request URLs', () => {
     expect(inspectedPayload.rscParams?.get('query')).toBe('hello');
 
     const action = new Request(
-      formatRscUrl(
-        encodeServerFunctionId('actions.ts#save'),
-        'https://app.test/',
-      ),
+      formatRscUrl(encodeServerFunctionId('actions.ts#save'), 'https://app.test/'),
       { method: 'POST', body: '[]', headers: { origin: 'https://app.test' } },
     );
     expect(parseRequest(action)).toEqual({ type: 'call' });
@@ -135,12 +126,8 @@ describe('getInput request URLs', () => {
     const malformed = new Request('https://app.test/app/RSC/not-encoded');
     expect(parseRequest(outside)).toBeNull();
     expect(parseRequest(malformed)).toBeNull();
-    await expect(makeInput(outside, config)).rejects.toThrow(
-      'pathname must start with basePath',
-    );
-    await expect(makeInput(malformed, config)).rejects.toThrow(
-      'Invalid encoded rscPath',
-    );
+    await expect(makeInput(outside, config)).rejects.toThrow('pathname must start with basePath');
+    await expect(makeInput(malformed, config)).rejects.toThrow('Invalid encoded rscPath');
   });
 });
 
@@ -284,14 +271,11 @@ describe('getInput server action request validation', () => {
     const decodeReply = vi.fn().mockResolvedValue([]);
     const call = (id: string) =>
       getInput(
-        new Request(
-          formatRscUrl(encodeServerFunctionId(id), 'https://app.test/'),
-          {
-            method: 'POST',
-            body: '[]',
-            headers: { origin: 'https://app.test' },
-          },
-        ),
+        new Request(formatRscUrl(encodeServerFunctionId(id), 'https://app.test/'), {
+          method: 'POST',
+          body: '[]',
+          headers: { origin: 'https://app.test' },
+        }),
         makeConfig(),
         undefined,
         decodeReply,
@@ -372,25 +356,18 @@ describe('getInput server action request validation', () => {
       formState: undefined,
     });
     expect(action).toHaveBeenCalledTimes(2);
-    expect(decodeFormState).toHaveBeenCalledWith(
-      undefined,
-      expect.any(FormData),
-    );
+    expect(decodeFormState).toHaveBeenCalledWith(undefined, expect.any(FormData));
     expect(continued).not.toHaveBeenCalled();
   });
 
   it('accepts same-origin server function requests over HTTPS', async () => {
-    const input = await makeInput(
-      makeRequest({ origin: 'https://app.test' }, {}, 'https'),
-    );
+    const input = await makeInput(makeRequest({ origin: 'https://app.test' }, {}, 'https'));
 
     expect(input.type).toBe('call');
   });
 
   it('accepts same-origin server function requests over HTTP', async () => {
-    const input = await makeInput(
-      makeRequest({ origin: 'http://app.test' }, {}, 'http'),
-    );
+    const input = await makeInput(makeRequest({ origin: 'http://app.test' }, {}, 'http'));
 
     expect(input.type).toBe('call');
   });
@@ -410,11 +387,7 @@ describe('getInput server action request validation', () => {
   for (const forwardedProto of ['http', 'http, https']) {
     it(`accepts an HTTP origin when the outermost proxy reports HTTP as "${forwardedProto}"`, async () => {
       const input = await makeInput(
-        makeRequest(
-          { origin: 'http://app.test', 'x-forwarded-proto': forwardedProto },
-          {},
-          'http',
-        ),
+        makeRequest({ origin: 'http://app.test', 'x-forwarded-proto': forwardedProto }, {}, 'http'),
       );
 
       expect(input.type).toBe('call');
@@ -423,29 +396,21 @@ describe('getInput server action request validation', () => {
 
   it('accepts an HTTPS origin when a reverse proxy reports an HTTPS request', async () => {
     const input = await makeInput(
-      makeRequest(
-        { origin: 'https://app.test', 'x-forwarded-proto': 'https' },
-        {},
-        'http',
-      ),
+      makeRequest({ origin: 'https://app.test', 'x-forwarded-proto': 'https' }, {}, 'http'),
     );
 
     expect(input.type).toBe('call');
   });
 
   it('accepts an HTTPS origin when a reverse proxy forwards over HTTP', async () => {
-    const input = await makeInput(
-      makeRequest({ origin: 'https://app.test' }, {}, 'http'),
-    );
+    const input = await makeInput(makeRequest({ origin: 'https://app.test' }, {}, 'http'));
 
     expect(input.type).toBe('call');
   });
 
   it('rejects an HTTP origin for an HTTPS request URL', async () => {
     await expect(
-      getStatus(
-        makeInput(makeRequest({ origin: 'http://app.test' }, {}, 'https')),
-      ),
+      getStatus(makeInput(makeRequest({ origin: 'http://app.test' }, {}, 'https'))),
     ).resolves.toBe(403);
   });
 
@@ -465,19 +430,11 @@ describe('getInput server action request validation', () => {
   it('rejects origin in non http scheme', async () => {
     for (const scheme of ['ftp', 'file', 'data'] as const) {
       await expect(
-        getStatus(
-          makeInput(
-            makeRequest({ origin: `${scheme}://evil.test` }, {}, 'http'),
-          ),
-        ),
+        getStatus(makeInput(makeRequest({ origin: `${scheme}://evil.test` }, {}, 'http'))),
       ).resolves.toBe(403);
 
       await expect(
-        getStatus(
-          makeInput(
-            makeRequest({ origin: `${scheme}://evil.test` }, {}, 'https'),
-          ),
-        ),
+        getStatus(makeInput(makeRequest({ origin: `${scheme}://evil.test` }, {}, 'https'))),
       ).resolves.toBe(403);
     }
   });
@@ -489,21 +446,17 @@ describe('getInput server action request validation', () => {
   });
 
   it('rejects cross-origin server function requests', async () => {
-    await expect(
-      getStatus(makeInput(makeRequest({ origin: 'https://evil.test' }))),
-    ).resolves.toBe(403);
+    await expect(getStatus(makeInput(makeRequest({ origin: 'https://evil.test' })))).resolves.toBe(
+      403,
+    );
   });
 
   it('rejects opaque-origin server function requests', async () => {
-    await expect(
-      getStatus(makeInput(makeRequest({ origin: 'null' }))),
-    ).resolves.toBe(403);
+    await expect(getStatus(makeInput(makeRequest({ origin: 'null' })))).resolves.toBe(403);
   });
 
   it('rejects malformed-origin server function requests', async () => {
-    await expect(
-      getStatus(makeInput(makeRequest({ origin: 'malformed' }))),
-    ).resolves.toBe(403);
+    await expect(getStatus(makeInput(makeRequest({ origin: 'malformed' })))).resolves.toBe(403);
   });
 
   it('rejects server function requests with cross-site fetch metadata', async () => {
@@ -519,9 +472,7 @@ describe('getInput server action request validation', () => {
   });
 
   it('accepts server function requests with same-origin fetch metadata', async () => {
-    const input = await makeInput(
-      makeRequest({ 'sec-fetch-site': 'same-origin' }),
-    );
+    const input = await makeInput(makeRequest({ 'sec-fetch-site': 'same-origin' }));
 
     expect(input.type).toBe('call');
   });

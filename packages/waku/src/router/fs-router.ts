@@ -2,17 +2,10 @@ import type { FunctionComponent, ReactNode } from 'react';
 import type { ImportGlobFunction } from 'vite/types/importGlob.d.ts';
 // Import the public API directly; the server barrel would cycle through fsRouter.
 import { createPages } from './create-pages.js';
-import type {
-  CreateApi,
-  CreateInterceptor,
-  CreatePage,
-} from './create-pages.js';
+import type { CreateApi, CreateInterceptor, CreatePage } from './create-pages.js';
 import { isIgnoredPath } from './isomorphic-utils/route-path.js';
 
-type DynamicApi = Extract<
-  Parameters<CreateApi>[0],
-  { render: 'dynamic'; handlers: object }
->;
+type DynamicApi = Extract<Parameters<CreateApi>[0], { render: 'dynamic'; handlers: object }>;
 
 const METHODS: Record<Exclude<keyof DynamicApi['handlers'], 'all'>, true> = {
   GET: true,
@@ -88,14 +81,7 @@ export function fsRouter(
     unstable_skipBuild,
   } = options || {};
   return createPages(
-    async ({
-      createPage,
-      createLayout,
-      createRoot,
-      createApi,
-      createSlice,
-      createInterceptor,
-    }) => {
+    async ({ createPage, createLayout, createRoot, createApi, createSlice, createInterceptor }) => {
       const pagesDirPrefix = pagesDir + '/';
       for (const file of Object.keys(modules).sort()) {
         // A file name is route text, which Waku encodes for the URL.

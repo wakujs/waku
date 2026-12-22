@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
-import {
-  adoptElements,
-  collectEtags,
-} from '../src/minimal/client-utils/element-etags.js';
+import { adoptElements, collectEtags } from '../src/minimal/client-utils/element-etags.js';
 import {
   PREFETCH_LIMIT_FOR_TEST,
   PREFETCH_TTL_FOR_TEST,
@@ -37,11 +34,7 @@ const settle = async (
   await Promise.resolve();
 };
 
-const reject = async (
-  manager: PrefetchManager,
-  rscPath: string,
-  query: string,
-) => {
+const reject = async (manager: PrefetchManager, rscPath: string, query: string) => {
   let rejectFetch: (reason: unknown) => void = () => {};
   manager.prefetch(
     rscPath,
@@ -104,9 +97,7 @@ describe('router prefetch manager', () => {
     expect(manager.get('/p', '0')).toBeUndefined();
     expect(manager.get('/p', '4')).toBeUndefined();
     expect(manager.get('/p', '5')).toBeDefined();
-    expect(
-      manager.get('/p', String(PREFETCH_LIMIT_FOR_TEST + 4)),
-    ).toBeDefined();
+    expect(manager.get('/p', String(PREFETCH_LIMIT_FOR_TEST + 4))).toBeDefined();
   });
 
   it('merges responses for the same rscPath in the store', async () => {
@@ -124,9 +115,7 @@ describe('router prefetch manager', () => {
     expect(manager.getElements('/p0')).toBeUndefined();
     expect(manager.getElements('/p4')).toBeUndefined();
     expect(manager.getElements('/p5')).toBeDefined();
-    expect(
-      manager.getElements(`/p${PREFETCH_LIMIT_FOR_TEST + 4}`),
-    ).toBeDefined();
+    expect(manager.getElements(`/p${PREFETCH_LIMIT_FOR_TEST + 4}`)).toBeDefined();
     // merging into an existing entry does not evict another one
     await settle(manager, '/p5', 'q=b', { j: 1 });
     expect(manager.getElements('/p5')).toEqual({ i: 5, j: 1 });

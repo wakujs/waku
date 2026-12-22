@@ -26,9 +26,7 @@ const REFERENCE_CACHE_TAG = '$$cache=';
 
 const isObjectPrototypeKey = (key: string) => key in Object.prototype;
 
-const isServerReference = (
-  value: unknown,
-): value is (...args: unknown[]) => unknown =>
+const isServerReference = (value: unknown): value is (...args: unknown[]) => unknown =>
   typeof value === 'function' &&
   (value as { $$typeof?: unknown }).$$typeof === SERVER_REFERENCE_TAG;
 
@@ -37,10 +35,7 @@ const loadServerFunction = async (
   loadServerAction: (id: string) => Promise<unknown>,
 ) => {
   const [moduleId = ''] = serverFunctionId.split('#');
-  if (
-    moduleId.includes(REFERENCE_CACHE_TAG) ||
-    isObjectPrototypeKey(moduleId)
-  ) {
+  if (moduleId.includes(REFERENCE_CACHE_TAG) || isObjectPrototypeKey(moduleId)) {
     return undefined;
   }
   const loaded = await loadServerAction(serverFunctionId);
@@ -53,10 +48,7 @@ export async function getInput(
   temporaryReferences: unknown,
   decodeReply: (body: string | FormData, options?: object) => Promise<unknown>,
   decodeAction: (body: FormData) => Promise<() => Promise<void>> | null,
-  decodeFormState: (
-    actionResult: unknown,
-    body: FormData,
-  ) => Promise<ReactFormState | undefined>,
+  decodeFormState: (actionResult: unknown, body: FormData) => Promise<ReactFormState | undefined>,
   loadServerAction: (id: string) => Promise<unknown>,
 ) {
   const url = new URL(req.url);
@@ -67,18 +59,11 @@ export async function getInput(
   if (parsed.type !== 'http') {
     if (parsed.type === 'call') {
       validateSameOriginPost(req);
-      const serverFunction = await loadServerFunction(
-        parsed.serverFunctionId,
-        loadServerAction,
-      );
+      const serverFunction = await loadServerFunction(parsed.serverFunctionId, loadServerAction);
       if (!serverFunction) {
         throw new Response('Not Found', { status: 404 });
       }
-      const args = await decodeRequestBody(
-        req,
-        decodeReply,
-        temporaryReferences,
-      );
+      const args = await decodeRequestBody(req, decodeReply, temporaryReferences);
       if (!Array.isArray(args)) {
         throw createBadRequest();
       }
@@ -94,11 +79,7 @@ export async function getInput(
       let rscParams: unknown = url.searchParams;
       if (req.body) {
         validateSameOriginPost(req);
-        rscParams = await decodeRequestBody(
-          req,
-          decodeReply,
-          temporaryReferences,
-        );
+        rscParams = await decodeRequestBody(req, decodeReply, temporaryReferences);
       }
       input = {
         type: 'rsc',
@@ -111,16 +92,10 @@ export async function getInput(
     }
   } else if (req.method === 'POST') {
     const contentType = req.headers.get('content-type');
-    if (
-      typeof contentType === 'string' &&
-      contentType.startsWith('multipart/form-data')
-    ) {
+    if (typeof contentType === 'string' && contentType.startsWith('multipart/form-data')) {
       // possibly a no-js server action submission (progressive enhancement)
       let parsing:
-        | Promise<
-            | { action: true; formState: unknown }
-            | { action: false; formData: FormData }
-          >
+        | Promise<{ action: true; formState: unknown } | { action: false; formData: FormData }>
         | undefined;
       input = {
         type: 'http',
@@ -192,10 +167,7 @@ const validateSameOriginPost = (req: Request) => {
     ) {
       throw new Response('Forbidden', { status: 403 });
     }
-    const clientFacingProto = req.headers
-      .get('x-forwarded-proto')
-      ?.split(',')[0]
-      ?.trim();
+    const clientFacingProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
     if (originUrl.protocol === 'http:' && clientFacingProto === 'https') {
       throw new Response('Forbidden', { status: 403 });
     }
@@ -225,9 +197,7 @@ const readRequestBody = async (req: Request) => {
   }
   const contentType = req.headers.get('content-type');
   try {
-    return await (contentType?.startsWith('multipart/form-data')
-      ? req.formData()
-      : req.text());
+    return await (contentType?.startsWith('multipart/form-data') ? req.formData() : req.text());
   } catch {
     throw createBadRequest();
   }

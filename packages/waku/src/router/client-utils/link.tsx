@@ -30,10 +30,7 @@ import {
 } from '../client-core-utils/route-url.js';
 import type { NavigationHref } from '../isomorphic-utils/build-route-href.js';
 import type { RouteProps } from '../isomorphic-utils/route-path.js';
-import {
-  prefetchRouteUnlessReusable,
-  preloadRouteModules,
-} from './route-prefetch.js';
+import { prefetchRouteUnlessReusable, preloadRouteModules } from './route-prefetch.js';
 import { RouterContext, dispatchChangeRoute } from './router-context.js';
 import { scrollToHash, shouldScrollByDefault } from './scroll.js';
 
@@ -140,8 +137,7 @@ const usePrefetchOnView = (
 };
 
 const isAltClick = (event: MouseEvent<HTMLAnchorElement>) =>
-  event.button !== 0 ||
-  !!(event.metaKey || event.altKey || event.ctrlKey || event.shiftKey);
+  event.button !== 0 || !!(event.metaKey || event.altKey || event.ctrlKey || event.shiftKey);
 
 type NavigationStatus = { pending?: boolean };
 
@@ -247,14 +243,8 @@ export function Link({
     if (props.target && props.target.toLowerCase() !== '_self') {
       console.warn('[Link] `target` is discouraged. Use `<a>` for this case.');
     }
-    if (
-      props.download !== undefined &&
-      props.download !== null &&
-      props.download !== false
-    ) {
-      console.warn(
-        '[Link] `download` is discouraged. Use `<a>` for this case.',
-      );
+    if (props.download !== undefined && props.download !== null && props.download !== false) {
+      console.warn('[Link] `download` is discouraged. Use `<a>` for this case.');
     }
     event.preventDefault();
     internalOnClick();
@@ -277,13 +267,7 @@ export function Link({
   }
   return (
     <NavigationStatusContext value={navigationStatus}>
-      <a
-        {...props}
-        href={resolvedTo}
-        onClick={onClick}
-        onMouseEnter={onMouseEnter}
-        ref={setRef}
-      >
+      <a {...props} href={resolvedTo} onClick={onClick} onMouseEnter={onMouseEnter} ref={setRef}>
         {children}
       </a>
     </NavigationStatusContext>

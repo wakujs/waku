@@ -5,8 +5,7 @@ import { requestRedirect } from 'waku/router/server';
 const Late = async () => {
   await new Promise((resolve) => setTimeout(resolve, 100));
   requestRedirect(
-    new URL('/from-late', String(process.env.WAKU_E2E_EXTERNAL_ORIGIN))
-      .href as '/',
+    new URL('/from-late', String(process.env.WAKU_E2E_EXTERNAL_ORIGIN)).href as '/',
     303,
   );
   cancelRender();

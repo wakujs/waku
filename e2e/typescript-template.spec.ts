@@ -18,15 +18,11 @@ test.describe('typescript template', () => {
     await stopApp();
   });
 
-  test('renders the home page, hydrates the counter, and navigates', async ({
-    page,
-  }) => {
+  test('renders the home page, hydrates the counter, and navigates', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await expect(page).toHaveTitle('Waku');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Waku', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Waku', exact: true })).toBeVisible();
     await expect(page.getByText('Hello world!')).toBeVisible();
 
     await expect(page.getByText('Count: 0')).toBeVisible();
@@ -35,9 +31,7 @@ test.describe('typescript template', () => {
 
     await page.getByRole('link', { name: 'About page' }).click();
     await expect(page).toHaveURL(`http://localhost:${port}/about`);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'About Waku' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'About Waku' })).toBeVisible();
   });
 
   test(
@@ -49,10 +43,9 @@ test.describe('typescript template', () => {
       });
       expect(response.status()).toBe(301);
       expect(response.headers().location).toBe('/about');
-      const doubleSlash = await request.get(
-        `http://localhost:${port}//example.com/`,
-        { maxRedirects: 0 },
-      );
+      const doubleSlash = await request.get(`http://localhost:${port}//example.com/`, {
+        maxRedirects: 0,
+      });
       expect(doubleSlash.status()).toBe(301);
       expect(doubleSlash.headers().location).toBe('/example.com');
     },

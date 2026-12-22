@@ -1,8 +1,4 @@
-import type {
-  GetConfigResponse,
-  PathsForPages,
-  SearchCodecsForPages,
-} from 'waku/router';
+import type { GetConfigResponse, PathsForPages, SearchCodecsForPages } from 'waku/router';
 import type { getConfig as getArticleConfig } from './pages/articles.js';
 import type { getConfig as getProductConfig } from './pages/products.js';
 

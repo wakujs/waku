@@ -3,9 +3,7 @@ import { collectEtags } from './element-etags.js';
 
 type Elements = Readonly<Record<string | symbol, unknown>>;
 
-type SetElements = (
-  updater: (prev: Promise<Elements>) => Promise<Elements>,
-) => void;
+type SetElements = (updater: (prev: Promise<Elements>) => Promise<Elements>) => void;
 
 export type RequestRsc = (
   rscPath: string,

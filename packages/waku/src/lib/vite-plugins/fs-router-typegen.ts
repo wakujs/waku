@@ -4,10 +4,7 @@ import { parse, transformWithOxc } from 'vite';
 import type { Plugin } from 'vite';
 // Layering rule: src/lib must not import src modules outside src/lib.
 // Exception: typegen must share fsRouter's path conventions.
-import {
-  getGrouplessPath,
-  isIgnoredPath,
-} from '../../router/isomorphic-utils/route-path.js';
+import { getGrouplessPath, isIgnoredPath } from '../../router/isomorphic-utils/route-path.js';
 import { EXTENSIONS, SRC_PAGES, SRC_SERVER_ENTRY } from '../constants.js';
 import { joinPath } from '../utils-isomorphic/path.js';
 
@@ -23,9 +20,7 @@ type FsRouterDirs = {
 // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar#reserved_words
 const toIdentifier = (input: string): string => {
   // Strip the file extension
-  let identifier = input.includes('.')
-    ? input.split('.').slice(0, -1).join('.')
-    : input;
+  let identifier = input.includes('.') ? input.split('.').slice(0, -1).join('.') : input;
   // Replace any characters besides letters, numbers, underscores, and dollar signs with underscores
   identifier = identifier.replace(/[^\p{L}\p{N}_$]/gu, '_');
   // Ensure it starts with a letter
@@ -49,8 +44,7 @@ const toIdentifier = (input: string): string => {
 };
 export const toIdentifierForTest = toIdentifier;
 
-const toStringLiteral = (value: string) =>
-  `'${value.replace(/[\\']/g, '\\$&')}'`;
+const toStringLiteral = (value: string) => `'${value.replace(/[\\']/g, '\\$&')}'`;
 export const toStringLiteralForTest = toStringLiteral;
 
 const getImportModuleNames = (
@@ -102,9 +96,7 @@ const parseModule = async (filePath: string) => {
  *
  * fsRouterTypegenPlugin({ srcDir: 'src', slicesDir: '_fragments' });
  */
-export function fsRouterTypegenPlugin(
-  opts: { srcDir: string } & FsRouterDirs,
-): Plugin {
+export function fsRouterTypegenPlugin(opts: { srcDir: string } & FsRouterDirs): Plugin {
   return {
     name: 'waku:vite-plugins:fs-router-typegen',
     apply: 'serve',
@@ -166,10 +158,7 @@ export async function detectFsRouterUsage(srcDir: string): Promise<boolean> {
   }
 }
 
-export async function generateFsRouterTypes(
-  srcPath: string,
-  opts?: FsRouterDirs,
-) {
+export async function generateFsRouterTypes(srcPath: string, opts?: FsRouterDirs) {
   const {
     pagesDir = SRC_PAGES,
     apiDir = '_api',
@@ -179,10 +168,7 @@ export async function generateFsRouterTypes(
   const pagesPath = joinPath(srcPath, pagesDir);
   const nonPageDirs = new Set([apiDir, slicesDir, interceptorsDir]);
   // Recursively collect `.tsx` files in the given directory
-  const collectFiles = async (
-    dir: string,
-    files: string[] = [],
-  ): Promise<string[]> => {
+  const collectFiles = async (dir: string, files: string[] = []): Promise<string[]> => {
     // TODO revisit recursive option for readdir once more stable
     // https://nodejs.org/docs/latest-v20.x/api/fs.html#direntparentpath
     const entries = await readdir(dir, { withFileTypes: true });
@@ -252,9 +238,7 @@ export async function generateFsRouterTypes(
     }
 
     const hasAnyGetConfig = fileInfo.some((file) => file.hasGetConfig);
-    const getConfigFiles = [...fileInfo, ...layoutInfo].filter(
-      (file) => file.hasGetConfig,
-    );
+    const getConfigFiles = [...fileInfo, ...layoutInfo].filter((file) => file.hasGetConfig);
     const lines: string[] = [
       '// deno-fmt-ignore-file',
       '// biome-ignore-all format: generated types do not need formatting',
@@ -275,11 +259,7 @@ export async function generateFsRouterTypes(
       }
     }
 
-    lines.push(
-      '',
-      '// prettier-ignore',
-      fileInfo.length ? 'type Page =' : 'type Page = never',
-    );
+    lines.push('', '// prettier-ignore', fileInfo.length ? 'type Page =' : 'type Page = never');
     for (const file of fileInfo) {
       const moduleName = moduleNames[file.src];
       if (file.hasGetConfig) {
@@ -287,9 +267,7 @@ export async function generateFsRouterTypes(
           `| ({ path: ${toStringLiteral(file.path)} } & GetConfigResponse<typeof ${moduleName}_getConfig>)`,
         );
       } else {
-        lines.push(
-          `| { path: ${toStringLiteral(file.path)}; render: 'static' }`,
-        );
+        lines.push(`| { path: ${toStringLiteral(file.path)}; render: 'static' }`);
       }
     }
     lines[lines.length - 1] += ';';
@@ -319,9 +297,7 @@ export async function generateFsRouterTypes(
       ...(layoutInfo.length ? ['    layouts: Layout;'] : []),
       '  }',
       ...(hasAnyGetConfig
-        ? [
-            '  interface SearchCodecsConfig extends SearchCodecsForPages<Page> {}',
-          ]
+        ? ['  interface SearchCodecsConfig extends SearchCodecsForPages<Page> {}']
         : []),
       '}',
       '',

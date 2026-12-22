@@ -6,17 +6,10 @@ const BUILD_METADATA_KEY = 'metadata-key';
 const BUILD_METADATA_VALUE = 'metadata-value';
 
 export default adapter({
-  handleRequest: async (
-    input,
-    { renderRsc, renderHtmlFallback, loadBuildMetadata },
-  ) => {
+  handleRequest: async (input, { renderRsc, renderHtmlFallback, loadBuildMetadata }) => {
     const enhanced = input.req.headers.get('X-Enhancer');
     if (input.type === 'rsc') {
-      if (
-        input.rscPath === 'first' ||
-        input.rscPath === 'second' ||
-        input.rscPath === 'third'
-      ) {
+      if (input.rscPath === 'first' || input.rscPath === 'second' || input.rscPath === 'third') {
         return renderRsc(
           {
             enhancedBy: null,
@@ -47,9 +40,7 @@ export default adapter({
       const value = await input.fn(...input.args);
       return renderRsc(
         {
-          ...(value === 'update-content'
-            ? { Content: <p>updated content</p> }
-            : {}),
+          ...(value === 'update-content' ? { Content: <p>updated content</p> } : {}),
           ...(enhanced ? { EnhancerInput: enhanced } : {}),
         },
         { value },

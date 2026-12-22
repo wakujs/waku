@@ -141,10 +141,7 @@ If you use the Minimal API, create the integration with `createJotaiIntegration`
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
-import {
-  Root_UNSTABLE as Root,
-  Slot_UNSTABLE as Slot,
-} from 'waku/minimal/client';
+import { Root_UNSTABLE as Root, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 import { createJotaiIntegration } from 'waku-jotai/minimal/client';
 
 const jotai = createJotaiIntegration();
@@ -201,9 +198,7 @@ import { countAtom } from '../state/count';
 
 export const Counter = () => {
   const [count, setCount] = useAtom(countAtom);
-  return (
-    <button onClick={() => setCount((count) => count + 1)}>{count}</button>
-  );
+  return <button onClick={() => setCount((count) => count + 1)}>{count}</button>;
 };
 ```
 

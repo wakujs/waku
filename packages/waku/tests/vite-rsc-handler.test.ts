@@ -3,15 +3,11 @@ import type { Handlers } from '../src/lib/types.js';
 import { DEBUG_ID_HEADER } from '../src/lib/utils-isomorphic/react-debug-channel.js';
 import { cancelRender } from '../src/lib/utils-isomorphic/render-cancellation.js';
 import { createServerEntryAdapter } from '../src/lib/vite-rsc/handler.js';
-import {
-  requestNotFound,
-  unstable_defineRouter,
-} from '../src/router/server.js';
+import { requestNotFound, unstable_defineRouter } from '../src/router/server.js';
 
 const mocks = vi.hoisted(() => ({
   render: vi.fn(
-    (_data: unknown, _options?: object) =>
-      new ReadableStream({ start: (c) => c.close() }),
+    (_data: unknown, _options?: object) => new ReadableStream({ start: (c) => c.close() }),
   ),
   loadServerAction: vi.fn(),
 }));
@@ -56,21 +52,18 @@ afterEach(() => {
 test.each([
   { method: 'GET', headers: {}, status: 405 },
   { method: 'POST', headers: { origin: 'https://other.example' }, status: 403 },
-])(
-  'returns $status when action parsing rejects $method',
-  async ({ method, headers, status }) => {
-    const handle = vi.fn();
-    const response = await runtime(handle).processRequest(
-      new Request('https://app.example/RSC/F/actions/save.txt', {
-        method,
-        headers,
-        ...(method === 'POST' ? { body: '[]' } : {}),
-      }),
-    );
-    expect(response?.status).toBe(status);
-    expect(handle).not.toHaveBeenCalled();
-  },
-);
+])('returns $status when action parsing rejects $method', async ({ method, headers, status }) => {
+  const handle = vi.fn();
+  const response = await runtime(handle).processRequest(
+    new Request('https://app.example/RSC/F/actions/save.txt', {
+      method,
+      headers,
+      ...(method === 'POST' ? { body: '[]' } : {}),
+    }),
+  );
+  expect(response?.status).toBe(status);
+  expect(handle).not.toHaveBeenCalled();
+});
 
 test.each([
   { message: "server reference not found 'actions#save'", status: 404 },
@@ -98,9 +91,7 @@ test('returns an HTTP rejection without encoding it in Flight', async () => {
   const { processRequest } = runtime(async () => {
     throw rejected;
   });
-  expect(await processRequest(new Request('https://app.example/page'))).toBe(
-    rejected,
-  );
+  expect(await processRequest(new Request('https://app.example/page'))).toBe(rejected);
 });
 
 test.each(['resolver', 'interceptor'] as const)(
@@ -180,12 +171,8 @@ test('marks runtime streams private before their bodies finish', async () => {
     },
   });
   mocks.render.mockReturnValueOnce(stream);
-  const { processRequest } = runtime(async (_input, utils) =>
-    utils.renderRsc({}),
-  );
-  const response = await processRequest(
-    new Request('https://app.example/RSC/page.txt'),
-  );
+  const { processRequest } = runtime(async (_input, utils) => utils.renderRsc({}));
+  const response = await processRequest(new Request('https://app.example/RSC/page.txt'));
   try {
     expect(response?.status).toBe(200);
     expect(response?.headers.get('cache-control')).toBe('private, no-store');
@@ -197,12 +184,8 @@ test('marks runtime streams private before their bodies finish', async () => {
 });
 
 test('varies a runtime stream by the client etags header', async () => {
-  const { processRequest } = runtime(async (_input, utils) =>
-    utils.renderRsc({}),
-  );
-  const response = await processRequest(
-    new Request('https://app.example/RSC/page.txt'),
-  );
+  const { processRequest } = runtime(async (_input, utils) => utils.renderRsc({}));
+  const response = await processRequest(new Request('https://app.example/RSC/page.txt'));
   expect(response?.headers.get('vary')).toBe('X-Waku-Etags');
 });
 
@@ -211,9 +194,7 @@ test('preserves an explicit response cache policy', async () => {
     headers: { 'cache-control': 'public, max-age=60' },
   });
   const { processRequest } = runtime(async () => response);
-  expect(
-    await processRequest(new Request('https://app.example/RSC/page.txt')),
-  ).toBe(response);
+  expect(await processRequest(new Request('https://app.example/RSC/page.txt'))).toBe(response);
   expect(response.headers.get('cache-control')).toBe('public, max-age=60');
 });
 
@@ -244,9 +225,7 @@ test('reports an ordinary handler failure as a generic 500', async () => {
   const { processRequest } = runtime(async () => {
     throw error;
   });
-  const response = await processRequest(
-    new Request('https://app.example/page'),
-  );
+  const response = await processRequest(new Request('https://app.example/page'));
   expect(response?.status).toBe(500);
   expect(await response?.text()).toBe('Internal Server Error');
   expect(warning).toHaveBeenCalledOnce();
@@ -346,9 +325,7 @@ test.each(['http', 'rsc'] as const)(
     const { processRequest } = runtime(async () => cancelRender());
     const response = await processRequest(
       new Request(
-        type === 'http'
-          ? 'https://app.example/page'
-          : 'https://app.example/RSC/fragment.txt',
+        type === 'http' ? 'https://app.example/page' : 'https://app.example/RSC/fragment.txt',
       ),
     );
     expect(response?.status).toBe(type === 'http' ? 204 : 200);

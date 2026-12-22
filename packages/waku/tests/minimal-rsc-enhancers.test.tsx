@@ -5,16 +5,10 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ETAGS_HEADER, ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
 import { DEBUG_ID_HEADER } from '../src/lib/utils-isomorphic/react-debug-channel.js';
-import {
-  callServerRsc,
-  shouldReloadForBuildIdMismatch,
-} from '../src/minimal/client-runtime.js';
+import { callServerRsc, shouldReloadForBuildIdMismatch } from '../src/minimal/client-runtime.js';
 import { adoptElements } from '../src/minimal/client-utils/element-etags.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
-import type {
-  RequestRsc,
-  RscEnhancer,
-} from '../src/minimal/client-utils/root-store.js';
+import type { RequestRsc, RscEnhancer } from '../src/minimal/client-utils/root-store.js';
 import {
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
@@ -25,8 +19,7 @@ import {
 
 vi.mock('react-server-dom-webpack/client', () => ({
   default: {
-    createFromFetch: async (response: Promise<Response>) =>
-      (await response).json(),
+    createFromFetch: async (response: Promise<Response>) => (await response).json(),
     encodeReply: async (value: unknown) => JSON.stringify(value),
     createTemporaryReferenceSet: () => new Map(),
   },
@@ -52,10 +45,7 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
-const mount = async (
-  path: string,
-  rscEnhancers: readonly RscEnhancer[] = [],
-) => {
+const mount = async (path: string, rscEnhancers: readonly RscEnhancer[] = []) => {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -133,11 +123,7 @@ test('fallback bootstrap runs the configured pipeline once across suspended Stri
   };
   const enhancers = [enhance];
   const App = () => (
-    <Root
-      initialRscPath="bootstrap"
-      initialRscParams="input"
-      rscEnhancers={enhancers}
-    >
+    <Root initialRscPath="bootstrap" initialRscParams="input" rscEnhancers={enhancers}>
       <Slot id="content" />
     </Root>
   );
@@ -157,9 +143,7 @@ test('fallback bootstrap runs the configured pipeline once across suspended Stri
   expect(container.textContent).toBe('pending');
   expect(request).toHaveBeenCalledOnce();
   expect(String(request.mock.lastCall![0])).toContain('/bootstrap-enhanced');
-  expect(
-    new Headers(request.mock.lastCall![1]?.headers).get('authorization'),
-  ).toBe('bootstrap');
+  expect(new Headers(request.mock.lastCall![1]?.headers).get('authorization')).toBe('bootstrap');
   expect(JSON.parse(request.mock.lastCall![1]!.body as string)).toEqual({
     input: 'input',
   });
@@ -227,8 +211,7 @@ test('streamed hydration bypasses enhancers without another network request', as
     throw new Error('unexpected enhancer');
   });
   const container = document.createElement('div');
-  container.innerHTML =
-    '<meta name="generator" content="Waku"><div>initial</div>';
+  container.innerHTML = '<meta name="generator" content="Waku"><div>initial</div>';
   document.body.append(container);
   const errors = vi.fn();
   await act(async () => {
@@ -259,9 +242,7 @@ test('a whole cached response applies to the request-time Root', async () => {
     (...args) =>
       (cached ??= next(...args));
   const first = await mount('first', [cache]);
-  request.mockImplementation(async () =>
-    Response.json({ content: 'cached', _value: 'value' }),
-  );
+  request.mockImplementation(async () => Response.json({ content: 'cached', _value: 'value' }));
   await act(async () => {
     expect(await callServerRsc('file#action', [])).toBe('value');
   });
@@ -287,10 +268,7 @@ test('composes logical inputs, transport, and decoded elements', async () => {
         const headers = new Headers(init?.headers);
         headers.set('scoped', 'yes');
         const response = await options.fetch(input, { ...init, headers });
-        return new Response(
-          (await response.text()).replace('server', 'raw'),
-          response,
-        );
+        return new Response((await response.text()).replace('server', 'raw'), response);
       },
     });
     order.push('first result');
@@ -308,11 +286,7 @@ test('composes logical inputs, transport, and decoded elements', async () => {
   const root = await mount('initial', [first, second]);
   const controller = new AbortController();
   request.mockImplementation(async () => Response.json({ content: 'server' }));
-  const data = await root.fetch(
-    'next',
-    { count: 1 },
-    { signal: controller.signal },
-  );
+  const data = await root.fetch('next', { count: 1 }, { signal: controller.signal });
   expect(data.content).toBe('raw-decoded');
   expect(order).toEqual(['second', 'first', 'first result', 'second result']);
   const [url, init] = request.mock.lastCall!;
@@ -331,8 +305,7 @@ test('composes logical inputs, transport, and decoded elements', async () => {
 test('Root-bound requests stay isolated and actions keep their request-time enhancer chain', async () => {
   const firstEnhancer = vi.fn((path: string) => path + '-first');
   const first = await mount('first', [
-    (next) => (path, params, options) =>
-      next(firstEnhancer(path), params, options),
+    (next) => (path, params, options) => next(firstEnhancer(path), params, options),
   ]);
   const actionTypes: string[] = [];
   const second = await mount('second', [
@@ -375,9 +348,7 @@ test('filtering action elements preserves the return value and Minimal build che
         return { elements: {}, value };
       },
   ]);
-  request.mockImplementation(async () =>
-    Response.json({ _value: 'result', content: 'changed' }),
-  );
+  request.mockImplementation(async () => Response.json({ _value: 'result', content: 'changed' }));
   await act(async () => {
     expect(await callServerRsc('file#action', [])).toBe('result');
   });
@@ -414,16 +385,12 @@ test('Root-bound fetches only claim validators from an explicit base', async () 
   });
   request.mockImplementation(async () => Response.json({}));
   await root.fetch('next');
-  expect(
-    new Headers(request.mock.lastCall![1]?.headers).get(ETAGS_HEADER),
-  ).toBe('{}');
-  expect(await root.fetch('next', undefined, { unstable_base: base })).toEqual(
-    {},
-  );
+  expect(new Headers(request.mock.lastCall![1]?.headers).get(ETAGS_HEADER)).toBe('{}');
+  expect(await root.fetch('next', undefined, { unstable_base: base })).toEqual({});
   expect((await root.getElements()).content).toBe('retained');
-  expect(
-    new Headers(request.mock.lastCall![1]?.headers).get(ETAGS_HEADER),
-  ).toBe('{"content":"version"}');
+  expect(new Headers(request.mock.lastCall![1]?.headers).get(ETAGS_HEADER)).toBe(
+    '{"content":"version"}',
+  );
 });
 
 test('configured enhancers compose in array order for fetches and actions', async () => {
@@ -458,8 +425,7 @@ test('configured entries are snapshotted while their request data stays live', a
   const enhancers = [localized];
   const first = await mount('first', enhancers);
   const second = await mount('second', [
-    (next) => (path, params, options) =>
-      next(path + '-second', params, options),
+    (next) => (path, params, options) => next(path + '-second', params, options),
   ]);
   enhancers[0] = replaced;
   await first.rerender([replaced]);
@@ -499,9 +465,7 @@ test('a descendant layout effect finds the configured pipeline on its first fetc
   });
   await Promise.all(pending);
   expect(pending).toHaveLength(2);
-  expect(
-    request.mock.calls.filter(([input]) => String(input).includes('/layout')),
-  ).toEqual([
+  expect(request.mock.calls.filter(([input]) => String(input).includes('/layout'))).toEqual([
     [expect.stringContaining('/layout-enhanced'), expect.anything()],
     [expect.stringContaining('/layout-enhanced'), expect.anything()],
   ]);
@@ -524,9 +488,7 @@ test('a development reload replaces server entries and retains omitted client sy
   await act(async () => {
     await root.merge({ obsolete: 'removed', [CLIENT_STATE]: 'retained' });
   });
-  request.mockImplementation(async () =>
-    Response.json({ content: 'reloaded' }),
-  );
+  request.mockImplementation(async () => Response.json({ content: 'reloaded' }));
 
   await act(async () => {
     (
@@ -535,9 +497,7 @@ test('a development reload replaces server entries and retains omitted client sy
   });
 
   expect(root.container.textContent).toBe('reloaded');
-  expect(
-    new Headers(request.mock.lastCall![1]?.headers).get('configured'),
-  ).toBe('yes');
+  expect(new Headers(request.mock.lastCall![1]?.headers).get('configured')).toBe('yes');
   const elements = await root.getElements();
   expect('obsolete' in elements).toBe(false);
   expect(elements[CLIENT_STATE]).toBe('retained');
@@ -557,17 +517,13 @@ test('a development reload keeps only the symbols the enhanced response omits', 
           elements: {
             ...elements,
             [RETAINED]: 'retained',
-            ...(version === 1
-              ? { [CLEARED]: 'clear me' }
-              : { [CLEARED]: undefined }),
+            ...(version === 1 ? { [CLEARED]: 'clear me' } : { [CLEARED]: undefined }),
           },
           value,
         };
       },
   ]);
-  request.mockImplementation(async () =>
-    Response.json({ content: 'reloaded' }),
-  );
+  request.mockImplementation(async () => Response.json({ content: 'reloaded' }));
   const reload = () =>
     act(async () => {
       (
@@ -604,9 +560,7 @@ test('a development server function call keeps its debug info in its response', 
     expect(await callServerRsc('file#action', [])).toBe('value');
   });
   expect(
-    request.mock.calls.map(([, init]) =>
-      new Headers(init?.headers).has(DEBUG_ID_HEADER),
-    ),
+    request.mock.calls.map(([, init]) => new Headers(init?.headers).has(DEBUG_ID_HEADER)),
   ).toEqual([true, false]);
 });
 

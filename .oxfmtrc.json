@@ -1,7 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "singleQuote": true,
-  "printWidth": 80,
   "sortTailwindcss": {
     "config": "./packages/website/tailwind.config.js",
     "functions": ["cx"]

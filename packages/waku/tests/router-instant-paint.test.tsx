@@ -1,21 +1,9 @@
 // @vitest-environment happy-dom
 
-import {
-  Suspense,
-  act,
-  lazy,
-  startTransition,
-  use,
-  useEffect,
-  useState,
-} from 'react';
+import { Suspense, act, lazy, startTransition, use, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import {
-  ETAGS_HEADER,
-  ETAGS_ID,
-  IMMUTABLE_ETAG,
-} from '../src/lib/utils-isomorphic/etags.js';
+import { ETAGS_HEADER, ETAGS_ID, IMMUTABLE_ETAG } from '../src/lib/utils-isomorphic/etags.js';
 import {
   Children_UNSTABLE as Children,
   Slot_UNSTABLE as Slot,
@@ -24,10 +12,7 @@ import {
   useMergeElements_UNSTABLE as useMergeElements,
 } from '../src/minimal/client.js';
 import { Router, useRouter } from '../src/router/client.js';
-import {
-  IS_STATIC_ID,
-  ROUTE_ID,
-} from '../src/router/isomorphic-utils/router-protocol.js';
+import { IS_STATIC_ID, ROUTE_ID } from '../src/router/isomorphic-utils/router-protocol.js';
 
 type Payload = Record<string, unknown>;
 
@@ -50,16 +35,9 @@ vi.mock('react-server-dom-webpack/client', () => ({
   },
 }));
 
-const respond = (
-  path: string,
-  payload: Payload | Promise<Payload>,
-  query = '',
-) => {
+const respond = (path: string, payload: Payload | Promise<Payload>, query = '') => {
   const url = `/RSC/R${path}.txt?${new URLSearchParams({ query })}`;
-  testHoisted.responses.set(url, [
-    ...(testHoisted.responses.get(url) ?? []),
-    payload,
-  ]);
+  testHoisted.responses.set(url, [...(testHoisted.responses.get(url) ?? []), payload]);
 };
 
 let router: ReturnType<typeof useRouter> | undefined;
@@ -79,12 +57,7 @@ const layout = () => (
   </>
 );
 
-const routePayload = (
-  path: string,
-  shell: unknown,
-  extra: Payload = {},
-  query = '',
-): Payload => ({
+const routePayload = (path: string, shell: unknown, extra: Payload = {}, query = ''): Payload => ({
   root: layout(),
   [`route:${path}`]: shell,
   ...extra,
@@ -111,9 +84,7 @@ const nextPage = () => (
 beforeAll(() => {
   (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
   vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
-  vi.spyOn(globalThis, 'fetch').mockImplementation(
-    async (input) => new Response(String(input)),
-  );
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => new Response(String(input)));
 });
 
 afterAll(() => {
@@ -192,10 +163,7 @@ test('an instant navigation paints a primitive shell before its response', async
 
 test('an instant shell stays painted while the response copy is streaming', async () => {
   window.history.replaceState({}, '', '/streamed');
-  respond(
-    '/streamed',
-    routePayload('/streamed', nextPage(), { clock: 'before' }),
-  );
+  respond('/streamed', routePayload('/streamed', nextPage(), { clock: 'before' }));
   respond('/start', startPayload());
   const streamed = Promise.withResolvers<Payload>();
   respond('/streamed', streamed.promise);
@@ -224,9 +192,7 @@ test('an instant shell stays painted while the response copy is streaming', asyn
   expect(container.textContent).toBe('nextwaiting');
 
   await act(async () => {
-    streamed.resolve(
-      routePayload('/streamed', <StreamingShell />, { clock: 'after' }),
-    );
+    streamed.resolve(routePayload('/streamed', <StreamingShell />, { clock: 'after' }));
     await navigated;
   });
 
@@ -277,14 +243,7 @@ test('an instant shell painted from a prefetch stays while the response copy is 
   expect(container.textContent).toBe('nextwaiting');
 
   await act(async () => {
-    q1.resolve(
-      routePayload(
-        '/prefetched',
-        <StreamingShell />,
-        { clock: 'after' },
-        'q=1',
-      ),
-    );
+    q1.resolve(routePayload('/prefetched', <StreamingShell />, { clock: 'after' }, 'q=1'));
     await navigated;
   });
 
@@ -384,9 +343,10 @@ test.each(['remove', 'replace'] as const)(
       expect(container.textContent).toBe('prefetched shellwaiting');
       const fetch = vi.mocked(globalThis.fetch);
       const requestHeaders = new Headers(fetch.mock.lastCall![1]?.headers);
-      expect(
-        JSON.parse(requestHeaders.get(ETAGS_HEADER) ?? '{}'),
-      ).toMatchObject({ [slotId]: IMMUTABLE_ETAG, sidebar: 'prefetched-v1' });
+      expect(JSON.parse(requestHeaders.get(ETAGS_HEADER) ?? '{}')).toMatchObject({
+        [slotId]: IMMUTABLE_ETAG,
+        sidebar: 'prefetched-v1',
+      });
       await act(async () => {
         startTransition(() => {
           void merge!({}, (prevPromise) =>
@@ -421,14 +381,10 @@ test.each(['remove', 'replace'] as const)(
       expect(container.querySelector('h1')?.textContent).toBe(
         change === 'replace' ? 'client shell' : 'prefetched shell',
       );
-      expect(container.querySelector('aside')?.textContent).toBe(
-        'client sidebar',
+      expect(container.querySelector('aside')?.textContent).toBe('client sidebar');
+      expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+        '/prefetch-only?q=live#details',
       );
-      expect(
-        window.location.pathname +
-          window.location.search +
-          window.location.hash,
-      ).toBe('/prefetch-only?q=live#details');
       respond('/prefetch-next', {
         'route:/prefetch-next': <p>next destination</p>,
         [ROUTE_ID]: ['/prefetch-next', ''],
@@ -439,9 +395,7 @@ test.each(['remove', 'replace'] as const)(
       });
       const nextHeaders = new Headers(fetch.mock.lastCall![1]?.headers);
       const etags = JSON.parse(nextHeaders.get(ETAGS_HEADER) ?? '{}');
-      expect(etags[slotId]).toBe(
-        change === 'replace' ? undefined : IMMUTABLE_ETAG,
-      );
+      expect(etags[slotId]).toBe(change === 'replace' ? undefined : IMMUTABLE_ETAG);
       expect(etags.sidebar).toBeUndefined();
       expect(container.textContent).toBe('next destination');
     } finally {
@@ -530,9 +484,7 @@ test('two Roots settle a shared instant response after an update in only one Roo
         <>
           {ids.map((id) => (
             <section key={id} data-root={id}>
-              <Router
-                initialRoute={{ path: `/shared-${id}`, query: '', hash: '' }}
-              />
+              <Router initialRoute={{ path: `/shared-${id}`, query: '', hash: '' }} />
             </section>
           ))}
         </>,

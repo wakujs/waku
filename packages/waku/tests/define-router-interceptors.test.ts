@@ -29,10 +29,7 @@ const makeStream = () =>
     },
   });
 
-const make404Router = (
-  renderer: () => ReactNode,
-  unstable_interceptors: HandlerInterceptor[],
-) =>
+const make404Router = (renderer: () => ReactNode, unstable_interceptors: HandlerInterceptor[]) =>
   createConfiguredRouter({
     getConfigs: async () => [
       {
@@ -62,8 +59,7 @@ const callHandleRequest = (
       renderHtml: vi
         .fn<RenderHtml>()
         .mockImplementation(
-          async (_stream, _html, { status } = {}) =>
-            new Response('ok', { status: status ?? 200 }),
+          async (_stream, _html, { status } = {}) => new Response('ok', { status: status ?? 200 }),
         ),
       renderHtmlFallback: vi.fn(),
       loadBuildMetadata: vi.fn(),
@@ -161,9 +157,7 @@ describe('define-router handler interceptors', () => {
         cancelRender();
       },
     ]);
-    await expect(callHandleRequest(router)).rejects.toSatisfy(
-      isRenderCancellation,
-    );
+    await expect(callHandleRequest(router)).rejects.toSatisfy(isRenderCancellation);
     expect(render).not.toHaveBeenCalled();
   });
 

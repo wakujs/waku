@@ -28,13 +28,11 @@ test('EOF completes a pending BYOB read after the weak value was published', asy
   });
   const reader = output.getReader({ mode: 'byob' });
   source.enqueue(
-    encoder.encode(
-      '1:' + JSON.stringify(await markers.INTENT) + '\n0:{"INTENT":"$@1"}\n',
-    ),
+    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n0:{"INTENT":"$@1"}\n'),
   );
-  expect(
-    new TextDecoder().decode((await reader.read(new Uint8Array(1024))).value),
-  ).toBe('1:"ready"\n0:{"INTENT":"$@1"}\n');
+  expect(new TextDecoder().decode((await reader.read(new Uint8Array(1024))).value)).toBe(
+    '1:"ready"\n0:{"INTENT":"$@1"}\n',
+  );
   const pending = reader.read(new Uint8Array(1024));
   source.close();
   await reader.closed;
@@ -50,9 +48,7 @@ test('tee branches keep independent buffers when a consumer transfers a chunk', 
     INTENT: weak.promise,
   });
   const root = '0:{"INTENT":"$@1"}\n';
-  source.enqueue(
-    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root),
-  );
+  source.enqueue(encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root));
   source.close();
   const [decoded, injected] = output.tee();
   const decodedReader = decoded.getReader();
@@ -70,9 +66,7 @@ test('buffered text survives transferring the preceding binary tail', async () =
   const { source, markers, output } = controlledRender({
     INTENT: weak.promise,
   });
-  source.enqueue(
-    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n2:b4,AB'),
-  );
+  source.enqueue(encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n2:b4,AB'));
   const reader = output.getReader();
   expect(new TextDecoder().decode((await reader.read()).value)).toBe('2:b4,AB');
   source.enqueue(encoder.encode('CD3:{"text":"hel'));
@@ -106,11 +100,7 @@ test('weak publication precedes a buffered ordinary row', async () => {
   });
   const text = new Response(output).text();
   const prefix = 'x'.repeat(256);
-  source.enqueue(
-    encoder.encode(
-      '1:' + JSON.stringify(await marker) + '\n0:{"text":"' + prefix,
-    ),
-  );
+  source.enqueue(encoder.encode('1:' + JSON.stringify(await marker) + '\n0:{"text":"' + prefix));
   await new Promise<void>((resolve) => setImmediate(resolve));
   weak.resolve('intent');
   source.enqueue(encoder.encode('tail"}\n'));
@@ -135,11 +125,7 @@ test('embedded binary newlines cannot become weak publication boundaries', async
   });
   const payload = 'first\nsecond\n';
   const header = '2:o' + payload.length.toString(16) + ',';
-  source.enqueue(
-    encoder.encode(
-      '1:' + JSON.stringify(await marker) + '\n' + header + 'first\n',
-    ),
-  );
+  source.enqueue(encoder.encode('1:' + JSON.stringify(await marker) + '\n' + header + 'first\n'));
   const reader = output.getReader();
   const first = await reader.read();
   const parts = [first.value!];
@@ -153,13 +139,9 @@ test('embedded binary newlines cannot become weak publication boundaries', async
     }
     parts.push(part.value);
   }
-  const actual = await new Response(
-    new Blob(parts.map((part) => new Uint8Array(part))),
-  ).text();
+  const actual = await new Response(new Blob(parts.map((part) => new Uint8Array(part)))).text();
   expect(actual).toContain(header + payload);
-  expect(actual.indexOf('1:"intent"\n')).toBeGreaterThanOrEqual(
-    header.length + payload.length,
-  );
+  expect(actual.indexOf('1:"intent"\n')).toBeGreaterThanOrEqual(header.length + payload.length);
 });
 
 test('coalesced resolutions publish before buffered text rows', async () => {
@@ -221,19 +203,13 @@ test('resolution at a boundary publishes while the source is idle', async () => 
     INTENT: weak.promise,
   });
   source.enqueue(
-    encoder.encode(
-      '1:' + JSON.stringify(await markers.INTENT) + '\n0:{"INTENT":"$@1"}\n',
-    ),
+    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n0:{"INTENT":"$@1"}\n'),
   );
   const reader = output.getReader();
-  expect(new TextDecoder().decode((await reader.read()).value)).toBe(
-    '0:{"INTENT":"$@1"}\n',
-  );
+  expect(new TextDecoder().decode((await reader.read()).value)).toBe('0:{"INTENT":"$@1"}\n');
   const publication = reader.read();
   weak.resolve('late');
-  expect(new TextDecoder().decode((await publication).value)).toBe(
-    '1:"late"\n',
-  );
+  expect(new TextDecoder().decode((await publication).value)).toBe('1:"late"\n');
   source.close();
   expect((await reader.read()).done).toBe(true);
 });
@@ -244,18 +220,14 @@ test('source closure stops weak publication while output reads are paused', asyn
     INTENT: weak.promise,
   });
   const root = '0:{"INTENT":"$@1"}\n';
-  source.enqueue(
-    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root),
-  );
+  source.enqueue(encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root));
   const reader = output.getReader();
   try {
     expect(new TextDecoder().decode((await reader.read()).value)).toBe(root);
     source.close();
     await new Promise<void>((resolve) => setImmediate(resolve));
     weak.resolve('too late');
-    expect(new TextDecoder().decode((await reader.read()).value)).toBe(
-      '1:"$undefined"\n',
-    );
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe('1:"$undefined"\n');
     expect((await reader.read()).done).toBe(true);
   } finally {
     await reader.cancel();
@@ -268,9 +240,7 @@ test('source failure rejects paused output before a later weak resolution', asyn
     INTENT: weak.promise,
   });
   const root = '0:{"INTENT":"$@1"}\n';
-  source.enqueue(
-    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root),
-  );
+  source.enqueue(encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root));
   const reader = output.getReader();
   const closed = reader.closed.catch((error: unknown) => error);
   const error = new Error('source failed');
@@ -294,9 +264,7 @@ test.each(['2:', '2:o4', '2:{"value":"'])(
       INTENT: weak.promise,
     });
     const root = '0:{"INTENT":"$@1"}\n';
-    source.enqueue(
-      encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root),
-    );
+    source.enqueue(encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + root));
     const reader = output.getReader();
     expect(new TextDecoder().decode((await reader.read()).value)).toBe(root);
     const published = vi.fn();
@@ -331,9 +299,7 @@ test('one-byte chunks preserve UTF-8, binary, aliases and unused EOF completion'
   const text = '日本語⛩️\n1:"not a marker"\n';
   const binary = new Uint8Array([0, 255, 10, 49, 58, 34, 10, 44]);
   const ordinary = new Uint8Array([
-    ...encoder.encode(
-      '3:T' + encoder.encode(text).length.toString(16) + ',' + text,
-    ),
+    ...encoder.encode('3:T' + encoder.encode(text).length.toString(16) + ',' + text),
     ...encoder.encode('4:o' + binary.length.toString(16) + ','),
     ...binary,
     ...encoder.encode('5:"done"\n'),
@@ -371,8 +337,7 @@ test('fragmented ordinary records retain their bytes after subsequent records', 
   });
   const first = '0:{"INTENT":"$@1","value":"first"}\n';
   const second = '2:{"value":"second"}\n';
-  const input =
-    first + '1:' + JSON.stringify(await markers.INTENT) + '\n' + second;
+  const input = first + '1:' + JSON.stringify(await markers.INTENT) + '\n' + second;
   for (const byte of encoder.encode(input)) {
     source.enqueue(new Uint8Array([byte]));
   }
@@ -386,9 +351,7 @@ test('fragmented ordinary records retain their bytes after subsequent records', 
     }
     parts.push(part.value);
   }
-  const actual = await new Response(
-    new Blob(parts.map((part) => new Uint8Array(part))),
-  ).text();
+  const actual = await new Response(new Blob(parts.map((part) => new Uint8Array(part)))).text();
   expect(actual).toBe(first + second + '1:"$undefined"\n');
 });
 
@@ -398,12 +361,7 @@ test('cancellation before a safe boundary avoids encoding a large resolved value
     INTENT: weak.promise,
   });
   source.enqueue(
-    encoder.encode(
-      '1:' +
-        JSON.stringify(await markers.INTENT) +
-        '\n0:o200,' +
-        'x'.repeat(256),
-    ),
+    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n0:o200,' + 'x'.repeat(256)),
   );
   const reader = output.getReader();
   await reader.read();
@@ -421,25 +379,18 @@ test('cancellation before a safe boundary avoids encoding a large resolved value
   }
 });
 
-test.each([
-  'a',
-  '2:o',
-  '2:o4,abc',
-  '0:{"text":"unfinished',
-  '0:{"text":"' + 'x'.repeat(256),
-])('EOF rejects a truncated Flight record: %s', async (tail) => {
-  const weak = createWeakPromise();
-  const { source, markers, output } = controlledRender({
-    INTENT: weak.promise,
-  });
-  source.enqueue(
-    encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + tail),
-  );
-  source.close();
-  await expect(new Response(output).text()).rejects.toThrow(
-    'Truncated Flight record',
-  );
-});
+test.each(['a', '2:o', '2:o4,abc', '0:{"text":"unfinished', '0:{"text":"' + 'x'.repeat(256)])(
+  'EOF rejects a truncated Flight record: %s',
+  async (tail) => {
+    const weak = createWeakPromise();
+    const { source, markers, output } = controlledRender({
+      INTENT: weak.promise,
+    });
+    source.enqueue(encoder.encode('1:' + JSON.stringify(await markers.INTENT) + '\n' + tail));
+    source.close();
+    await expect(new Response(output).text()).rejects.toThrow('Truncated Flight record');
+  },
+);
 
 test('source completion drains marker-only chunks and queued records without output reads', async () => {
   const weak = createWeakPromise();
@@ -469,7 +420,5 @@ test('source completion drains marker-only chunks and queued records without out
   await new Promise<void>((resolve) => setImmediate(resolve));
   expect(reads).toBe(2);
   weak.resolve('too late');
-  expect(await new Response(output).text()).toBe(
-    '0:{"INTENT":"$@1"}\n1:"$undefined"\n',
-  );
+  expect(await new Response(output).text()).toBe('0:{"INTENT":"$@1"}\n1:"$undefined"\n');
 });

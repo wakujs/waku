@@ -1,9 +1,7 @@
 export default function Page() {
   return (
     <main>
-      <h1 data-testid="custom-user-adapter-heading">
-        Hello from custom user adapter
-      </h1>
+      <h1 data-testid="custom-user-adapter-heading">Hello from custom user adapter</h1>
     </main>
   );
 }

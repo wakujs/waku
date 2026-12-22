@@ -37,16 +37,10 @@ export default adapter({
         );
       }
       if (input.pathname === '/') {
-        return renderHtml(
-          await renderRsc({ App: <App name="Waku" /> }),
-          <Slot id="App" />,
-        );
+        return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />);
       }
       if (input.pathname === '/test') {
-        return renderHtml(
-          await renderRsc({ TestApp: <TestApp /> }),
-          <Slot id="TestApp" />,
-        );
+        return renderHtml(await renderRsc({ TestApp: <TestApp /> }), <Slot id="TestApp" />);
       }
     }
   },

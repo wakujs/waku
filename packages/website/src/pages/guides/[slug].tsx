@@ -5,9 +5,7 @@ type BlogArticlePageProps = {
   params: { slug: string };
 };
 
-export default async function BlogArticlePage({
-  params: { slug },
-}: BlogArticlePageProps) {
+export default async function BlogArticlePage({ params: { slug } }: BlogArticlePageProps) {
   return <PostPage slug={slug} folder="../../docs/guides" />;
 }
 

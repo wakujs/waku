@@ -6,9 +6,7 @@ export const Greeting = () => {
   return (
     <>
       <p data-testid="greeting">{greeting}</p>
-      <button onClick={async () => setGreeting(await greet('Waku'))}>
-        Greet
-      </button>
+      <button onClick={async () => setGreeting(await greet('Waku'))}>Greet</button>
     </>
   );
 };

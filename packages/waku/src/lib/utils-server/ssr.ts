@@ -123,9 +123,7 @@ export function getBootstrapPreamble(options: {
     ${
       options.initialRsc
         ? `
-    globalThis.__WAKU_INITIAL_RSC__ = ${createInitialRscEntryCode(
-      options.debugId,
-    )};
+    globalThis.__WAKU_INITIAL_RSC__ = ${createInitialRscEntryCode(options.debugId)};
     `
         : ''
     }

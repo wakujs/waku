@@ -24,8 +24,7 @@ export function getInitialRscEntry(
   rscEnhancers?: readonly RscEnhancer[],
 ): Promise<Elements> {
   const index = initialRscEntries.findIndex(
-    (item) =>
-      item[0] === rscPath && item[1] === rscParams && item[3] === rscEnhancers,
+    (item) => item[0] === rscPath && item[1] === rscParams && item[3] === rscEnhancers,
   );
   if (index !== -1) {
     const entry = initialRscEntries[index]!;
@@ -47,8 +46,7 @@ export function releaseInitialRscEntry(
   elements: Promise<Elements>,
 ): void {
   const index = initialRscEntries.findIndex(
-    (item) =>
-      item[0] === rscPath && item[1] === rscParams && item[2] === elements,
+    (item) => item[0] === rscPath && item[1] === rscParams && item[2] === elements,
   );
   if (index !== -1) {
     initialRscEntries.splice(index, 1);

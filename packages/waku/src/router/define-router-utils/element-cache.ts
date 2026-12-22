@@ -16,9 +16,7 @@ const base64ToBytes = (base64: string) =>
 
 type CacheId = string;
 
-export function createElementCache(
-  onSerialize?: (cacheId: CacheId, data: string) => void,
-) {
+export function createElementCache(onSerialize?: (cacheId: CacheId, data: string) => void) {
   const cache = new Map<CacheId, Promise<Uint8Array>>();
   return {
     preload: (cacheId: CacheId, data: string) => {
@@ -26,21 +24,19 @@ export function createElementCache(
     },
     has: (cacheId: CacheId) => cache.has(cacheId),
     get: (cacheId: CacheId) =>
-      cache
-        .get(cacheId)
-        ?.then((result) => deserializeRsc(result) as Promise<ReactNode>),
+      cache.get(cacheId)?.then((result) => deserializeRsc(result) as Promise<ReactNode>),
     set: async (cacheId: CacheId, render: ElementSource['render']) => {
       if (cache.has(cacheId)) {
         return;
       }
-      const entry = runImmutableRender(cacheId, async () =>
-        serializeRsc(await render()),
-      ).catch((error) => {
-        if (cache.get(cacheId) === entry) {
-          cache.delete(cacheId);
-        }
-        throw error;
-      });
+      const entry = runImmutableRender(cacheId, async () => serializeRsc(await render())).catch(
+        (error) => {
+          if (cache.get(cacheId) === entry) {
+            cache.delete(cacheId);
+          }
+          throw error;
+        },
+      );
       cache.set(cacheId, entry);
       const result = await entry;
       onSerialize?.(cacheId, bytesToBase64(result));
@@ -75,11 +71,6 @@ export function cacheElementSource(
 const getSlotCacheId = (slotId: string): CacheId => `slot/${slotId}`;
 export const getSlotCacheIdForTest = getSlotCacheId;
 
-export function getElementCacheId(
-  slotId: string,
-  source: ElementSource & { cacheKey?: string },
-) {
-  return source.cacheKey === undefined
-    ? getSlotCacheId(slotId)
-    : `key/${source.cacheKey}`;
+export function getElementCacheId(slotId: string, source: ElementSource & { cacheKey?: string }) {
+  return source.cacheKey === undefined ? getSlotCacheId(slotId) : `key/${source.cacheKey}`;
 }

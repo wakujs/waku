@@ -48,10 +48,7 @@ export const ClientLayout = ({ children }: { children: ReactNode }) => {
           <Link to="/no-error">/no-error</Link>
         </li>
       </ul>
-      <ErrorBoundary
-        FallbackComponent={FallbackComponent}
-        resetKeys={[path, query]}
-      >
+      <ErrorBoundary FallbackComponent={FallbackComponent} resetKeys={[path, query]}>
         {children}
       </ErrorBoundary>
     </div>

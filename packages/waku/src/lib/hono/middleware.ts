@@ -3,8 +3,7 @@ import { every } from 'hono/combine';
 import type { Hono } from 'hono/tiny';
 import type { ProcessRequest } from '../types.js';
 
-const hasPreparedHeaders = (c: Context) =>
-  !c.newResponse(null, 200).headers.keys().next().done;
+const hasPreparedHeaders = (c: Context) => !c.newResponse(null, 200).headers.keys().next().done;
 
 const withPreparedHeaders = (c: Context, res: Response) => {
   const { headers } = c.newResponse(null, {

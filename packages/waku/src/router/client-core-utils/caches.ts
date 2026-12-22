@@ -20,9 +20,7 @@ import { createSliceCache } from './slice-cache.js';
 
 type Elements = Readonly<Record<string | symbol, unknown>>;
 
-type RouteIntentObserver = (
-  signal: AbortSignal | undefined,
-) => (elements: Elements) => Elements;
+type RouteIntentObserver = (signal: AbortSignal | undefined) => (elements: Elements) => Elements;
 
 type CachedLoadOptions = LoadOptions & {
   /** `false` reuses the initial attempt without fetching. */
@@ -45,8 +43,7 @@ export function createRscParams(query: string): URLSearchParams {
 
 const createRouterCache = (fetchRsc: FetchRsc) => {
   let intentObserver: RouteIntentObserver | undefined;
-  const captureRouteIntentScope = (signal?: AbortSignal) =>
-    intentObserver?.(signal);
+  const captureRouteIntentScope = (signal?: AbortSignal) => intentObserver?.(signal);
   const fetchRouteElements: FetchRsc = async (...args) => {
     const [, , options] = args;
     const applyIntent = captureRouteIntentScope(options?.signal);
@@ -95,10 +92,7 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
         options,
       );
     },
-    hasCachedShell: (
-      route: RouteProps,
-      currentElements: Record<string, unknown>,
-    ): boolean => {
+    hasCachedShell: (route: RouteProps, currentElements: Record<string, unknown>): boolean => {
       const slotId = getRouteSlotId(route.path);
       const prefetched = getPrefetchedElements(route);
       return (
@@ -117,28 +111,22 @@ const createRouterCache = (fetchRsc: FetchRsc) => {
      * maps. Combine patches with the retained base when reading a full snapshot.
      * Cached synchronous commits belong to the binding.
      */
-    load: async (
-      requested: RouteProps,
-      opts: CachedLoadOptions,
-    ): Promise<LoadOutcome> => {
+    load: async (requested: RouteProps, opts: CachedLoadOptions): Promise<LoadOutcome> => {
       const initialFollows = opts.follows ?? 0;
       return load(
         async (attempt, signal) => {
           const first = attempt.follows === initialFollows;
           if (
             !(first && opts.adopt !== undefined) &&
-            (canReuseStaticRoute(attempt.route, opts.base) ||
-              (first && opts.refetch === false))
+            (canReuseStaticRoute(attempt.route, opts.base) || (first && opts.refetch === false))
           ) {
             return;
           }
           const pending =
             first && opts.adopt !== undefined
               ? opts.adopt
-              : manager.get(
-                  encodeRequestedRoutePath(attempt.route.path),
-                  attempt.route.query,
-                )?.promise;
+              : manager.get(encodeRequestedRoutePath(attempt.route.path), attempt.route.query)
+                  ?.promise;
           return await (pending ??
             fetchRouteElements(
               encodeRequestedRoutePath(attempt.route.path),

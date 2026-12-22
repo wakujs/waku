@@ -29,11 +29,6 @@ export async function serializeRsc(element: unknown): Promise<Uint8Array> {
  */
 export async function deserializeRsc(bytes: Uint8Array): Promise<unknown> {
   // Lazy import to keep the RSC client runtime out of the rsc startup graph.
-  const { createFromReadableStream } =
-    await import('@vitejs/plugin-rsc/react/rsc/client');
-  return createFromReadableStream(
-    bytesToStream(bytes),
-    {},
-    { preserveServerReferences: true },
-  );
+  const { createFromReadableStream } = await import('@vitejs/plugin-rsc/react/rsc/client');
+  return createFromReadableStream(bytesToStream(bytes), {}, { preserveServerReferences: true });
 }

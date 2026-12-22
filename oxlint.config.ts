@@ -22,9 +22,7 @@ const clientModules = [
 
 const clientFiles = [
   ...clientModules.map((path) =>
-    path.endsWith('.ts') || path.endsWith('.tsx')
-      ? path
-      : `${path}/**/*.{ts,tsx}`,
+    path.endsWith('.ts') || path.endsWith('.tsx') ? path : `${path}/**/*.{ts,tsx}`,
   ),
   'packages/waku/src/lib/utils-isomorphic/**/*.{ts,tsx}',
 ];
@@ -69,8 +67,7 @@ const routerImportRestrictions = {
         '!waku/minimal/client',
         '!waku/minimal/server',
       ],
-      message:
-        'Router depends only on public Minimal, client, and server APIs.',
+      message: 'Router depends only on public Minimal, client, and server APIs.',
     },
   ],
 };
@@ -248,10 +245,7 @@ export default defineConfig({
         'typescript/no-floating-promises': 'error',
         'typescript/no-explicit-any': 'off',
         'typescript/no-empty-object-type': 'off',
-        'no-unused-vars': [
-          'error',
-          { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
-        ],
+        'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
         curly: ['error', 'all'],
         eqeqeq: ['error', 'always'],
         'sort-imports': ['error', { ignoreDeclarationSort: true }],
@@ -288,13 +282,9 @@ export default defineConfig({
                 message: 'Build utilities must stay out of runtime utilities.',
               },
               {
-                target: [
-                  ...clientModules,
-                  './packages/waku/src/lib/utils-isomorphic',
-                ],
+                target: [...clientModules, './packages/waku/src/lib/utils-isomorphic'],
                 from: './packages/waku/src/lib/utils-server',
-                message:
-                  'Client and isomorphic utilities must not depend on server utilities.',
+                message: 'Client and isomorphic utilities must not depend on server utilities.',
               },
               {
                 target: [
@@ -344,20 +334,17 @@ export default defineConfig({
                 target: './packages/waku/src/router',
                 from: './packages/waku/src',
                 except: ['./router'],
-                message:
-                  'Use a public Waku entry point or a Router-local module.',
+                message: 'Use a public Waku entry point or a Router-local module.',
               },
               {
                 target: './packages/waku/src/router',
                 from: './packages/waku/src/router/server.ts',
-                message:
-                  'Router implementations must not depend on their server entry point.',
+                message: 'Router implementations must not depend on their server entry point.',
               },
               {
                 target: './packages/waku/src/router/define-router-utils',
                 from: './packages/waku/src/router/define-router.tsx',
-                message:
-                  'defineRouter utilities must not depend on their entry point.',
+                message: 'defineRouter utilities must not depend on their entry point.',
               },
               {
                 target: [

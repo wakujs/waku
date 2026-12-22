@@ -11,15 +11,11 @@ describe('sanitizeLog', () => {
   test('escapes the ESC byte so ANSI sequences become inert text', () => {
     // The ESC becomes "\x1b"; the residual "[31m" is plain text and cannot
     // move the cursor or recolor a terminal.
-    expect(sanitizeLog('before\x1b[31mred\x1b[0mafter')).toBe(
-      'before\\x1b[31mred\\x1b[0mafter',
-    );
+    expect(sanitizeLog('before\x1b[31mred\x1b[0mafter')).toBe('before\\x1b[31mred\\x1b[0mafter');
   });
 
   test('escapes C0 control chars, DEL, tab and carriage return as hex', () => {
-    expect(sanitizeLog('a\x00b\x07c\x7fd\te\nf')).toBe(
-      'a\\x00b\\x07c\\x7fd\\x09e\\nf',
-    );
+    expect(sanitizeLog('a\x00b\x07c\x7fd\te\nf')).toBe('a\\x00b\\x07c\\x7fd\\x09e\\nf');
   });
 
   test('uses the stack for Error values and leaves no raw newlines', () => {

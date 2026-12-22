@@ -4,11 +4,7 @@ import type { ReactNode } from 'react';
 import { ServerStyleSheet, StyleSheetManager } from 'styled-components';
 import { insertServerHTML } from '../server-html/client';
 
-export const StyledComponentsRegistry = ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
+export const StyledComponentsRegistry = ({ children }: { children: ReactNode }) => {
   if (import.meta.env.SSR) {
     const sheet = new ServerStyleSheet();
 
@@ -18,9 +14,7 @@ export const StyledComponentsRegistry = ({
       return styles;
     });
 
-    return (
-      <StyleSheetManager sheet={sheet.instance}>{children}</StyleSheetManager>
-    );
+    return <StyleSheetManager sheet={sheet.instance}>{children}</StyleSheetManager>;
   }
 
   return <>{children}</>;

@@ -8,8 +8,7 @@ const require = createRequire(import.meta.url);
 
 const postBuild = async ({ distDir }: BuildOptions) => {
   const SERVE_JS = 'serve-deno.js';
-  const hono =
-    'jsr:@hono/hono@' + require('../../package.json').dependencies.hono;
+  const hono = 'jsr:@hono/hono@' + require('../../package.json').dependencies.hono;
   const serveCode = `
 import { Hono } from '${hono}';
 import { serveStatic } from 'jsr:@hono/deno@^1.0.5';

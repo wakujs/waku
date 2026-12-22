@@ -3,11 +3,7 @@ import { Link, Slice } from 'waku';
 import adapter from 'waku/adapters/default';
 import { unstable_cancelRender as cancelRender } from 'waku/minimal/server';
 import type { PathsForPages } from 'waku/router';
-import {
-  createPages,
-  requestNotFound,
-  requestRedirect,
-} from 'waku/router/server';
+import { createPages, requestNotFound, requestRedirect } from 'waku/router/server';
 import { DeeplyNestedLayout } from './components/deeply-nested-layout.js';
 import DynamicLayout from './components/dynamic-layout.js';
 import ErrorPage from './components/error-page.js';
@@ -26,10 +22,7 @@ import NoSsr from './components/no-ssr.js';
 import { OptimisticActionPage } from './components/optimistic-action-page.js';
 import RedirectToSearchPage from './components/redirect-to-search-page.js';
 import { RerenderActionPage } from './components/rerender-action-page.js';
-import {
-  createRerenderOrderLayout,
-  createRerenderOrderPage,
-} from './components/rerender-order.js';
+import { createRerenderOrderLayout, createRerenderOrderPage } from './components/rerender-order.js';
 import SearchPage from './components/search-page.js';
 import { Slice001 } from './components/slice001.js';
 import { Slice002 } from './components/slice002.js';
@@ -47,9 +40,7 @@ const renderLayoutProps = (title: string, testIdPrefix: string, props: any) => (
     <p data-testid={`${testIdPrefix}-ddd`}>{props.params.ddd ?? 'missing'}</p>
     <p data-testid={`${testIdPrefix}-fff`}>{props.params.fff ?? 'missing'}</p>
     <p data-testid={`${testIdPrefix}-lang`}>{props.params.lang ?? 'missing'}</p>
-    <p data-testid={`${testIdPrefix}-section`}>
-      {props.params.section ?? 'missing'}
-    </p>
+    <p data-testid={`${testIdPrefix}-section`}>{props.params.section ?? 'missing'}</p>
     <p data-testid={`${testIdPrefix}-slug`}>{props.params.slug ?? 'missing'}</p>
     {props.children}
   </div>
@@ -458,49 +449,33 @@ const pages: ReturnType<typeof createPages> = createPages(
       render: 'dynamic',
       path: '/layout-props/dynamic/[lang]',
       component: ((props: any) =>
-        renderLayoutProps(
-          'Dynamic Parent Layout',
-          'dynamic-layout-props',
-          props,
-        )) as any,
+        renderLayoutProps('Dynamic Parent Layout', 'dynamic-layout-props', props)) as any,
     }),
 
     createPage({
       render: 'dynamic',
       path: '/layout-props/dynamic/[lang]/[slug]',
-      component: ({ params: { slug } }) => (
-        <h1>Dynamic Layout Props Page {slug}</h1>
-      ),
+      component: ({ params: { slug } }) => <h1>Dynamic Layout Props Page {slug}</h1>,
     }),
 
     createLayout({
       render: 'dynamic',
       path: '/layout-props/dynamic-complex/aaa/[bbb]/ccc/[ddd]',
       component: ((props: any) =>
-        renderLayoutProps(
-          'Dynamic Complex Layout',
-          'dynamic-complex-layout-props',
-          props,
-        )) as any,
+        renderLayoutProps('Dynamic Complex Layout', 'dynamic-complex-layout-props', props)) as any,
     }),
 
     createPage({
       render: 'dynamic',
       path: '/layout-props/dynamic-complex/aaa/[bbb]/ccc/[ddd]/eee/[fff]',
-      component: ({ params: { fff } }) => (
-        <h1>Dynamic Complex Layout Props Page {fff}</h1>
-      ),
+      component: ({ params: { fff } }) => <h1>Dynamic Complex Layout Props Page {fff}</h1>,
     }),
 
     createLayout({
       render: 'static',
       path: '/layout-props/static/[lang]',
       component: ((props: any) =>
-        renderLayoutProps(
-          'Static Parent Layout',
-          'static-layout-props',
-          props,
-        )) as any,
+        renderLayoutProps('Static Parent Layout', 'static-layout-props', props)) as any,
     }),
 
     createPage({
@@ -510,20 +485,14 @@ const pages: ReturnType<typeof createPages> = createPages(
         ['en', 'post-1'],
         ['fr', 'post-2'],
       ] as const,
-      component: ({ params: { slug } }) => (
-        <h1>Static Layout Props Page {slug}</h1>
-      ),
+      component: ({ params: { slug } }) => <h1>Static Layout Props Page {slug}</h1>,
     }),
 
     createLayout({
       render: 'static',
       path: '/(group)/layout-props/static-grouped/[lang]/[section]',
       component: ((props: any) =>
-        renderLayoutProps(
-          'Static Grouped Layout',
-          'static-grouped-layout-props',
-          props,
-        )) as any,
+        renderLayoutProps('Static Grouped Layout', 'static-grouped-layout-props', props)) as any,
     }),
 
     createPage({
@@ -533,9 +502,7 @@ const pages: ReturnType<typeof createPages> = createPages(
         ['en', 'docs', 'post-1'],
         ['fr', 'blog', 'post-2'],
       ] as const,
-      component: ({ params: { slug } }) => (
-        <h1>Static Grouped Layout Props Page {slug}</h1>
-      ),
+      component: ({ params: { slug } }) => <h1>Static Grouped Layout Props Page {slug}</h1>,
     }),
 
     createLayout({
@@ -611,11 +578,7 @@ const pages: ReturnType<typeof createPages> = createPages(
           <h2>Slices</h2>
           <Slice id="slice001" />
           <Slice id="slice002" />
-          <Slice
-            id="slice003"
-            lazy
-            fallback={<p data-testid="slice003-loading">Loading...</p>}
-          />
+          <Slice id="slice003" lazy fallback={<p data-testid="slice003-loading">Loading...</p>} />
         </>
       ),
     }),
@@ -626,11 +589,7 @@ const pages: ReturnType<typeof createPages> = createPages(
       component: () => (
         <>
           <h2>Slices</h2>
-          <Slice
-            id="slice001"
-            lazy
-            fallback={<p data-testid="slice001-loading">Loading...</p>}
-          />
+          <Slice id="slice001" lazy fallback={<p data-testid="slice001-loading">Loading...</p>} />
         </>
       ),
     }),

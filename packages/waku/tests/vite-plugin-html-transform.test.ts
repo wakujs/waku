@@ -38,12 +38,8 @@ const loadedArgs = (code: string) => {
 test('claims its own module id, and only where it runs', async () => {
   await expect(runResolve(MODULE_ID)).resolves.toBe('\0' + MODULE_ID);
   await expect(runResolve(MODULE_ID, 'client')).rejects.toThrow();
-  await expect(runResolve('virtual:vite-rsc-waku/html-shell')).resolves.toBe(
-    undefined,
-  );
-  await expect(
-    runLoad(undefined, '\0virtual:vite-rsc-waku/html-shell'),
-  ).resolves.toBe(undefined);
+  await expect(runResolve('virtual:vite-rsc-waku/html-shell')).resolves.toBe(undefined);
+  await expect(runLoad(undefined, '\0virtual:vite-rsc-waku/html-shell')).resolves.toBe(undefined);
 });
 
 test('asks for the defaults when given no options', async () => {
@@ -54,15 +50,11 @@ test('asks for the defaults when given no options', async () => {
 
 test('passes the buffer cap through only when it is given', async () => {
   expect(loadedArgs((await runLoad()) as string)).toBe('{}');
-  expect(loadedArgs((await runLoad({ maxBufferedHead: 4096 })) as string)).toBe(
-    '{}, 4096',
-  );
+  expect(loadedArgs((await runLoad({ maxBufferedHead: 4096 })) as string)).toBe('{}, 4096');
 });
 
 test('provides no transform when the merge is off', async () => {
-  await expect(runLoad({ mergeMetadata: false })).resolves.toBe(
-    'export default undefined;',
-  );
+  await expect(runLoad({ mergeMetadata: false })).resolves.toBe('export default undefined;');
 });
 
 test('passes a partial filter through as given', async () => {

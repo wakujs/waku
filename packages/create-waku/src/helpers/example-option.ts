@@ -38,9 +38,7 @@ async function fetchRepoInfo(url: URL): Promise<RepoInfo | undefined> {
     (t === '' && _branch === undefined)
   ) {
     try {
-      const infoResponse = await fetch(
-        `https://api.github.com/repos/${username}/${name}`,
-      );
+      const infoResponse = await fetch(`https://api.github.com/repos/${username}/${name}`);
       if (infoResponse.status !== 200) {
         return;
       }
@@ -57,12 +55,7 @@ async function fetchRepoInfo(url: URL): Promise<RepoInfo | undefined> {
   }
 }
 
-function hasRepo({
-  username,
-  name,
-  branch,
-  filePath,
-}: RepoInfo): Promise<boolean> {
+function hasRepo({ username, name, branch, filePath }: RepoInfo): Promise<boolean> {
   const contentsUrl = `https://api.github.com/repos/${username}/${name}/contents`;
   const packagePath = `${filePath ? `/${filePath}` : ''}/package.json`;
 
@@ -90,11 +83,7 @@ async function downloadAndExtractRepo(
     cwd: root,
     strip: filePath ? filePath.split('/').length + 1 : 1,
     filter: (p) =>
-      p.startsWith(
-        `${name}-${branch?.replace(/\//g, '-')}${
-          filePath ? `/${filePath}/` : '/'
-        }`,
-      ),
+      p.startsWith(`${name}-${branch?.replace(/\//g, '-')}${filePath ? `/${filePath}/` : '/'}`),
   });
 }
 
@@ -126,18 +115,13 @@ export async function parseExampleOption(
 
   if (!repoUrl) {
     console.error(
-      `Not a valid URL ${pc.red(
-        `"${example}"`,
-      )}. Please check the URL syntax and try again.`,
+      `Not a valid URL ${pc.red(`"${example}"`)}. Please check the URL syntax and try again.`,
     );
     process.exit(1);
   }
 
   // NOTE check github origin
-  if (
-    repoUrl.origin !== 'https://github.com' &&
-    repoUrl.origin !== 'https://www.github.com'
-  ) {
+  if (repoUrl.origin !== 'https://github.com' && repoUrl.origin !== 'https://www.github.com') {
     console.error(
       `Invalid URL: ${pc.red(
         `"${example}"`,
@@ -150,9 +134,7 @@ export async function parseExampleOption(
   // NOTE validate reproInfo
   if (!repoInfo) {
     console.error(
-      `Found invalid GitHub URL: ${pc.red(
-        `"${example}"`,
-      )}. Please fix the URL and try again.`,
+      `Found invalid GitHub URL: ${pc.red(`"${example}"`)}. Please fix the URL and try again.`,
     );
     process.exit(1);
   }

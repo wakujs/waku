@@ -1,14 +1,6 @@
 // @vitest-environment happy-dom
 
-import {
-  StrictMode,
-  Suspense,
-  act,
-  use,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from 'react';
+import { StrictMode, Suspense, act, use, useEffect, useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -28,8 +20,7 @@ type Elements = Readonly<Record<string | symbol, unknown>>;
 
 const mocks = vi.hoisted(() => ({
   initial: {} as Elements,
-  createFromFetch:
-    vi.fn<(response: Promise<Response>) => Promise<Record<string, unknown>>>(),
+  createFromFetch: vi.fn<(response: Promise<Response>) => Promise<Record<string, unknown>>>(),
   encodeReply: vi.fn(),
   createTemporaryReferenceSet: vi.fn(),
 }));
@@ -46,8 +37,7 @@ const resolvedThenable = <T,>(value: T): Promise<T> =>
     status: 'fulfilled' as const,
     value,
   });
-const stubFetch = () =>
-  vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+const stubFetch = () => vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
 const Fallback = ({ onMount }: { onMount: () => void }) => {
   useLayoutEffect(onMount, [onMount]);
   return 'outer fallback';
@@ -126,9 +116,7 @@ describe('instant element merges', () => {
     });
     expect(container.textContent).toBe('CD1');
 
-    mocks.createFromFetch.mockReturnValueOnce(
-      resolvedThenable({ dynamic: 'D2', extra: 'X' }),
-    );
+    mocks.createFromFetch.mockReturnValueOnce(resolvedThenable({ dynamic: 'D2', extra: 'X' }));
     const unstable_isEager = (key: string | symbol) => key === 'cached';
     await act(async () => {
       await refetch!('R/next.txt', undefined, unstable_isEager);
@@ -143,9 +131,7 @@ describe('instant element merges', () => {
   });
 
   test('a slot only b introduces is mountable as soon as refetch resolves', async () => {
-    mocks.createFromFetch.mockReturnValueOnce(
-      resolvedThenable({ _value: null, cached: 'C' }),
-    );
+    mocks.createFromFetch.mockReturnValueOnce(resolvedThenable({ _value: null, cached: 'C' }));
     stubFetch();
 
     let refetch: Refetch | undefined;
@@ -176,11 +162,9 @@ describe('instant element merges', () => {
 
     mocks.createFromFetch.mockReturnValueOnce(resolvedThenable({ extra: 'X' }));
     await act(async () => {
-      await refetch!('R/next.txt', undefined, (key) => key === 'cached').then(
-        () => {
-          mountExtra();
-        },
-      );
+      await refetch!('R/next.txt', undefined, (key) => key === 'cached').then(() => {
+        mountExtra();
+      });
     });
 
     expect(container.textContent).toBe('CX');
@@ -345,11 +329,7 @@ describe('instant element merges', () => {
     );
     let refetched: unknown;
     await act(async () => {
-      refetched = await refetch!(
-        'R/next.txt',
-        undefined,
-        (key) => key === 'eager',
-      );
+      refetched = await refetch!('R/next.txt', undefined, (key) => key === 'eager');
     });
     expect(refetched).toEqual({ eager: 'A2', hole: 'H2', extra: 'X' });
 
@@ -456,11 +436,7 @@ describe('instant element merges', () => {
     );
     let refetched2: Promise<unknown> | undefined;
     await act(async () => {
-      refetched2 = refetch!(
-        'R/second.txt',
-        undefined,
-        (key) => key === 'eager',
-      );
+      refetched2 = refetch!('R/second.txt', undefined, (key) => key === 'eager');
     });
     await act(async () => {
       resolveB1({ hole: 'H1x', stale: 'S' });
@@ -632,9 +608,7 @@ describe('instant element merges', () => {
         },
       } as unknown as Promise<T>;
     };
-    mocks.createFromFetch.mockReturnValueOnce(
-      chunkLike({ _value: null, cached: 'C' }),
-    );
+    mocks.createFromFetch.mockReturnValueOnce(chunkLike({ _value: null, cached: 'C' }));
     stubFetch();
 
     let refetch: Refetch | undefined;
@@ -665,11 +639,9 @@ describe('instant element merges', () => {
 
     mocks.createFromFetch.mockReturnValueOnce(chunkLike({ extra: 'X' }));
     await act(async () => {
-      await refetch!('R/next.txt', undefined, (key) => key === 'cached').then(
-        () => {
-          mountExtra();
-        },
-      );
+      await refetch!('R/next.txt', undefined, (key) => key === 'cached').then(() => {
+        mountExtra();
+      });
     });
 
     expect(container.textContent).toBe('CX');
@@ -847,8 +819,7 @@ describe('instant element settlement', () => {
   test.each(['prefetched', 'live'])(
     'an omitted constructor slot falls back to %s',
     async (expected) => {
-      const base: Elements =
-        expected === 'prefetched' ? { constructor: 'prefetched' } : {};
+      const base: Elements = expected === 'prefetched' ? { constructor: 'prefetched' } : {};
       const view = await renderRoot(
         { constructor: 'live' },
         <Suspense fallback="waiting for response">
@@ -1106,22 +1077,12 @@ test('a shared response retains each Root merge configuration', async () => {
   let first!: Promise<Elements>;
   let second!: Promise<Elements>;
   await act(async () => {
-    first = controls.get('a')!(
-      response.promise,
-      (key) => key === 'shell',
-      undefined,
-      {
-        page: 'overlay a',
-      },
-    );
-    second = controls.get('b')!(
-      response.promise,
-      (key) => key === 'page',
-      undefined,
-      {
-        shell: 'overlay b',
-      },
-    );
+    first = controls.get('a')!(response.promise, (key) => key === 'shell', undefined, {
+      page: 'overlay a',
+    });
+    second = controls.get('b')!(response.promise, (key) => key === 'page', undefined, {
+      shell: 'overlay b',
+    });
     await wait();
   });
   expect(view.textContent).toContain('old shelloverlay a');
@@ -1134,12 +1095,8 @@ test('a shared response retains each Root merge configuration', async () => {
   });
   expect(view.textContent).toContain('old shellnew page');
   expect(view.textContent).toContain('new shellold page');
-  expect(view.querySelectorAll('output')[0]?.textContent).toBe(
-    'shell,page,added',
-  );
-  expect(view.querySelectorAll('output')[1]?.textContent).toBe(
-    'shell,page,added',
-  );
+  expect(view.querySelectorAll('output')[0]?.textContent).toBe('shell,page,added');
+  expect(view.querySelectorAll('output')[1]?.textContent).toBe('shell,page,added');
 });
 
 test('settling a tagged hole keeps its pinned shell visible', async () => {

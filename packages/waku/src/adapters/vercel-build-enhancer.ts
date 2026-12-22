@@ -87,10 +87,7 @@ export default getRequestListener(
   ];
   const configJson = { version: 3, routes };
   mkdirSync(outputDir, { recursive: true });
-  writeFileSync(
-    path.join(outputDir, 'config.json'),
-    JSON.stringify(configJson, null, 2),
-  );
+  writeFileSync(path.join(outputDir, 'config.json'), JSON.stringify(configJson, null, 2));
 };
 
 export default async function buildEnhancer(

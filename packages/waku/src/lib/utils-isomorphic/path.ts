@@ -1,9 +1,7 @@
 // for filePath
 export function joinPath(...paths: string[]) {
   const isAbsolute = paths[0]?.startsWith('/');
-  const items = ([] as string[]).concat(
-    ...paths.map((path) => path.split('/')),
-  );
+  const items = ([] as string[]).concat(...paths.map((path) => path.split('/')));
   const stack: string[] = [];
   for (const item of items) {
     if (item === '..') {

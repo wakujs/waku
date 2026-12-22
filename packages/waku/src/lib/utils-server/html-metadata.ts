@@ -38,17 +38,11 @@ const SCANNED_ELEMENTS = new Set([
 type Char = string | undefined;
 
 const isSpace = (char: Char): boolean =>
-  char === ' ' ||
-  char === '\t' ||
-  char === '\n' ||
-  char === '\f' ||
-  char === '\r';
+  char === ' ' || char === '\t' || char === '\n' || char === '\f' || char === '\r';
 
-const endsTagName = (char: Char): boolean =>
-  isSpace(char) || char === '/' || char === '>';
+const endsTagName = (char: Char): boolean => isSpace(char) || char === '/' || char === '>';
 
-const endsAttributeName = (char: Char): boolean =>
-  endsTagName(char) || char === '=';
+const endsAttributeName = (char: Char): boolean => endsTagName(char) || char === '=';
 
 const endsBareValue = (char: Char): boolean => isSpace(char) || char === '>';
 
@@ -128,10 +122,7 @@ const findRawTextEnd = (html: string, from: number, name: string): number => {
   let cursor = from;
   while ((cursor = html.indexOf('</', cursor)) !== -1) {
     const nameEnd = cursor + 2 + name.length;
-    if (
-      html.slice(cursor + 2, nameEnd).toLowerCase() === name &&
-      endsTagName(html[nameEnd])
-    ) {
+    if (html.slice(cursor + 2, nameEnd).toLowerCase() === name && endsTagName(html[nameEnd])) {
       const tag = readTag(html, cursor);
       return tag === undefined ? -1 : tag.end;
     }
@@ -145,28 +136,16 @@ const findRawTextEnd = (html: string, from: number, name: string): number => {
 const entersDoubleEscape = (content: string): boolean =>
   content.includes('<!--') && /<script/i.test(content);
 
-const NAMING_ATTRIBUTES = [
-  'charset',
-  'http-equiv',
-  'itemprop',
-  'name',
-  'property',
-];
+const NAMING_ATTRIBUTES = ['charset', 'http-equiv', 'itemprop', 'name', 'property'];
 
 const namesItselfTwice = (tag: Tag): boolean => {
-  const names = NAMING_ATTRIBUTES.filter((attribute) =>
-    tag.attributes.has(attribute),
-  ).length;
+  const names = NAMING_ATTRIBUTES.filter((attribute) => tag.attributes.has(attribute)).length;
   return tag.name === 'title' ? names > 0 : names > 1;
 };
 
-const declaresValue = (tag: Tag): boolean =>
-  tag.name === 'title' || tag.attributes.has('content');
+const declaresValue = (tag: Tag): boolean => tag.name === 'title' || tag.attributes.has('content');
 
-const getMetadataKey = (
-  tag: Tag,
-  filter: MetadataFilter,
-): string | undefined => {
+const getMetadataKey = (tag: Tag, filter: MetadataFilter): string | undefined => {
   if (tag.name === 'title') {
     return 'title';
   }
@@ -204,19 +183,18 @@ type HeadScan = {
   filter: MetadataFilter;
 };
 
-const textToLatin1 = (text: string): string =>
-  decoder.decode(encoder.encode(text));
+const textToLatin1 = (text: string): string => decoder.decode(encoder.encode(text));
 
 const createHeadScan = (filter: Partial<MetadataFilter>): HeadScan => ({
   resumeAt: 0,
   spans: [],
   filter: {
-    metaNames: (filter.metaNames ?? DEFAULT_METADATA_FILTER.metaNames).map(
-      (name) => textToLatin1(name).toLowerCase(),
+    metaNames: (filter.metaNames ?? DEFAULT_METADATA_FILTER.metaNames).map((name) =>
+      textToLatin1(name).toLowerCase(),
     ),
-    metaProperties: (
-      filter.metaProperties ?? DEFAULT_METADATA_FILTER.metaProperties
-    ).map(textToLatin1),
+    metaProperties: (filter.metaProperties ?? DEFAULT_METADATA_FILTER.metaProperties).map(
+      textToLatin1,
+    ),
   },
 });
 
@@ -261,10 +239,7 @@ const scanHead = (html: string, scan: HeadScan): boolean => {
         scan.resumeAt = start;
         return false;
       }
-      if (
-        tag.name === 'script' &&
-        entersDoubleEscape(html.slice(tag.end, end))
-      ) {
+      if (tag.name === 'script' && entersDoubleEscape(html.slice(tag.end, end))) {
         scan.spans.length = 0;
         return true;
       }
@@ -294,10 +269,7 @@ const findSuperseded = (spans: readonly MetadataSpan[]): MetadataSpan[] => {
   });
 };
 
-const spliceMetadata = (
-  bytes: Uint8Array,
-  spans: readonly MetadataSpan[],
-): Uint8Array => {
+const spliceMetadata = (bytes: Uint8Array, spans: readonly MetadataSpan[]): Uint8Array => {
   const parts: Uint8Array[] = [];
   let cursor = 0;
   for (const span of findSuperseded(spans)) {
@@ -316,9 +288,7 @@ export const dedupeHeadMetadataForTest = (
 ): string => {
   const bytes = encoder.encode(head);
   const scan = createHeadScan(filter);
-  const merged = scanHead(decoder.decode(bytes), scan)
-    ? spliceMetadata(bytes, scan.spans)
-    : bytes;
+  const merged = scanHead(decoder.decode(bytes), scan) ? spliceMetadata(bytes, scan.spans) : bytes;
   return new TextDecoder().decode(merged);
 };
 

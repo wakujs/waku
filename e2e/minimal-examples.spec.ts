@@ -21,9 +21,7 @@ test.describe('minimal examples coverage', () => {
   }) => {
     const html = await request.get(`http://localhost:${port}/cancel-render`);
     expect(html.status()).toBe(200);
-    expect(
-      (await request.get(`http://localhost:${port}/cancel-request`)).status(),
-    ).toBe(204);
+    expect((await request.get(`http://localhost:${port}/cancel-request`)).status()).toBe(204);
     expect(await html.text()).toContain('Sibling survived');
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -44,9 +42,7 @@ test.describe('minimal examples coverage', () => {
     expect(errors).toEqual([]);
   });
 
-  test('renders static minimal shell and hydrates client state', async ({
-    page,
-  }) => {
+  test('renders static minimal shell and hydrates client state', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await expect(page.getByTestId('title')).toHaveText('Hello Waku');
@@ -55,36 +51,22 @@ test.describe('minimal examples coverage', () => {
     await expect(page.getByTestId('count')).toHaveText('Count: 1');
   });
 
-  test('hides reserved payload keys from elements during SSR', async ({
-    request,
-  }) => {
-    const html = await (
-      await request.get(`http://localhost:${port}/children`)
-    ).text();
+  test('hides reserved payload keys from elements during SSR', async ({ request }) => {
+    const html = await (await request.get(`http://localhost:${port}/children`)).text();
     expect(html).toContain('<p data-testid="element-ids">App</p>');
   });
 
-  test('passes client children through minimal Slot/Children', async ({
-    page,
-  }) => {
+  test('passes client children through minimal Slot/Children', async ({ page }) => {
     await page.goto(`http://localhost:${port}/children`);
     await waitForHydration(page);
-    await expect(page.getByTestId('children-marker')).toHaveText(
-      'server children wrapper',
-    );
-    await expect(page.getByTestId('client-child').first()).toHaveText(
-      'client child',
-    );
+    await expect(page.getByTestId('children-marker')).toHaveText('server children wrapper');
+    await expect(page.getByTestId('client-child').first()).toHaveText('client child');
   });
 
-  test('refetches an island slot and hydrates its children', async ({
-    page,
-  }) => {
+  test('refetches an island slot and hydrates its children', async ({ page }) => {
     await page.goto(`http://localhost:${port}/islands`);
     await waitForHydration(page);
-    await expect(page.getByTestId('island')).toContainText(
-      'Dynamic island loaded',
-    );
+    await expect(page.getByTestId('island')).toContainText('Dynamic island loaded');
     await expect(page.getByTestId('count')).toHaveText('Count: 0');
     await page.getByRole('button', { name: 'Increment' }).click();
     await expect(page.getByTestId('count')).toHaveText('Count: 1');
@@ -94,9 +76,7 @@ test.describe('minimal examples coverage', () => {
     await page.goto(`http://localhost:${port}/jotai`);
     await waitForHydration(page);
     await expect(page.getByTestId('jotai-count')).toHaveText('Jotai count: 1');
-    await expect(page.getByTestId('double-count')).toHaveText(
-      'Double count: 2',
-    );
+    await expect(page.getByTestId('double-count')).toHaveText('Double count: 2');
     await page.getByRole('button', { name: 'Increment jotai' }).click();
     await expect(page.getByTestId('jotai-count')).toHaveText('Jotai count: 2');
   });
