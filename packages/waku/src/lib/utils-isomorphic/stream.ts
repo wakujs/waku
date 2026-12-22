@@ -51,6 +51,23 @@ export function concatUint8Array(chunks: readonly Uint8Array[]): Uint8Array {
   return out;
 }
 
+// rsc-html-stream spreads a chunk that is not UTF-8 into arguments, which can overflow the stack.
+const MAX_BATCH_BYTES = 0x8000;
+
+const findBatchEnd = (bytes: Uint8Array, start: number): number => {
+  const limit = start + MAX_BATCH_BYTES;
+  if (limit >= bytes.byteLength) {
+    return bytes.byteLength;
+  }
+  for (let end = limit; end > limit - 4; end--) {
+    const isContinuationByte = (bytes[end]! & 0xc0) === 0x80;
+    if (!isContinuationByte) {
+      return end;
+    }
+  }
+  return limit;
+};
+
 export function batchReadableStream(input: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
   const buffer: Uint8Array[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -60,7 +77,13 @@ export function batchReadableStream(input: ReadableStream<Uint8Array>): Readable
     timer = undefined;
     if (buffer.length) {
       try {
-        controller.enqueue(concatUint8Array(buffer));
+        const bytes = concatUint8Array(buffer);
+        let start = 0;
+        while (start < bytes.byteLength) {
+          const end = findBatchEnd(bytes, start);
+          controller.enqueue(bytes.subarray(start, end));
+          start = end;
+        }
       } catch {
         // ignore errors
         // ref: https://github.com/wakujs/waku/pull/1863#discussion_r2634546953
