@@ -16,12 +16,7 @@ export const Meta = ({ title, description, ogImageUrl }: MetaProps) => {
         content={ogImageUrl ?? 'https://cdn.candycode.com/waku/opengraph.jpg'}
       />
 
-      <link
-        rel="alternate"
-        type="application/rss+xml"
-        title="rss"
-        href="https://waku.gg/rss.xml"
-      />
+      <link rel="alternate" type="application/rss+xml" title="rss" href="https://waku.gg/rss.xml" />
     </>
   );
 };
@@ -38,8 +33,6 @@ export function getMetadataBaseUrl() {
   }
   return (
     process.env.METADATA_BASE_URL ??
-    (process.env.NODE_ENV === 'development'
-      ? 'http://localhost:3000'
-      : 'http://localhost:8080')
+    (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : 'http://localhost:8080')
   );
 }

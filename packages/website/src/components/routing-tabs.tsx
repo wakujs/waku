@@ -59,10 +59,7 @@ type RoutingTabsProps = {
   configBasedContent: ReactNode;
 };
 
-export const RoutingTabs = ({
-  fileBasedContent,
-  configBasedContent,
-}: RoutingTabsProps) => {
+export const RoutingTabs = ({ fileBasedContent, configBasedContent }: RoutingTabsProps) => {
   const [activeTab, setActiveTab] = useAtom(routingTabAtom);
 
   const handleKeyDown = (e: KeyboardEvent) => {

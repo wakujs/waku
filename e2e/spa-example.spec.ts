@@ -24,25 +24,17 @@ test.describe('spa example coverage', () => {
     await expect(page.getByTestId('count')).toHaveText('Count: 1');
   });
 
-  test('calls a server function imported only from client code', async ({
-    page,
-  }) => {
+  test('calls a server function imported only from client code', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByRole('button', { name: 'Greet' }).click();
-    await expect(page.getByTestId('greeting')).toHaveText(
-      'Hello Waku from the server',
-    );
+    await expect(page.getByTestId('greeting')).toHaveText('Hello Waku from the server');
   });
 
-  test('runs custom bootstrap code in request-time fallback HTML', async ({
-    page,
-  }) => {
+  test('runs custom bootstrap code in request-time fallback HTML', async ({ page }) => {
     await page.goto(`http://localhost:${port}/bootstrap`);
     await expect(page.getByTestId('title')).toHaveText('Hello Client');
-    expect(await page.evaluate(() => sessionStorage.getItem('bootstrap'))).toBe(
-      'request',
-    );
+    expect(await page.evaluate(() => sessionStorage.getItem('bootstrap'))).toBe('request');
   });
 
   test(
@@ -51,9 +43,7 @@ test.describe('spa example coverage', () => {
     async ({ page }) => {
       await page.goto(`http://localhost:${port}/bootstrap.html`);
       await expect(page.getByTestId('title')).toHaveText('Hello Client');
-      expect(
-        await page.evaluate(() => sessionStorage.getItem('bootstrap')),
-      ).toBe('build');
+      expect(await page.evaluate(() => sessionStorage.getItem('bootstrap'))).toBe('build');
     },
   );
 });

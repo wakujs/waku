@@ -45,9 +45,7 @@ export const Sponsors = ({ className = '' }: SponsorsProps) => {
                 rel="noopener noreferrer"
                 className={cx(
                   'transition-opacity duration-1000 ease-in-out',
-                  index !== activeIndex
-                    ? 'pointer-events-none opacity-0'
-                    : 'delay-500',
+                  index !== activeIndex ? 'pointer-events-none opacity-0' : 'delay-500',
                   index !== 0 && 'absolute inset-0 h-full w-full',
                 )}
               >

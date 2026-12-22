@@ -14,17 +14,11 @@ const VITE_DEFAULT_FS_DENY = [
 ];
 export const VITE_DEFAULT_FS_DENY_FOR_TEST = VITE_DEFAULT_FS_DENY;
 
-const GLOB_SYMBOLS_RE =
-  /(?<!\\)([()[\]{}*?|]|^!|[!+@](?=\()|\\(?![()[\]{}!*+?@|]))/g;
+const GLOB_SYMBOLS_RE = /(?<!\\)([()[\]{}*?|]|^!|[!+@](?=\()|\\(?![()[\]{}!*+?@|]))/g;
 
-const escapeGlob = (filePath: string) =>
-  filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
+const escapeGlob = (filePath: string) => filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
 
-export function privateDirPlugin({
-  privateDir,
-}: {
-  privateDir: string;
-}): Plugin {
+export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin {
   if (path.isAbsolute(privateDir)) {
     throw new Error('privateDir must be relative to the project root');
   }
@@ -35,9 +29,7 @@ export function privateDirPlugin({
     config: {
       order: 'post',
       handler(viteConfig) {
-        const root = normalizePath(
-          viteConfig.root ? path.resolve(viteConfig.root) : process.cwd(),
-        );
+        const root = normalizePath(viteConfig.root ? path.resolve(viteConfig.root) : process.cwd());
         return {
           server: {
             fs: {

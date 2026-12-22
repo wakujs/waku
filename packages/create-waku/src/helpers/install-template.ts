@@ -1,14 +1,13 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
-import fse from 'fs-extra/esm';
+import { copySync } from 'fs-extra/esm';
 
 function hasPnpmWorkspace(dir: string): boolean {
   const packageJsonPath = path.join(dir, 'package.json');
   if (
     existsSync(path.join(dir, 'pnpm-workspace.yaml')) ||
-    (existsSync(packageJsonPath) &&
-      readFileSync(packageJsonPath, 'utf8').includes('"workspaces"'))
+    (existsSync(packageJsonPath) && readFileSync(packageJsonPath, 'utf8').includes('"workspaces"'))
   ) {
     return true;
   }
@@ -25,10 +24,7 @@ function supportsPackageExtensions(
     pnpm: '10.5.0', // Older pnpm versions require a packages field in `pnpm-workspace.yaml`.
     bun: '1.4.4',
   }[packageManager];
-  if (
-    version &&
-    version.localeCompare(minimum, 'en-US', { numeric: true }) >= 0
-  ) {
+  if (version && version.localeCompare(minimum, 'en-US', { numeric: true }) >= 0) {
     return true;
   }
   console.warn(
@@ -65,11 +61,9 @@ export async function installTemplate(
 
   // Read new package.json from the template directory
   const newPackageJsonPath = path.join(templateDir, 'package.json');
-  const newPackageJson = JSON.parse(
-    await fsPromises.readFile(newPackageJsonPath, 'utf-8'),
-  );
+  const newPackageJson = JSON.parse(await fsPromises.readFile(newPackageJsonPath, 'utf-8'));
 
-  fse.copySync(templateDir, root);
+  copySync(templateDir, root);
 
   if (packageManager === 'npm' || packageManager === 'bun') {
     if (supportsPackageExtensions(packageManager, packageManagerVersion)) {
@@ -108,9 +102,6 @@ export async function installTemplate(
   );
 
   if (existsSync(path.join(root, 'gitignore'))) {
-    await fsPromises.rename(
-      path.join(root, 'gitignore'),
-      path.join(root, '.gitignore'),
-    );
+    await fsPromises.rename(path.join(root, 'gitignore'), path.join(root, '.gitignore'));
   }
 }

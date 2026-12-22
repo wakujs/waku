@@ -2,12 +2,7 @@ import type { TypeEqual } from 'ts-expect';
 import { expectType } from 'ts-expect';
 import { unstable_createRouteHref } from 'waku/router';
 import type { CreatePagesConfig, SearchCodecsConfig } from 'waku/router';
-import {
-  Link,
-  useRouter,
-  useSearch_UNSTABLE,
-  useSetSearch_UNSTABLE,
-} from 'waku/router/client';
+import { Link, useRouter, useSearch_UNSTABLE, useSetSearch_UNSTABLE } from 'waku/router/client';
 
 type Search = { page: number };
 

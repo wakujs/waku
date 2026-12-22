@@ -33,8 +33,7 @@ const posts = [
 
 export const getPosts = async () => posts;
 
-export const getPost = async (slug: string) =>
-  posts.find((post) => post.slug === slug);
+export const getPost = async (slug: string) => posts.find((post) => post.slug === slug);
 ```
 
 Update the blog index to list posts:
@@ -72,9 +71,7 @@ And update `src/pages/blog/[slug].tsx` to load the post it is rendering:
 import type { PageProps } from 'waku/router';
 import { getPost } from '../../lib/posts';
 
-export default async function BlogPostPage({
-  params: { slug },
-}: PageProps<'/blog/[slug]'>) {
+export default async function BlogPostPage({ params: { slug } }: PageProps<'/blog/[slug]'>) {
   const post = await getPost(slug);
 
   if (!post) {

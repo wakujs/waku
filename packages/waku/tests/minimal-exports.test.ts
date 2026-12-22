@@ -52,9 +52,9 @@ const serverExports = [
 
 describe('Minimal entry points', () => {
   test('declarative arrays use the public enhancer type', () => {
-    expectTypeOf<
-      Parameters<typeof client.Root_UNSTABLE>[0]['rscEnhancers']
-    >().toEqualTypeOf<readonly Unstable_RscEnhancer[] | undefined>();
+    expectTypeOf<Parameters<typeof client.Root_UNSTABLE>[0]['rscEnhancers']>().toEqualTypeOf<
+      readonly Unstable_RscEnhancer[] | undefined
+    >();
   });
   test('handler and adapter contracts are available without identity helpers', () => {
     expectTypeOf<Handlers>().toEqualTypeOf<
@@ -62,12 +62,8 @@ describe('Minimal entry points', () => {
     >();
     expectTypeOf<HandleRequest>().toEqualTypeOf<Handlers['handleRequest']>();
     expectTypeOf<HandleBuild>().toEqualTypeOf<Handlers['handleBuild']>();
-    expectTypeOf<RenderRsc>().toEqualTypeOf<
-      Parameters<HandleRequest>[1]['renderRsc']
-    >();
-    expectTypeOf<RenderHtml>().toEqualTypeOf<
-      Parameters<HandleRequest>[1]['renderHtml']
-    >();
+    expectTypeOf<RenderRsc>().toEqualTypeOf<Parameters<HandleRequest>[1]['renderRsc']>();
+    expectTypeOf<RenderHtml>().toEqualTypeOf<Parameters<HandleRequest>[1]['renderHtml']>();
     expectTypeOf<RenderHtmlFallback>().toEqualTypeOf<
       Parameters<HandleRequest>[1]['renderHtmlFallback']
     >();

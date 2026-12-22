@@ -1,7 +1,7 @@
 import { Suspense, version } from 'react';
-import reactPackage from 'react/package.json';
 import domPackage from 'react-dom/package.json';
 import flightPackage from 'react-server-dom-webpack/package.json';
+import reactPackage from 'react/package.json';
 import { Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 import { unstable_createWeakPromise as createWeakPromise } from 'waku/minimal/server';
 import type { Unstable_HandleRequest } from 'waku/minimal/server';
@@ -25,10 +25,7 @@ export const handleWeakPromise: Unstable_HandleRequest = async (
   }
   if (
     !(input.type === 'rsc' && input.rscPath === 'weak') &&
-    !(
-      input.type === 'http' &&
-      (input.pathname === '/weak' || input.pathname === '/weak-flight')
-    )
+    !(input.type === 'http' && (input.pathname === '/weak' || input.pathname === '/weak-flight'))
   ) {
     return;
   }

@@ -52,20 +52,16 @@ describe('matchRouteParams', () => {
 
   test('matches an exact path literally', () => {
     const exact = { exactPath: true } as const;
-    expect(matchRouteParams('/exact/[slug]', '/exact/[slug]', exact)).toEqual(
-      {},
-    );
+    expect(matchRouteParams('/exact/[slug]', '/exact/[slug]', exact)).toEqual({});
     expect(matchRouteParams('/exact/[slug]', '/exact/x', exact)).toBeNull();
-    expect(
-      matchRouteParams('/(g)/exact/v[...rest]', '/exact/v[...rest]', exact),
-    ).toEqual({});
+    expect(matchRouteParams('/(g)/exact/v[...rest]', '/exact/v[...rest]', exact)).toEqual({});
   });
 
   test('strips route groups', () => {
     expect(matchRouteParams('/(marketing)/about', '/about')).toEqual({});
-    expect(
-      matchRouteParams('/(marketing)/posts/[slug]', '/posts/hello'),
-    ).toEqual({ slug: 'hello' });
+    expect(matchRouteParams('/(marketing)/posts/[slug]', '/posts/hello')).toEqual({
+      slug: 'hello',
+    });
   });
 
   test('round-trips with route href factories', () => {
@@ -111,14 +107,8 @@ describe('matchRouteParams types', () => {
         void exactParams.slug;
       }
       const options: { exactPath?: true } = {};
-      const _maybeParams = matchRouteParams(
-        '/posts/[slug]',
-        '/posts/x',
-        options,
-      );
-      expectType<TypeEqual<typeof _maybeParams, {} | { slug: string } | null>>(
-        true,
-      );
+      const _maybeParams = matchRouteParams('/posts/[slug]', '/posts/x', options);
+      expectType<TypeEqual<typeof _maybeParams, {} | { slug: string } | null>>(true);
     };
     expect(typeof assertTypes).toBe('function');
   });

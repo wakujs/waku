@@ -1,9 +1,9 @@
 {
   "name": "waku-website",
   "version": "0.2.0",
+  "private": true,
   "author": "Sophia Michelle Andren (https://candycode.com/)",
   "type": "module",
-  "private": true,
   "scripts": {
     "dev": "waku dev",
     "build": "waku build",
@@ -28,8 +28,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vercel/og": "1.0.1",
-    "prettier": "^3.10.3",
-    "prettier-plugin-tailwindcss": "^0.8.1",
     "shiki": "^4.6.1",
     "tailwindcss": "4.3.5",
     "typescript": "^6.0.3"

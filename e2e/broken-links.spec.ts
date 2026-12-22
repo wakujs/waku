@@ -92,20 +92,12 @@ test.describe('broken-links: normal server', () => {
   });
 
   test.describe('client side navigation', () => {
-    test('a configured response wrapper preserves the redirect query', async ({
-      page,
-    }) => {
+    test('a configured response wrapper preserves the redirect query', async ({ page }) => {
       await page.goto(`http://localhost:${port}/?wrap-fetch`);
       await waitForHydration(page);
-      await page
-        .getByRole('link', { name: 'Redirect with query', exact: true })
-        .click();
-      await expect(page.getByTestId('route-query')).toHaveText(
-        '/exists?callbackUrl=%2Fguarded',
-      );
-      await expect(page).toHaveURL(
-        `http://localhost:${port}/exists?callbackUrl=%2Fguarded`,
-      );
+      await page.getByRole('link', { name: 'Redirect with query', exact: true }).click();
+      await expect(page.getByTestId('route-query')).toHaveText('/exists?callbackUrl=%2Fguarded');
+      await expect(page).toHaveURL(`http://localhost:${port}/exists?callbackUrl=%2Fguarded`);
     });
 
     test('a redirect from the initial layout effect preserves the static query', async ({
@@ -113,15 +105,9 @@ test.describe('broken-links: normal server', () => {
     }) => {
       await page.goto(`http://localhost:${port}/?layout-redirect`);
       await expect(page.getByRole('heading')).toHaveText('Existing page');
-      await expect
-        .poll(() => page.evaluate(() => window.__pushOutcome))
-        .toBe('resolved');
-      await expect(page.getByTestId('route-query')).toHaveText(
-        '/exists?callbackUrl=%2Fguarded',
-      );
-      await expect(page).toHaveURL(
-        `http://localhost:${port}/exists?callbackUrl=%2Fguarded`,
-      );
+      await expect.poll(() => page.evaluate(() => window.__pushOutcome)).toBe('resolved');
+      await expect(page.getByTestId('route-query')).toHaveText('/exists?callbackUrl=%2Fguarded');
+      await expect(page).toHaveURL(`http://localhost:${port}/exists?callbackUrl=%2Fguarded`);
     });
 
     test('HTTP redirects preserve the static destination query on repeat visits', async ({
@@ -130,15 +116,9 @@ test.describe('broken-links: normal server', () => {
       await page.goto(`http://localhost:${port}/`);
       await waitForHydration(page);
       for (let visit = 0; visit < 2; visit++) {
-        await page
-          .getByRole('link', { name: 'Redirect with query', exact: true })
-          .click();
-        await expect(page.getByTestId('route-query')).toHaveText(
-          '/exists?callbackUrl=%2Fguarded',
-        );
-        await expect(page).toHaveURL(
-          `http://localhost:${port}/exists?callbackUrl=%2Fguarded`,
-        );
+        await page.getByRole('link', { name: 'Redirect with query', exact: true }).click();
+        await expect(page.getByTestId('route-query')).toHaveText('/exists?callbackUrl=%2Fguarded');
+        await expect(page).toHaveURL(`http://localhost:${port}/exists?callbackUrl=%2Fguarded`);
         await page.getByRole('link', { name: 'Back', exact: true }).click();
       }
       await page.getByRole('link', { name: 'Plain query link' }).click();
@@ -146,34 +126,26 @@ test.describe('broken-links: normal server', () => {
       await expect(page).toHaveURL(`http://localhost:${port}/exists?x=1`);
     });
 
-    test('a thrown redirect on client navigation resolves the push', async ({
-      page,
-    }) => {
+    test('a thrown redirect on client navigation resolves the push', async ({ page }) => {
       await page.goto(`http://localhost:${port}/`);
       await waitForHydration(page);
       await page.getByTestId('push-throw-redirect').click();
       await expect(page.getByRole('heading')).toHaveText('Existing page');
       expect(page.url()).toBe(`http://localhost:${port}/exists`);
       // the navigation follows the redirect instead of rejecting
-      await expect
-        .poll(() => page.evaluate(() => window.__pushOutcome))
-        .toBe('resolved');
+      await expect.poll(() => page.evaluate(() => window.__pushOutcome)).toBe('resolved');
       // Go back to the index page
       await page.getByRole('link', { name: 'Back' }).click();
       await expect(page.getByRole('heading')).toHaveText('Index');
     });
 
-    test('a push to a path that is not a route path resolves', async ({
-      page,
-    }) => {
+    test('a push to a path that is not a route path resolves', async ({ page }) => {
       await page.goto(`http://localhost:${port}/`);
       await waitForHydration(page);
       await page.getByTestId('push-unroutable').click();
       await expect(page.getByRole('heading')).toHaveText('Custom not found');
       expect(page.url()).toBe(`http://localhost:${port}/exists///`);
-      await expect
-        .poll(() => page.evaluate(() => window.__pushOutcome))
-        .toBe('resolved');
+      await expect.poll(() => page.evaluate(() => window.__pushOutcome)).toBe('resolved');
     });
 
     test('a 404 on client navigation resolves the push', async ({ page }) => {
@@ -181,9 +153,7 @@ test.describe('broken-links: normal server', () => {
       await waitForHydration(page);
       await page.getByTestId('push-missing').click();
       await expect(page.getByRole('heading')).toHaveText('Custom not found');
-      await expect
-        .poll(() => page.evaluate(() => window.__pushOutcome))
-        .toBe('resolved');
+      await expect.poll(() => page.evaluate(() => window.__pushOutcome)).toBe('resolved');
     });
   });
 });
@@ -288,9 +258,7 @@ test.describe('broken-links/dynamic-not-found', () => {
   });
 
   test('access sync page directly', async ({ page }) => {
-    const response = await page.goto(
-      `http://localhost:${port}/dynamic-not-found/sync`,
-    );
+    const response = await page.goto(`http://localhost:${port}/dynamic-not-found/sync`);
     expect(response?.status()).toBe(404);
     expect(await response?.text()).toContain('Custom not found');
     await expect(page.getByRole('heading')).toHaveText('Custom not found');
@@ -298,9 +266,7 @@ test.describe('broken-links/dynamic-not-found', () => {
   });
 
   test('access async page directly', async ({ page }) => {
-    const response = await page.goto(
-      `http://localhost:${port}/dynamic-not-found/async`,
-    );
+    const response = await page.goto(`http://localhost:${port}/dynamic-not-found/async`);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading')).toHaveText('Custom not found');
     await expect(page).toHaveTitle('Custom Not Found Title');

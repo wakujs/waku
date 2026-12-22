@@ -24,11 +24,7 @@ test.describe('custom-library-adapter', () => {
       'Hello from custom adapter',
     );
 
-    const summaryPath = join(
-      standaloneDir,
-      'dist',
-      'custom-adapter-post-build.json',
-    );
+    const summaryPath = join(standaloneDir, 'dist', 'custom-adapter-post-build.json');
     const summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
     expect(summary).toEqual({
       marker: 'custom-adapter-post-build',

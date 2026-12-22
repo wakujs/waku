@@ -9,13 +9,7 @@ import { Meta } from './meta';
 import { Page } from './page';
 import { StarWaku } from './star-waku';
 
-export async function compilePost({
-  slug,
-  folder,
-}: {
-  slug: string;
-  folder: string;
-}) {
+export async function compilePost({ slug, folder }: { slug: string; folder: string }) {
   const fileName = await findFileName(folder, slug);
 
   if (!fileName) {
@@ -80,14 +74,11 @@ export async function PostPage({
           {frontmatter.release && (
             <div>
               <div className="inline-block rounded-md bg-white px-2 py-1 font-simple text-[0.625rem] font-bold text-black sm:text-xs">
-                <span className="hidden uppercase sm:inline">Waku</span>{' '}
-                {frontmatter.release}
+                <span className="hidden uppercase sm:inline">Waku</span> {frontmatter.release}
               </div>
             </div>
           )}
-          {date && (
-            <div className="font-label text-[11px] text-gray-400">{date}</div>
-          )}
+          {date && <div className="font-label text-[11px] text-gray-400">{date}</div>}
         </div>
         <h1 className="font-headline text-pretty text-3xl leading-none sm:text-6xl">
           {frontmatter.title}

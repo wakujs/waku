@@ -18,9 +18,7 @@ test.describe('useRouter', () => {
   test.describe('returns the current path', () => {
     test(`on dynamic pages`, async ({ page }) => {
       await page.goto(`http://localhost:${port}/dynamic`);
-      await expect(
-        page.getByRole('heading', { name: 'Dynamic' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dynamic' })).toBeVisible();
       await expect(page.getByTestId('path')).toHaveText('Path: /dynamic');
     });
 
@@ -32,9 +30,7 @@ test.describe('useRouter', () => {
 
     test(`on dynamic pages with trailing slash`, async ({ page }) => {
       await page.goto(`http://localhost:${port}/dynamic/`);
-      await expect(
-        page.getByRole('heading', { name: 'Dynamic' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dynamic' })).toBeVisible();
       await expect(page.getByTestId('path')).toHaveText('Path: /dynamic');
     });
 
@@ -58,9 +54,7 @@ test.describe('useRouter', () => {
       await page.goto(`http://localhost:${port}/static`);
       await waitForHydration(page);
       await page.locator('text=Go to dynamic').click();
-      await expect(
-        page.getByRole('heading', { name: 'Dynamic' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dynamic' })).toBeVisible();
       await expect(page.getByTestId('path')).toHaveText('Path: /dynamic');
     });
 
@@ -72,57 +66,39 @@ test.describe('useRouter', () => {
       await expect(page.getByTestId('path')).toHaveText('Path: /static');
     });
 
-    test('router.replace changes page without pushing history', async ({
-      page,
-    }) => {
+    test('router.replace changes page without pushing history', async ({ page }) => {
       await page.goto(`http://localhost:${port}/dynamic`);
       await waitForHydration(page);
-      await page
-        .getByRole('link', { name: 'Go to static', exact: true })
-        .click();
+      await page.getByRole('link', { name: 'Go to static', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Static' })).toBeVisible();
-      const beforeReplaceHistoryLength = await page.evaluate(
-        () => window.history.length,
-      );
+      const beforeReplaceHistoryLength = await page.evaluate(() => window.history.length);
 
       await page.getByTestId('router-replace-dynamic').click();
-      await expect(
-        page.getByRole('heading', { name: 'Dynamic' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dynamic' })).toBeVisible();
       await expect(page.getByTestId('query')).toHaveText('Query: 9');
       await expect(page.getByTestId('hash')).toHaveText('Hash: 9');
 
-      const afterReplaceHistoryLength = await page.evaluate(
-        () => window.history.length,
-      );
+      const afterReplaceHistoryLength = await page.evaluate(() => window.history.length);
       expect(afterReplaceHistoryLength).toBe(beforeReplaceHistoryLength);
 
       await page.goBack();
-      await expect(
-        page.getByRole('heading', { name: 'Dynamic' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dynamic' })).toBeVisible();
       await expect(page.getByTestId('query')).toHaveText('Query: 0');
       await expect(page.getByTestId('hash')).toHaveText('Hash: 0');
     });
 
-    test('router.back and router.forward restore route state', async ({
-      page,
-    }) => {
+    test('router.back and router.forward restore route state', async ({ page }) => {
       await page.goto(`http://localhost:${port}/dynamic`);
       await waitForHydration(page);
       await page.getByText('Increment query', { exact: true }).click();
       await expect(page.getByTestId('query')).toHaveText('Query: 1');
 
-      await page
-        .getByRole('link', { name: 'Go to static', exact: true })
-        .click();
+      await page.getByRole('link', { name: 'Go to static', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Static' })).toBeVisible();
       await expect(page.getByTestId('query')).toHaveText('Query: 0');
 
       await page.getByTestId('router-back').click();
-      await expect(
-        page.getByRole('heading', { name: 'Dynamic' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dynamic' })).toBeVisible();
       await expect(page.getByTestId('query')).toHaveText('Query: 1');
 
       await page.getByTestId('router-forward').click();
@@ -133,17 +109,14 @@ test.describe('useRouter', () => {
     test('router.reload refetches dynamic route', async ({ page }) => {
       await page.goto(`http://localhost:${port}/dynamic`);
       await waitForHydration(page);
-      const beforeText =
-        (await page.getByTestId('dynamic-render-count').textContent()) || '';
+      const beforeText = (await page.getByTestId('dynamic-render-count').textContent()) || '';
       const before = parseInt(beforeText.replace('Render count: ', ''), 10);
 
       await page.getByTestId('router-reload').click();
 
       await expect
         .poll(async () => {
-          const afterText =
-            (await page.getByTestId('dynamic-render-count').textContent()) ||
-            '';
+          const afterText = (await page.getByTestId('dynamic-render-count').textContent()) || '';
           const after = parseInt(afterText.replace('Render count: ', ''), 10);
           return Number.isNaN(after) ? -1 : after;
         })
@@ -165,17 +138,12 @@ test.describe('useRouter', () => {
       await expect(renderCount).not.toHaveText(before);
       // Let a post-commit scroll run, if any, before asserting it did not.
       await page.evaluate(
-        () =>
-          new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          ),
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
       );
       expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
     });
 
-    test('router.prefetch allows push to reuse prefetched route response', async ({
-      page,
-    }) => {
+    test('router.prefetch allows push to reuse prefetched route response', async ({ page }) => {
       const rscRequests: string[] = [];
       page.on('request', (request) => {
         const requestUrl = request.url();
@@ -199,9 +167,7 @@ test.describe('useRouter', () => {
       expect(rscRequests).toHaveLength(prefetchedCount);
     });
 
-    test('router.prefetch accepts a factory href and push reuses it', async ({
-      page,
-    }) => {
+    test('router.prefetch accepts a factory href and push reuses it', async ({ page }) => {
       const rscRequests: string[] = [];
       page.on('request', (request) => {
         const requestUrl = request.url();
@@ -224,9 +190,7 @@ test.describe('useRouter', () => {
       expect(rscRequests).toHaveLength(prefetchedCount);
     });
 
-    test('router.push last call wins during fast consecutive pushes', async ({
-      page,
-    }) => {
+    test('router.push last call wins during fast consecutive pushes', async ({ page }) => {
       const messages: string[] = [];
       page.on('console', (msg) => messages.push(msg.text()));
       await page.goto(`http://localhost:${port}/race`);

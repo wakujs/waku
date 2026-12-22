@@ -20,9 +20,7 @@ test.describe('cloudflare adapter', () => {
     await expect(page.getByTestId('waku-env')).toHaveText('GREETING=hello');
   });
 
-  test('upgrades to a WebSocket when a middleware prepared a header', async ({
-    page,
-  }) => {
+  test('upgrades to a WebSocket when a middleware prepared a header', async ({ page }) => {
     const response = await page.goto(`http://localhost:${port}/`);
     expect(response?.headers()['x-frame-options']).toBe('DENY');
     const echoed = await page.evaluate(
@@ -43,8 +41,6 @@ test.describe('cloudflare adapter', () => {
     const response = await request.post(url, { data: 'hello' });
     expect(response.ok()).toBe(true);
 
-    await expect
-      .poll(async () => (await request.get(url)).text())
-      .toBe('hello');
+    await expect.poll(async () => (await request.get(url)).text()).toBe('hello');
   });
 });

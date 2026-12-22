@@ -2,35 +2,30 @@
 
 // Proves the per-slot cache-validator carry/replay lives in the minimal layer
 // (router-agnostic), driving the real minimal Root.
-import { act, useEffect } from 'react';
+import { act, use, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ETAGS_HEADER,
   ETAGS_ID,
   IMMUTABLE_ETAG,
   isValidEtag,
 } from '../src/lib/utils-isomorphic/etags.js';
-import {
-  adoptElements,
-  collectEtags,
-} from '../src/minimal/client-utils/element-etags.js';
+import { callServerRsc } from '../src/minimal/client-runtime.js';
+import { adoptElements, collectEtags } from '../src/minimal/client-utils/element-etags.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
-import { getDefaultRootStore } from '../src/minimal/client-utils/root-store.js';
+import {
+  clearRootCachedEtags,
+  getDefaultRootStore,
+} from '../src/minimal/client-utils/root-store.js';
 import {
   Root_UNSTABLE as Root,
   unstable_combineElements as combineElements,
   unstable_isImmutableElement as isImmutableElement,
+  useElementsPromise_UNSTABLE,
   useFetchRsc_UNSTABLE,
+  useMergeElements_UNSTABLE,
 } from '../src/minimal/client.js';
 import {
   unstable_buildElements as buildElements,
@@ -94,9 +89,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(null, { status: 200 }),
-  );
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
   clearInitialRscEntries();
 });
 
@@ -106,9 +99,7 @@ afterEach(() => {
 
 const sentEtags = () => {
   const lastCall = vi.mocked(globalThis.fetch).mock.calls.at(-1);
-  const headers = new Headers(
-    (lastCall?.[1] as RequestInit | undefined)?.headers,
-  );
+  const headers = new Headers((lastCall?.[1] as RequestInit | undefined)?.headers);
   return JSON.parse(headers.get(ETAGS_HEADER) ?? 'null');
 };
 
@@ -149,6 +140,118 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     view.unmount();
   });
 
+  it('does not send stale etags from a child effect', async () => {
+    testHoisted.elements = { page: 'old', [ETAGS_ID]: { page: 'old' } };
+    let merge!: ReturnType<typeof useMergeElements_UNSTABLE>;
+    let call: Promise<unknown> | undefined;
+    const Probe = () => {
+      merge = useMergeElements_UNSTABLE();
+      const current = use(useElementsPromise_UNSTABLE());
+      useEffect(() => {
+        if (current.page === 'new') {
+          call = callServerRsc('actions#do', []);
+        }
+      }, [current]);
+      return null;
+    };
+    const view = await renderApp(
+      <Root>
+        <Probe />
+      </Root>,
+    );
+    try {
+      expect(getDefaultRootStore()?.etags.page).toBe('old');
+      testHoisted.elements = { _value: 'ok' };
+      await act(async () => {
+        await merge(
+          adoptElements({ page: 'new', [ETAGS_ID]: { page: 'new' } }),
+          (_, incoming) => incoming,
+        );
+      });
+      await expect(call).resolves.toBe('ok');
+      expect(sentEtags()?.page).not.toBe('old');
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('does not send stale etags when a replaced promise resolves late', async () => {
+    testHoisted.elements = { page: 'initial', [ETAGS_ID]: { page: 'initial' } };
+    let merge!: ReturnType<typeof useMergeElements_UNSTABLE>;
+    const Probe = () => {
+      merge = useMergeElements_UNSTABLE();
+      return null;
+    };
+    const view = await renderApp(
+      <Root>
+        <Probe />
+      </Root>,
+    );
+    try {
+      const pending = Promise.withResolvers<Record<string, unknown>>();
+      await act(async () => {
+        void merge(pending.promise, (_, incoming) => incoming);
+      });
+      await act(async () => {
+        await merge(
+          adoptElements({ page: 'new', [ETAGS_ID]: { page: 'new' } }),
+          (_, incoming) => incoming,
+        );
+      });
+      expect(getDefaultRootStore()?.etags).toEqual({ page: 'new' });
+      await act(async () => {
+        pending.resolve(adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }));
+      });
+      testHoisted.elements = { _value: 'ok' };
+      await callServerRsc('actions#do', []);
+      const validators = sentEtags();
+      expect(validators).toEqual({ page: 'new' });
+      const result = await buildElements(validators, {
+        page: { getEtag: async () => 'old', render: () => 'old' },
+      });
+      expect(result.elements).toEqual({ page: 'old' });
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('does not send etags from a pending promise invalidated by HMR', async () => {
+    testHoisted.elements = { page: 'old', [ETAGS_ID]: { page: 'old' } };
+    let merge!: ReturnType<typeof useMergeElements_UNSTABLE>;
+    const Probe = () => {
+      merge = useMergeElements_UNSTABLE();
+      return null;
+    };
+    const view = await renderApp(
+      <Root>
+        <Probe />
+      </Root>,
+    );
+    try {
+      const pending = Promise.withResolvers<Record<string, unknown>>();
+      await act(async () => {
+        void merge(pending.promise, (_, incoming) => incoming);
+      });
+      clearRootCachedEtags();
+      await act(async () => {
+        pending.resolve(adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }));
+      });
+      testHoisted.elements = { _value: 'ok' };
+      await callServerRsc('actions#do', []);
+      expect(sentEtags()).toEqual({});
+      await act(async () => {
+        await merge(
+          adoptElements({ page: 'new', [ETAGS_ID]: { page: 'new' } }),
+          (_, incoming) => incoming,
+        );
+      });
+      await callServerRsc('actions#do', []);
+      expect(sentEtags()).toEqual({ page: 'new' });
+    } finally {
+      view.unmount();
+    }
+  });
+
   it('isImmutableElement answers for the record a slot arrived in and its merges', async () => {
     testHoisted.elements = {
       static: null,
@@ -160,15 +263,10 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     expect(isImmutableElement(elements, 'static')).toBe(true);
     expect(isImmutableElement(elements, 'dynamic')).toBe(false);
     expect(isImmutableElement(elements, 'missing')).toBe(false);
-    expect(isImmutableElement(combineElements({}, elements), 'static')).toBe(
-      true,
+    expect(isImmutableElement(combineElements({}, elements), 'static')).toBe(true);
+    expect(isImmutableElement(combineElements(elements, { static: 'other' }), 'static')).toBe(
+      false,
     );
-    expect(
-      isImmutableElement(
-        combineElements(elements, { static: 'other' }),
-        'static',
-      ),
-    ).toBe(false);
   });
 
   it('a merged record keeps the etags its values arrived with', async () => {
@@ -273,9 +371,7 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     await fetchRsc('R/bar');
 
     const lastCall = vi.mocked(globalThis.fetch).mock.calls.at(-1);
-    const headers = new Headers(
-      (lastCall?.[1] as RequestInit | undefined)?.headers,
-    );
+    const headers = new Headers((lastCall?.[1] as RequestInit | undefined)?.headers);
     expect(JSON.parse(headers.get(ETAGS_HEADER) ?? 'null')).toEqual({});
   });
 
@@ -332,9 +428,7 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     await fetchRsc('R/bar', undefined, { unstable_base: base });
 
     const lastCall = vi.mocked(globalThis.fetch).mock.calls.at(-1);
-    const headers = new Headers(
-      (lastCall?.[1] as RequestInit | undefined)?.headers,
-    );
+    const headers = new Headers((lastCall?.[1] as RequestInit | undefined)?.headers);
     expect(headers.get(ETAGS_HEADER)).toMatch(/^[\x20-\x7e]*$/);
     expect(sentEtags()).toEqual({ 'slice:日本': IMMUTABLE_ETAG });
   });

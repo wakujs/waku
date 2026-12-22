@@ -11,9 +11,7 @@ const HTML_HEADERS = {
 const validateRscElementIds = (elements: Record<string, unknown>) => {
   for (const id of Object.keys(elements)) {
     if (id.startsWith('_')) {
-      throw new Error(
-        `RSC element IDs starting with "_" are reserved for Waku internals: ${id}`,
-      );
+      throw new Error(`RSC element IDs starting with "_" are reserved for Waku internals: ${id}`);
     }
   }
 };
@@ -33,9 +31,7 @@ export function createRenderUtils({
     options?: object,
     extraOptions?: object,
   ) => ReadableStream;
-  loadSsrEntryModule: () => Promise<
-    typeof import('../vite-entries/entry.ssr.js')
-  >;
+  loadSsrEntryModule: () => Promise<typeof import('../vite-entries/entry.ssr.js')>;
   buildId: string;
   createDebugChannel?:
     | (() => {
@@ -91,8 +87,7 @@ export function createRenderUtils({
       );
     },
     async renderHtml(elementsStream, html, options) {
-      const { INTERNAL_renderHtmlStream: renderHtmlStream } =
-        await loadSsrEntryModule();
+      const { INTERNAL_renderHtmlStream: renderHtmlStream } = await loadSsrEntryModule();
 
       const rscHtmlStream = renderToReadableStream(html, { onError });
       const htmlResult = await renderHtmlStream(elementsStream, rscHtmlStream, {
@@ -108,8 +103,7 @@ export function createRenderUtils({
       });
     },
     async renderHtmlFallback(options) {
-      const { INTERNAL_renderHtmlFallback: renderHtmlFallback } =
-        await loadSsrEntryModule();
+      const { INTERNAL_renderHtmlFallback: renderHtmlFallback } = await loadSsrEntryModule();
       const html = await renderHtmlFallback({
         nonce: options?.nonce,
         extraScriptContent: options?.unstable_extraScriptContent,

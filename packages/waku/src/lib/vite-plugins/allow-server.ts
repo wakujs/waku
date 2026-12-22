@@ -1,4 +1,4 @@
-import MagicString from 'magic-string';
+import { MagicString } from 'magic-string';
 import type { Plugin } from 'vite';
 import { parseAstAsync } from 'vite';
 
@@ -31,9 +31,7 @@ type CallArguments = CallExpression['arguments'];
 const isNode = (value: unknown): value is AstNode =>
   typeof (value as { type?: unknown })?.type === 'string'; // heuristic
 
-const isNodeWithRange = (
-  node: AstNode,
-): node is AstNode & { start: number; end: number } =>
+const isNodeWithRange = (node: AstNode): node is AstNode & { start: number; end: number } =>
   typeof (node as { start?: unknown })?.start === 'number' &&
   typeof (node as { end?: unknown })?.end === 'number';
 
@@ -79,10 +77,7 @@ const getDeclarationId = (item: BodyItem) =>
 const transformExportedClientThings = (mod: ProgramNode) => {
   const exportNames = new Set<string>();
   // HACK this doesn't cover all cases
-  const allowServerItems = new Map<
-    string,
-    Expression & { start: number; end: number }
-  >();
+  const allowServerItems = new Map<string, Expression & { start: number; end: number }>();
   const allowServerDependencies = new Set<string>();
   const visited = new WeakSet<AstNode>();
   const findDependencies = (node: AstNode) => {
@@ -127,15 +122,9 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   // Pass 2: collect export names and allowServer names
   for (const item of mod.body) {
     if (item.type === 'ExportNamedDeclaration') {
-      if (
-        item.declaration?.type === 'FunctionDeclaration' &&
-        item.declaration.id
-      ) {
+      if (item.declaration?.type === 'FunctionDeclaration' && item.declaration.id) {
         exportNames.add(item.declaration.id.name);
-      } else if (
-        item.declaration?.type === 'ClassDeclaration' &&
-        item.declaration.id
-      ) {
+      } else if (item.declaration?.type === 'ClassDeclaration' && item.declaration.id) {
         exportNames.add(item.declaration.id.name);
       } else if (item.declaration?.type === 'VariableDeclaration') {
         for (const d of item.declaration.declarations) {
@@ -191,10 +180,7 @@ const transformExportedClientThings = (mod: ProgramNode) => {
     for (const item of mod.body) {
       if (item.type === 'VariableDeclaration') {
         for (const d of item.declarations) {
-          if (
-            d.id.type === 'Identifier' &&
-            allowServerDependencies.has(d.id.name)
-          ) {
+          if (d.id.type === 'Identifier' && allowServerDependencies.has(d.id.name)) {
             findDependencies(d);
           }
         }
@@ -215,14 +201,11 @@ const shouldKeepStatement = (stmt: BodyItem, dependencies: Set<string>) => {
     return stmt.specifiers.some(
       (s) =>
         s.type === 'ImportSpecifier' &&
-        (dependencies.has(getImportedName(s)) ||
-          dependencies.has(s.local.name)),
+        (dependencies.has(getImportedName(s)) || dependencies.has(s.local.name)),
     );
   }
   if (stmt.type === 'VariableDeclaration') {
-    return stmt.declarations.some(
-      (d) => d.id.type === 'Identifier' && dependencies.has(d.id.name),
-    );
+    return stmt.declarations.some((d) => d.id.type === 'Identifier' && dependencies.has(d.id.name));
   }
   const declId = getDeclarationId(stmt);
   if (declId) {

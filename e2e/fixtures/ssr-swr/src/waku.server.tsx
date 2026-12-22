@@ -12,10 +12,7 @@ export default adapter({
       return renderRsc({}, { value });
     }
     if (input.type === 'http' && input.pathname === '/') {
-      return renderHtml(
-        await renderRsc({ App: <App name="Waku" /> }),
-        <Slot id="App" />,
-      );
+      return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />);
     }
   },
   handleBuild: async () => {},

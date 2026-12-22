@@ -4,10 +4,7 @@ import { Component } from 'react';
 import type { ReactNode } from 'react';
 
 // Router renders the document, so the fallback renders <html> and <body>.
-export class ErrorBoundary extends Component<
-  { children: ReactNode },
-  { error: unknown }
-> {
+export class ErrorBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
   state = { error: null as unknown };
   static getDerivedStateFromError(error: unknown) {
     return { error };

@@ -5,18 +5,10 @@ import { LongSuspensePending } from './pending';
 
 export const SlowComponent = async ({ children }: { children?: ReactNode }) => {
   await new Promise((resolve) => setTimeout(resolve, 500));
-  return (
-    <div data-testid="long-suspense-component">
-      {children || 'Slow Component'}
-    </div>
-  );
+  return <div data-testid="long-suspense-component">{children || 'Slow Component'}</div>;
 };
 
-export const StaticLongSuspenseLayout = ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
+export const StaticLongSuspenseLayout = ({ children }: { children: ReactNode }) => {
   return (
     <div>
       <h2>Static Long Suspense Layout</h2>

@@ -30,9 +30,9 @@ test('an installed controller passes RSC through and rejects actions before conn
   const options = { type: 'rsc' as const, fetch: globalThis.fetch };
   await request('R/start', undefined, options);
   expect(next).toHaveBeenCalledExactlyOnceWith('R/start', undefined, options);
-  await expect(
-    request('F/action', [], { ...options, type: 'call' }),
-  ).rejects.toThrow('Server function routing is not connected');
+  await expect(request('F/action', [], { ...options, type: 'call' })).rejects.toThrow(
+    'Server function routing is not connected',
+  );
   expect(next).toHaveBeenCalledTimes(1);
 });
 
@@ -41,10 +41,7 @@ test('in-flight actions use committed callbacks and an old cleanup cannot clear 
   const first = createConnection('/first');
   const second = createConnection('/second');
   const disconnectFirst = controller.connect(first);
-  let resolve!: (result: {
-    elements: Record<string, unknown>;
-    value: string;
-  }) => void;
+  let resolve!: (result: { elements: Record<string, unknown>; value: string }) => void;
   const response = new Promise<{
     elements: Record<string, unknown>;
     value: string;
@@ -63,20 +60,18 @@ test('in-flight actions use committed callbacks and an old cleanup cannot clear 
     value: 'value',
   });
   expect((await result).value).toBe('value');
-  expect(
-    new Headers(transport.mock.lastCall![1]?.headers).get(
-      ACTION_LOCATION_HEADER,
-    ),
-  ).toBe('/first?q=1');
+  expect(new Headers(transport.mock.lastCall![1]?.headers).get(ACTION_LOCATION_HEADER)).toBe(
+    '/first?q=1',
+  );
   expect(first.applyRouteResponse).not.toHaveBeenCalled();
   expect(second.applyRouteResponse).toHaveBeenCalledExactlyOnceWith({
     [ROUTE_ID]: ['/destination', ''],
     [IS_STATIC_ID]: true,
   });
   disconnectSecond();
-  await expect(
-    request('F/action', [], { type: 'call', fetch: transport }),
-  ).rejects.toThrow('Server function routing is not connected');
+  await expect(request('F/action', [], { type: 'call', fetch: transport })).rejects.toThrow(
+    'Server function routing is not connected',
+  );
 });
 
 test('controllers own independent connections', async () => {
@@ -95,9 +90,7 @@ test('controllers own independent connections', async () => {
     }),
   ).toEqual({ elements: {}, value: 42 });
   expect(firstConnection.applyRouteResponse).not.toHaveBeenCalled();
-  expect(secondConnection.applyRouteResponse).toHaveBeenCalledExactlyOnceWith(
-    result.elements,
-  );
+  expect(secondConnection.applyRouteResponse).toHaveBeenCalledExactlyOnceWith(result.elements);
 });
 
 test('a disconnected binding drops an in-flight origin rerender but keeps its value', async () => {
@@ -237,9 +230,7 @@ test('a same-route response is applied once before its call resolves', async () 
   }))('F/action', [], { type: 'call', fetch: globalThis.fetch });
   const result = response.then(complete);
   await Promise.resolve();
-  expect(connection.applyRouteResponse).toHaveBeenCalledExactlyOnceWith(
-    elements,
-  );
+  expect(connection.applyRouteResponse).toHaveBeenCalledExactlyOnceWith(elements);
   expect(complete).not.toHaveBeenCalled();
   applied();
   await result;

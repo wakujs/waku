@@ -29,10 +29,7 @@ export function useHmrRefetch({
         cache.clearCaches();
         startTransition(() => {
           void mergeElements(
-            cache.fetchRsc(
-              encodeRoutePath(settledRoute.path),
-              createRscParams(settledRoute.query),
-            ),
+            cache.fetchRsc(encodeRoutePath(settledRoute.path), createRscParams(settledRoute.query)),
           ).then(cache.learnStaticFromElements, () => {});
           cache.slices.forEachRegisteredLazySlice((id) => {
             cache.slices.fetchSlice(id, mergeElements, true);
@@ -41,11 +38,5 @@ export function useHmrRefetch({
       };
       return registerRscReloadListener(refetchRouteOnHmr);
     }
-  }, [
-    cache,
-    getSettledRoute,
-    mergeElements,
-    onBeforeRefetch,
-    registerRscReloadListener,
-  ]);
+  }, [cache, getSettledRoute, mergeElements, onBeforeRefetch, registerRscReloadListener]);
 }

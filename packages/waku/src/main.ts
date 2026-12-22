@@ -7,9 +7,7 @@ import type {
 } from './main.react-server.js';
 
 export const createPages: typeof createPagesType = () => {
-  throw new Error(
-    '`createPages` is only available in react-server environment',
-  );
+  throw new Error('`createPages` is only available in react-server environment');
 };
 
 export const fsRouter: typeof fsRouterType = () => {

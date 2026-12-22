@@ -27,9 +27,7 @@ export default function TestRouter() {
         <Link to={`#${hashCount + 1}`}>Increment hash</Link>
       </p>
       <p>
-        <button onClick={() => router.push(`#${hashCount + 1}`)}>
-          Increment hash (push)
-        </button>
+        <button onClick={() => router.push(`#${hashCount + 1}`)}>Increment hash (push)</button>
       </p>
       <p>
         <button
@@ -95,10 +93,7 @@ export default function TestRouter() {
         </button>
       </p>
       <p>
-        <button
-          data-testid="router-push-static-trailing"
-          onClick={() => router.push('/static/')}
-        >
+        <button data-testid="router-push-static-trailing" onClick={() => router.push('/static/')}>
           router.push static trailing target
         </button>
       </p>
@@ -109,10 +104,7 @@ export default function TestRouter() {
       </p>
       <div style={{ height: '200vh' }} />
       <p>
-        <button
-          data-testid="router-reload-below-fold"
-          onClick={() => router.reload()}
-        >
+        <button data-testid="router-reload-below-fold" onClick={() => router.reload()}>
           router.reload below the fold
         </button>
       </p>

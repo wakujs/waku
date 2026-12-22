@@ -38,9 +38,7 @@ export function createConfiguredRouter(fns: {
         if (config.type === 'slice' || isSkipped(config.pathSpec)) {
           continue;
         }
-        const isLiteral = config.pathSpec.every(
-          (part) => part.type === 'literal',
-        );
+        const isLiteral = config.pathSpec.every((part) => part.type === 'literal');
         const pathname = isLiteral
           ? encodePath(pathSpecAsString(config.pathSpec))
           : pathSpecAsString(config.pathSpec);
@@ -48,8 +46,7 @@ export function createConfiguredRouter(fns: {
           if (isLiteral && config.isStatic) {
             targets.push({
               pathname,
-              routerDefinition: (req: Request) =>
-                config.handler(req, { params: {} }),
+              routerDefinition: (req: Request) => config.handler(req, { params: {} }),
             });
           }
           continue;
@@ -58,9 +55,7 @@ export function createConfiguredRouter(fns: {
           pathname,
           routerDefinition: await resolver.resolveRoute(config, pathname, ''),
           prerender: isLiteral && config.isStatic,
-          prefetchRegExp: pathSpecToRegExpSource(
-            config.pathPatternSpec ?? config.pathSpec,
-          ),
+          prefetchRegExp: pathSpecToRegExpSource(config.pathPatternSpec ?? config.pathSpec),
         });
       }
       return targets;
@@ -97,17 +92,13 @@ export function createConfiguredRouter(fns: {
         // a skipped route has no build output, so it renders at runtime
         const isBuilt = config.type === 'slice' || !isSkipped(config.pathSpec);
         if (config.type === 'route') {
-          record(
-            config.rootElement.sourceFile,
-            isBuilt && config.rootElement.isStatic,
-          );
+          record(config.rootElement.sourceFile, isBuilt && config.rootElement.isStatic);
           for (const [id, element] of Object.entries(config.elements)) {
             // a page module also holds its route's config, which only the
             // build output of an all-static route can stand in for
             record(
               element.sourceFile,
-              isBuilt &&
-                (id.startsWith('page:') ? config.isStatic : element.isStatic),
+              isBuilt && (id.startsWith('page:') ? config.isStatic : element.isStatic),
             );
           }
         } else {

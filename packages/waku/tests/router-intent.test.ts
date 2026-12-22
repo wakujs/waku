@@ -12,11 +12,7 @@ import {
   getRouteIntent,
   runWithRouterStore,
 } from '../src/router/define-router-utils/request-store.js';
-import {
-  requestNotFound,
-  requestRedirect,
-  unstable_defineRouter,
-} from '../src/router/server.js';
+import { requestNotFound, requestRedirect, unstable_defineRouter } from '../src/router/server.js';
 
 vi.mock('../src/server.js', () => ({
   serializeRsc: async (value: unknown) => {
@@ -41,10 +37,7 @@ vi.mock('../src/server.js', () => ({
 }));
 
 const withinRequest = <T>(fn: () => T, signal?: AbortSignal) =>
-  runWithRouterStore(
-    { req: new Request('http://localhost/page', signal ? { signal } : {}) },
-    fn,
-  );
+  runWithRouterStore({ req: new Request('http://localhost/page', signal ? { signal } : {}) }, fn);
 
 const expectPending = async (promise: PromiseLike<unknown>) => {
   const settled = vi.fn();
@@ -67,9 +60,7 @@ describe('intent metadata', () => {
       ],
     });
     const utils = {
-      renderRsc: vi.fn(
-        async (_elements: Record<string, unknown>) => new ReadableStream(),
-      ),
+      renderRsc: vi.fn(async (_elements: Record<string, unknown>) => new ReadableStream()),
       renderHtml: vi.fn(),
       renderHtmlFallback: vi.fn(),
       loadBuildMetadata: vi.fn(),
@@ -220,16 +211,10 @@ describe('intent metadata', () => {
     const cache = createElementCache();
     cache.preload('slot/cancelled', btoa(JSON.stringify({ cancelled: true })));
     const render = vi.fn(() => 'recovered');
-    const source = cacheElementSource(
-      { immutable: true, render },
-      'slot/cancelled',
-      cache,
-    );
+    const source = cacheElementSource({ immutable: true, render }, 'slot/cancelled', cache);
     await withinRequest(async () => {
       for (let attempt = 0; attempt < 2; attempt++) {
-        await expect(source.render()).rejects.toSatisfy(
-          hasRenderCancellationDigest,
-        );
+        await expect(source.render()).rejects.toSatisfy(hasRenderCancellationDigest);
       }
       expect(cache.has('slot/cancelled')).toBe(true);
       expect(render).not.toHaveBeenCalled();
@@ -261,9 +246,7 @@ describe('intent metadata', () => {
         getHas404: async () => false,
       });
       const utils = {
-        renderRsc: vi.fn(
-          async (_elements: Record<string, unknown>) => new ReadableStream(),
-        ),
+        renderRsc: vi.fn(async (_elements: Record<string, unknown>) => new ReadableStream()),
         renderHtml: vi.fn(),
         renderHtmlFallback: vi.fn(),
         loadBuildMetadata: vi.fn(),
@@ -276,9 +259,7 @@ describe('intent metadata', () => {
         req: new Request('http://localhost/RSC/R/page'),
       };
       const id = slot === 'route' ? 'route:/page' : slot;
-      await expect(router.handleRequest(input, utils)).rejects.toSatisfy(
-        isRenderCancellation,
-      );
+      await expect(router.handleRequest(input, utils)).rejects.toSatisfy(isRenderCancellation);
       expect(utils.renderRsc).not.toHaveBeenCalled();
 
       await router.handleRequest(input, utils);
@@ -424,8 +405,7 @@ describe('intent metadata', () => {
       return { action: true as const, formState };
     });
     const renderHtml = vi.fn(
-      async (_stream, _html, options) =>
-        new Response('page', { status: options.status }),
+      async (_stream, _html, options) => new Response('page', { status: options.status }),
     );
     const response = await router.handleRequest(
       {
@@ -484,9 +464,7 @@ describe('intent metadata', () => {
       },
     );
     expect((response as Response).status).toBe(404);
-    expect((response as Response).headers.get('content-type')).toContain(
-      'text/html',
-    );
+    expect((response as Response).headers.get('content-type')).toContain('text/html');
     expect(await (response as Response).text()).toContain('<h1>Not Found</h1>');
     expect(renderHtmlFallback).not.toHaveBeenCalled();
   });

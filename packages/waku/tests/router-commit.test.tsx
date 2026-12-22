@@ -1,13 +1,6 @@
 // @vitest-environment happy-dom
 
-import {
-  StrictMode,
-  Suspense,
-  act,
-  startTransition,
-  use,
-  useLayoutEffect,
-} from 'react';
+import { StrictMode, Suspense, act, startTransition, use, useLayoutEffect } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -22,12 +15,7 @@ import {
   useMergeElements_UNSTABLE as useMergeElements,
 } from '../src/minimal/client.js';
 import * as loader from '../src/router/client-core-utils/load.js';
-import {
-  ErrorBoundary,
-  Router,
-  Slice,
-  useRouter,
-} from '../src/router/client.js';
+import { ErrorBoundary, Router, Slice, useRouter } from '../src/router/client.js';
 import {
   ACTION_LOCATION_HEADER,
   HAS404_ID,
@@ -116,9 +104,7 @@ const mount = async (children: ReactNode) => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root!.render(
-      <Suspense fallback={<p>outer fallback</p>}>{children}</Suspense>,
-    );
+    root!.render(<Suspense fallback={<p>outer fallback</p>}>{children}</Suspense>);
     await flush();
   });
   return container;
@@ -152,9 +138,7 @@ test('client suspension and urgent unrelated merges do not advance the route', a
     return <p>page two</p>;
   };
   mocks.queue.push(payload('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(payload('/two', <Page />));
   await act(async () => {
     await controls.get('a')!.router.push('/two');
@@ -183,9 +167,7 @@ test('client suspension and urgent unrelated merges do not advance the route', a
 
 test('normal navigation queues its pending elements before the response arrives', async () => {
   mocks.queue.push(payload('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const settings = defer<Elements>();
   mocks.queue.push(settings.promise);
   let pushed: Promise<void> | undefined;
@@ -202,12 +184,9 @@ test('normal navigation queues its pending elements before the response arrives'
       await flush();
     });
     const queued = inspect.mock.calls.at(-1)![0];
-    expect(
-      await Promise.race([
-        queued.then(() => 'settled'),
-        flush().then(() => 'pending'),
-      ]),
-    ).toBe('pending');
+    expect(await Promise.race([queued.then(() => 'settled'), flush().then(() => 'pending')])).toBe(
+      'pending',
+    );
     expect(view.textContent).toContain('page one');
     expect(window.location.pathname).toBe('/one');
     await act(async () => {
@@ -230,9 +209,7 @@ test('cancelled pending responses unblock the queue and cannot replace the desti
   const first = defer<Elements>();
   const second = defer<Elements>();
   mocks.queue.push(payload('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(first.promise, second.promise);
   let cancelled: Promise<void> | undefined;
   let pushed: Promise<void> | undefined;
@@ -273,9 +250,7 @@ test('a resolved response keeps streaming when another navigation starts before 
   };
   const fetch = vi.spyOn(globalThis, 'fetch');
   mocks.queue.push(payload('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(payload('/two', <Page />));
   await act(async () => {
     await controls.get('a')!.router.push('/two');
@@ -307,9 +282,7 @@ test('a resolved response keeps streaming when another navigation starts before 
 
 test('partial actions survive the pending normal-navigation queue', async () => {
   mocks.queue.push({ ...payload('/one', <p>page one</p>), sidebar: 'before' });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const response = defer<Elements>();
   mocks.queue.push(response.promise);
   let pushed: Promise<void> | undefined;
@@ -343,44 +316,32 @@ test('partial actions survive the pending normal-navigation queue', async () => 
   }
 });
 
-test.each([0, null])(
-  'a fresh %s slot replaces an earlier queued client write',
-  async (sidebar) => {
-    mocks.queue.push({ ...payload('/one', <p>page one</p>), sidebar });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
-    mocks.queue.push({ ...payload('/two', <p>page two</p>), sidebar });
-    await act(async () => {
-      startTransition(() => {
-        void controls.get('a')!.merge({ sidebar: 1 });
-      });
-      await controls.get('a')!.router.push('/two');
-      await flush();
+test.each([0, null])('a fresh %s slot replaces an earlier queued client write', async (sidebar) => {
+  mocks.queue.push({ ...payload('/one', <p>page one</p>), sidebar });
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
+  mocks.queue.push({ ...payload('/two', <p>page two</p>), sidebar });
+  await act(async () => {
+    startTransition(() => {
+      void controls.get('a')!.merge({ sidebar: 1 });
     });
-    expect(view.textContent).toContain('page two');
-    expect(view.querySelector('[data-sidebar]')?.textContent).toBe(
-      String(sidebar ?? ''),
-    );
-  },
-);
+    await controls.get('a')!.router.push('/two');
+    await flush();
+  });
+  expect(view.textContent).toContain('page two');
+  expect(view.querySelector('[data-sidebar]')?.textContent).toBe(String(sidebar ?? ''));
+});
 
 test('an origin action is discarded while a reload rewrite is pending', async () => {
   const Destination = () => {
     const elements = use(useElementsPromise());
     return (
-      <p
-        data-static={String(elements[IS_STATIC_ID])}
-        data-has404={String(elements[HAS404_ID])}
-      >
+      <p data-static={String(elements[IS_STATIC_ID])} data-has404={String(elements[HAS404_ID])}>
         rewritten page
       </p>
     );
   };
   mocks.queue.push({ ...payload('/one', <p>page one</p>), sidebar: 'before' });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const response = defer<Elements>();
   mocks.queue.push(response.promise);
   let reloaded: Promise<void> | undefined;
@@ -413,12 +374,8 @@ test('an origin action is discarded while a reload rewrite is pending', async ()
     expect(view.textContent).toContain('rewritten page');
     expect(view.textContent).not.toContain('origin action page');
     expect(view.querySelector('[data-sidebar]')?.textContent).toBe('before');
-    expect(
-      view.querySelector('[data-static]')?.getAttribute('data-static'),
-    ).toBe('true');
-    expect(
-      view.querySelector('[data-has404]')?.getAttribute('data-has404'),
-    ).toBe('false');
+    expect(view.querySelector('[data-static]')?.getAttribute('data-static')).toBe('true');
+    expect(view.querySelector('[data-has404]')?.getAttribute('data-has404')).toBe('false');
     expect(controls.get('a')!.router.path).toBe('/two');
     expect(window.location.pathname).toBe('/two');
   } finally {
@@ -442,9 +399,7 @@ test.each(['two', 'before'])(
       ...payload('/one', <p>page one</p>),
       sidebar: 'before',
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     mocks.queue.push({ ...payload('/two', <Page />), sidebar: 'two' });
     try {
       await act(async () => {
@@ -483,9 +438,7 @@ test('a cached replacement follows a reload that discarded an origin action', as
     [IS_STATIC_ID]: true,
     _etags: { root: 1, [getRouteSlotId('/cached')]: 1 },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/cached', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/cached', query: '', hash: '' }} />);
   mocks.queue.push(payload('/one', <p>page one</p>));
   await act(async () => {
     await controls.get('a')!.router.push('/one');
@@ -535,9 +488,7 @@ test.each(['before', 'after'] as const)(
       return <p>superseded page</p>;
     };
     mocks.queue.push({ ...payload('/one', <p>page one</p>), sidebar: 0 });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     mocks.queue.push({ ...payload('/two', <Page />), sidebar: 1 });
     try {
       await act(async () => {
@@ -681,9 +632,7 @@ test('a replacement preserves client updates queued before it starts', async () 
     sidebar: 'before',
     _etags: { root: 1, sidebar: 'v1' },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   await act(async () => {
     await controls.get('a')!.merge({ [state]: 'before' });
     await flush();
@@ -716,9 +665,7 @@ test('a replacement preserves client updates queued before it starts', async () 
     });
     expect(view.textContent).toContain('page three');
     expect(view.querySelector('[data-sidebar]')?.textContent).toBe('client');
-    expect(view.querySelector('[data-client-state]')?.textContent).toBe(
-      'client',
-    );
+    expect(view.querySelector('[data-client-state]')?.textContent).toBe('client');
     expect(window.location.pathname).toBe('/three');
   } finally {
     await act(async () => {
@@ -742,9 +689,7 @@ test.each(['none', 'client', 'action'] as const)(
     };
     const fetch = vi.spyOn(globalThis, 'fetch');
     mocks.queue.push(payload('/one', <p>page one</p>));
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     mocks.queue.push({
       ...payload('/two', <Page />),
       sidebar: 'two',
@@ -795,9 +740,7 @@ test.each(['none', 'client', 'action'] as const)(
         await flush();
       });
       const headers = new Headers(fetch.mock.lastCall![1]?.headers);
-      expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}').sidebar).toBe(
-        'three-v1',
-      );
+      expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}').sidebar).toBe('three-v1');
     } finally {
       await act(async () => {
         ready.resolve();
@@ -821,10 +764,7 @@ test.each([
     const ClientState = () => {
       const elements = use(useElementsPromise());
       return (
-        <output
-          data-client-state
-          data-sidebar-present={Object.hasOwn(elements, 'sidebar')}
-        >
+        <output data-client-state data-sidebar-present={Object.hasOwn(elements, 'sidebar')}>
           {Object.hasOwn(elements, state) ? String(elements[state]) : 'absent'}
         </output>
       );
@@ -849,9 +789,7 @@ test.each([
       sidebar: 'before',
       _etags: { root: 1, sidebar: 'before-v1' },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     await act(async () => {
       await controls.get('a')!.merge({ [state]: 'before' });
       await flush();
@@ -911,16 +849,12 @@ test.each([
         await flush();
       });
       expect(view.textContent).toContain('page three');
-      expect(view.querySelector('[data-sidebar]')?.textContent).toBe(
-        expectedSidebar,
-      );
+      expect(view.querySelector('[data-sidebar]')?.textContent).toBe(expectedSidebar);
       expect(view.querySelector('[data-client-state]')?.textContent).toBe(
         write === 'remove' ? 'absent' : 'client',
       );
       expect(
-        view
-          .querySelector('[data-sidebar-present]')
-          ?.getAttribute('data-sidebar-present'),
+        view.querySelector('[data-sidebar-present]')?.getAttribute('data-sidebar-present'),
       ).toBe(String(write !== 'remove'));
       expect(window.location.pathname).toBe('/three');
       mocks.queue.push({
@@ -935,9 +869,7 @@ test.each([
         await flush();
       });
       const headers = new Headers(fetch.mock.lastCall![1]?.headers);
-      expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}').sidebar).toBe(
-        expectedEtag,
-      );
+      expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}').sidebar).toBe(expectedEtag);
     } finally {
       await act(async () => {
         ready.resolve();
@@ -963,9 +895,7 @@ test('a retained baseline does not restore a removal omitted by the prefetched r
     _etags: { root: 1, sidebar: 'before-v1' },
   };
   mocks.queue.push(initial);
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push({
     root: initial.root,
     [ROUTE_ID]: ['/two', ''],
@@ -1027,9 +957,7 @@ test.each(['pending', 'failed'] as const)(
       return <p>superseded page</p>;
     };
     mocks.queue.push(payload('/one', <p>page one</p>));
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     mocks.queue.push({ ...payload('/two', <Page />), sidebar: 'two' });
     let pushed: Promise<void> | undefined;
     try {
@@ -1074,9 +1002,7 @@ test('a query navigation preserves action data without taking its old compositio
     ...payload('/one', <p>initial page</p>),
     sidebar: 'before',
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const response = defer<Elements>();
   mocks.queue.push(response.promise);
   let pushed: Promise<void> | undefined;
@@ -1128,9 +1054,7 @@ test.each([false, true])(
       [getRouteSlotId('/two')]: <p>cached page two</p>,
       _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     const response = defer<Elements>();
     mocks.queue.push(response.promise);
     if (redirect) {
@@ -1152,9 +1076,7 @@ test.each([false, true])(
       if (redirect) {
         response.resolve({
           [ROUTE_ID]: ['/two', ''],
-          [INTENT_ID]: Promise.resolve(
-            JSON.stringify({ status: 307, location: '/three' }),
-          ),
+          [INTENT_ID]: Promise.resolve(JSON.stringify({ status: 307, location: '/three' })),
         });
       } else {
         response.resolve({ [ROUTE_ID]: ['/two', ''], sidebar: 'response' });
@@ -1162,20 +1084,14 @@ test.each([false, true])(
       await pushed;
       await flush();
     });
-    expect(view.textContent).toContain(
-      redirect ? 'followed page three' : 'cached page two',
-    );
-    expect(view.querySelector('output')?.textContent).toBe(
-      redirect ? '/three' : '/two',
-    );
+    expect(view.textContent).toContain(redirect ? 'followed page three' : 'cached page two');
+    expect(view.querySelector('output')?.textContent).toBe(redirect ? '/three' : '/two');
     expect(window.location.pathname).toBe(redirect ? '/three' : '/two');
     expect(push).toHaveBeenCalledTimes(1);
     expect(replace).toHaveBeenCalledTimes(redirect ? 1 : 0);
     expect(scroll).toHaveBeenCalledTimes(redirect ? 2 : 1);
     if (!redirect) {
-      expect(view.querySelector('[data-sidebar]')?.textContent).toBe(
-        'response',
-      );
+      expect(view.querySelector('[data-sidebar]')?.textContent).toBe('response');
     }
     expect(mocks.queue).toEqual([]);
   },
@@ -1214,9 +1130,7 @@ test.each([false, true])(
         ...(prefetched ? {} : { [getRouteSlotId('/two')]: 1 }),
       },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     if (prefetched) {
       mocks.queue.push({
         ...instantElements,
@@ -1255,9 +1169,7 @@ test.each([false, true])(
           [ROUTE_ID]: ['/three', ''],
           [IS_STATIC_ID]: false,
           [getRouteSlotId('/three')]: <p>page three</p>,
-          ...(etags.root === 'one-v1'
-            ? {}
-            : { root: firstRoot, _etags: { root: 'one-v1' } }),
+          ...(etags.root === 'one-v1' ? {} : { root: firstRoot, _etags: { root: 'one-v1' } }),
         });
         await navigation;
         ready.resolve();
@@ -1288,9 +1200,7 @@ test('accepting an instant response does not replay its slots over queued client
     sidebar: 'before',
     _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(response.promise);
   let navigation: Promise<void> | undefined;
   try {
@@ -1401,10 +1311,7 @@ test.each(['committed', 'prefetched', 'queued', 'queued pending'] as const)(
         });
         if (source === 'queued pending') {
           expect(
-            await Promise.race([
-              navigation!.then(() => true),
-              flush().then(() => false),
-            ]),
+            await Promise.race([navigation!.then(() => true), flush().then(() => false)]),
           ).toBe(true);
           update.resolve({ sidebar: 'queued' });
           await merged;
@@ -1414,9 +1321,7 @@ test.each(['committed', 'prefetched', 'queued', 'queued pending'] as const)(
       });
       expect(view.querySelector('[data-sidebar]')?.textContent).toBe('');
       expect(view.textContent).toContain('page two');
-      expect(window.location.pathname + window.location.search).toBe(
-        '/two?q=live',
-      );
+      expect(window.location.pathname + window.location.search).toBe('/two?q=live');
       const fetch = vi.spyOn(globalThis, 'fetch');
       mocks.queue.push(payload('/three', <p>page three</p>));
       await act(async () => {
@@ -1424,9 +1329,7 @@ test.each(['committed', 'prefetched', 'queued', 'queued pending'] as const)(
         await flush();
       });
       const headers = new Headers(fetch.mock.lastCall![1]?.headers);
-      expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}')).not.toHaveProperty(
-        'sidebar',
-      );
+      expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}')).not.toHaveProperty('sidebar');
     } finally {
       await act(async () => {
         update.resolve({});
@@ -1459,9 +1362,7 @@ test('an adopted instant response applies metadata after an unrelated update', a
       [getRouteSlotId('/two')]: 1,
     },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(response.promise);
   let navigation: Promise<void> | undefined;
   try {
@@ -1519,9 +1420,7 @@ test.each([
       sidebar: 'before',
       _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.queue.push(response.promise);
     let navigation: Promise<void> | undefined;
@@ -1545,9 +1444,7 @@ test.each([
         } else {
           await controls.get('a')!.merge({
             sidebar: 'client',
-            ...(clientPage
-              ? { [getRouteSlotId(path)]: <p>client page</p> }
-              : {}),
+            ...(clientPage ? { [getRouteSlotId(path)]: <p>client page</p> } : {}),
           });
         }
         await flush();
@@ -1556,24 +1453,16 @@ test.each([
         response.resolve({
           [ROUTE_ID]: [path, ''],
           [IS_STATIC_ID]: false,
-          [getRouteSlotId(path)]: nestedPage ? (
-            <Slot id={`page:${path}`} />
-          ) : (
-            <p>rewritten page</p>
-          ),
+          [getRouteSlotId(path)]: nestedPage ? <Slot id={`page:${path}`} /> : <p>rewritten page</p>,
           ...(nestedPage ? { [`page:${path}`]: <p>rewritten page</p> } : {}),
           _etags: { [getRouteSlotId(path)]: 'rewritten-v1' },
         });
         await navigation;
         await flush();
       });
-      expect(view.textContent).toContain(
-        clientPage ? 'client page' : 'rewritten page',
-      );
+      expect(view.textContent).toContain(clientPage ? 'client page' : 'rewritten page');
       expect(view.querySelector('[data-route]')?.textContent).toBe(path);
-      expect(view.querySelector('[data-sidebar]')?.textContent).toBe(
-        nestedPage ? '' : 'client',
-      );
+      expect(view.querySelector('[data-sidebar]')?.textContent).toBe(nestedPage ? '' : 'client');
       expect(view.textContent).not.toContain('Caught an unexpected error');
       expect(window.location.pathname).toBe(path === '/404' ? '/two' : path);
     } finally {
@@ -1620,9 +1509,7 @@ test.each([false, true])(
       [getRouteSlotId('/two')]: cachedPage,
       _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     const fetch = vi.spyOn(globalThis, 'fetch');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.queue.push(response.promise, next.promise);
@@ -1679,9 +1566,7 @@ test.each([false, true])(
         ready.resolve();
         await flush();
       });
-      expect(view.querySelector('[data-banner]')?.textContent).toBe(
-        'banner from two',
-      );
+      expect(view.querySelector('[data-banner]')?.textContent).toBe('banner from two');
       expect(view.textContent).toContain('page three');
       expect(view.textContent).not.toContain('Caught an unexpected error');
       expect(window.location.pathname).toBe('/three');
@@ -1719,9 +1604,7 @@ test.each([false, true])(
       banner: 'origin banner',
       _etags: { root: 1, banner: 'origin-v1' },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     mocks.queue.push({
       ...payload('/two', renderPage('page two')),
       root: first.root,
@@ -1770,9 +1653,7 @@ test.each([false, true])(
         await navigation;
         await flush();
       });
-      expect(view.querySelector('[data-banner]')?.textContent).toBe(
-        'origin banner',
-      );
+      expect(view.querySelector('[data-banner]')?.textContent).toBe('origin banner');
       expect(view.textContent).toContain('page three');
       expect(view.textContent).not.toContain('waiting for banner');
       expect(window.location.pathname).toBe('/three');
@@ -1796,9 +1677,7 @@ test('an instant response fills omitted slots from its prefetched base', async (
     sidebar: 'original',
     _etags: { root: 1, sidebar: 'original-v1' },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push({
     ...payload(
       '/two',
@@ -1846,13 +1725,9 @@ test('an instant response fills omitted slots from its prefetched base', async (
       await pushed;
       await flush();
     });
-    expect(view.querySelector('[data-prefetched-sidebar]')?.textContent).toBe(
-      'prefetched',
-    );
+    expect(view.querySelector('[data-prefetched-sidebar]')?.textContent).toBe('prefetched');
     expect(view.textContent).toContain('page two');
-    expect(window.location.pathname + window.location.search).toBe(
-      '/two?q=live',
-    );
+    expect(window.location.pathname + window.location.search).toBe('/two?q=live');
     expect(etags.sidebar).toBe('prefetched-v1');
   } finally {
     await act(async () => {
@@ -1882,9 +1757,7 @@ test('an action destination does not inherit the preceding accepted layout valid
     ...payload('/one', <p>page one</p>),
     root: layout('layout one'),
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push({
     ...payload('/two', <Page />),
     root: secondRoot,
@@ -1918,9 +1791,7 @@ test('an action destination does not inherit the preceding accepted layout valid
         [ROUTE_ID]: ['/three', ''],
         [IS_STATIC_ID]: false,
         [getRouteSlotId('/three')]: <p>page three</p>,
-        ...(etags.root === 'two-v1'
-          ? {}
-          : { root: secondRoot, _etags: { root: 'two-v1' } }),
+        ...(etags.root === 'two-v1' ? {} : { root: secondRoot, _etags: { root: 'two-v1' } }),
       });
       await pushed;
       ready.resolve();
@@ -1942,9 +1813,7 @@ test('an action destination does not inherit the preceding accepted layout valid
 
 test('an unrelated element update does not overwrite external history', async () => {
   mocks.queue.push(payload('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(payload('/two', <p>page two</p>));
   await act(async () => {
     await controls.get('a')!.router.push('/two');
@@ -1956,18 +1825,14 @@ test('an unrelated element update does not overwrite external history', async ()
     await flush();
   });
   expect(view.querySelector('[data-sidebar]')?.textContent).toBe('updated');
-  expect(window.location.search + window.location.hash).toBe(
-    '?tab=external#external',
-  );
+  expect(window.location.search + window.location.hash).toBe('?tab=external#external');
 });
 
 test('an origin action response cannot replace a pending destination', async () => {
   const action = defer<Elements>();
   const navigation = defer<Elements>();
   mocks.queue.push(payload('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(action.promise);
   let result!: Promise<unknown>;
   await act(async () => {
@@ -2019,9 +1884,7 @@ test('a later response wins over an accepted destination that renders while it w
     ),
   });
   mocks.queue.push(layout('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(layout('/two', <Page />));
   await act(async () => {
     await controls.get('a')!.router.push('/two');
@@ -2073,9 +1936,7 @@ test.each([false, true])(
         [getRouteSlotId('/two')]: 1,
       },
     });
-    await mount(
-      <Router initialRoute={{ path: '/one', query: 'q=1', hash: '#top' }} />,
-    );
+    await mount(<Router initialRoute={{ path: '/one', query: 'q=1', hash: '#top' }} />);
     mocks.queue.push(failed.promise);
     let navigation: Promise<void> | undefined;
     let preview: Promise<void> | undefined;
@@ -2106,11 +1967,9 @@ test.each([false, true])(
         expect(await callServerRsc('actions#update', [])).toBe('updated');
         await flush();
       });
-      expect(
-        new Headers(fetch.mock.lastCall![1]?.headers).get(
-          ACTION_LOCATION_HEADER,
-        ),
-      ).toBe('/one?q=1');
+      expect(new Headers(fetch.mock.lastCall![1]?.headers).get(ACTION_LOCATION_HEADER)).toBe(
+        '/one?q=1',
+      );
     } finally {
       await act(async () => {
         failed.resolve({});
@@ -2155,9 +2014,7 @@ test.each(['q=2', ''])(
       'page:/one': <p>cached page one</p>,
       _etags: { root: 1, [getRouteSlotId('/one')]: 1 },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/other', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/other', query: '', hash: '' }} />);
     mocks.queue.push({
       [ROUTE_ID]: ['/one', 'q=1'],
       [IS_STATIC_ID]: false,
@@ -2173,11 +2030,9 @@ test.each(['q=2', ''])(
       expect(view.textContent).toContain('page other');
       mocks.queue.push(instant.promise, failed.promise);
       await act(async () => {
-        preview = controls
-          .get('a')!
-          .router.push(query ? `/one?${query}` : '/one', {
-            unstable_instant: true,
-          });
+        preview = controls.get('a')!.router.push(query ? `/one?${query}` : '/one', {
+          unstable_instant: true,
+        });
         await flush();
       });
       expect(view.textContent).toContain('preview pending');
@@ -2199,11 +2054,9 @@ test.each(['q=2', ''])(
         expect(await callServerRsc('actions#update', [])).toBe('updated');
         await flush();
       });
-      expect(
-        new Headers(fetch.mock.lastCall![1]?.headers).get(
-          ACTION_LOCATION_HEADER,
-        ),
-      ).toBe(query ? `/one?${query}` : '/one');
+      expect(new Headers(fetch.mock.lastCall![1]?.headers).get(ACTION_LOCATION_HEADER)).toBe(
+        query ? `/one?${query}` : '/one',
+      );
     } finally {
       await act(async () => {
         ready.resolve();
@@ -2237,9 +2090,7 @@ test('a failed navigation keeps the last accepted layout even before it paints',
     ),
   });
   mocks.queue.push(layout('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(layout('/two', <Page />));
   await act(async () => {
     await controls.get('a')!.router.push('/two');
@@ -2270,22 +2121,16 @@ test('a failed navigation keeps the last accepted layout even before it paints',
     expect(await callServerRsc('actions#update', [])).toBe('updated');
     await flush();
   });
-  expect(
-    new Headers(fetch.mock.lastCall![1]?.headers).get(ACTION_LOCATION_HEADER),
-  ).toBe('/two');
+  expect(new Headers(fetch.mock.lastCall![1]?.headers).get(ACTION_LOCATION_HEADER)).toBe('/two');
 });
 
 test.each(['redirect intent', 'fetch failure'] as const)(
   'a superseded %s returned by load does not affect the pending navigation',
   async (failure) => {
     const push = vi.spyOn(window.history, 'pushState');
-    const leave = vi
-      .spyOn(window.location, 'replace')
-      .mockImplementation(() => {});
+    const leave = vi.spyOn(window.location, 'replace').mockImplementation(() => {});
     mocks.queue.push(payload('/one', <p>page one</p>));
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     if (failure === 'fetch failure') {
       vi.stubGlobal(
         'fetch',
@@ -2331,9 +2176,7 @@ test.each(['redirect intent', 'fetch failure'] as const)(
         );
       await flush();
     });
-    expect(outcomeType).toBe(
-      failure === 'redirect intent' ? 'leave' : 'failed',
-    );
+    expect(outcomeType).toBe(failure === 'redirect intent' ? 'leave' : 'failed');
     expect(abortedAtResolution).toBe(false);
     expect(signal?.aborted).toBe(true);
     expect(leave).not.toHaveBeenCalled();
@@ -2357,9 +2200,7 @@ test.each(['redirect intent', 'fetch failure'] as const)(
 
 test('a successful navigation clears the previously committed not-found intent', async () => {
   mocks.queue.push(payload('/one', <p>page one</p>));
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const missing = defer<Elements>();
   mocks.queue.push(missing.promise);
@@ -2409,9 +2250,7 @@ test('an instant paint preserves an earlier queued update when the response omit
     [getRouteSlotId('/two')]: <p>cached page two</p>,
     _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const update = defer<Elements>();
   const response = defer<Elements>();
   let merged!: Promise<Elements>;
@@ -2432,9 +2271,7 @@ test('an instant paint preserves an earlier queued update when the response omit
     await pushed;
     await flush();
   });
-  expect(view.querySelector('[data-queued]')?.textContent).toBe(
-    'queued update',
-  );
+  expect(view.querySelector('[data-queued]')?.textContent).toBe('queued update');
   expect(view.textContent).toContain('cached page two');
   expect(window.location.pathname).toBe('/two');
 });
@@ -2463,11 +2300,7 @@ test('instant lane replay preserves removal of a slot added by an earlier transi
   const response = defer<Elements>();
   const SidebarPresence = () => {
     const elements = use(useElementsPromise());
-    return (
-      <output data-lane-sidebar-present>
-        {String(Object.hasOwn(elements, 'sidebar'))}
-      </output>
-    );
+    return <output data-lane-sidebar-present>{String(Object.hasOwn(elements, 'sidebar'))}</output>;
   };
   mocks.queue.push({
     ...payload('/one', <p>page one</p>),
@@ -2481,9 +2314,7 @@ test('instant lane replay preserves removal of a slot added by an earlier transi
     [getRouteSlotId('/two')]: <p>cached page two</p>,
     _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const inspect = vi.fn((prevPromise: Promise<Elements>) => prevPromise);
   mocks.queue.push(response.promise);
   let navigation: Promise<void> | undefined;
@@ -2508,9 +2339,7 @@ test('instant lane replay preserves removal of a slot added by an earlier transi
       ),
     ).toEqual(expect.arrayContaining([false, true]));
     expect(view.textContent).toContain('cached page two');
-    expect(view.querySelector('[data-lane-sidebar-present]')?.textContent).toBe(
-      'true',
-    );
+    expect(view.querySelector('[data-lane-sidebar-present]')?.textContent).toBe('true');
     await act(async () => {
       await controls
         .get('a')!
@@ -2521,9 +2350,7 @@ test('instant lane replay preserves removal of a slot added by an earlier transi
         );
       await flush();
     });
-    expect(view.querySelector('[data-lane-sidebar-present]')?.textContent).toBe(
-      'false',
-    );
+    expect(view.querySelector('[data-lane-sidebar-present]')?.textContent).toBe('false');
     await act(async () => {
       response.resolve({
         [ROUTE_ID]: ['/two', ''],
@@ -2534,9 +2361,7 @@ test('instant lane replay preserves removal of a slot added by an earlier transi
       await navigation;
       await flush();
     });
-    expect(view.querySelector('[data-lane-sidebar-present]')?.textContent).toBe(
-      'false',
-    );
+    expect(view.querySelector('[data-lane-sidebar-present]')?.textContent).toBe('false');
     expect(view.querySelector('[data-sidebar]')?.textContent).toBe('');
     expect(view.textContent).toContain('cached page two');
     expect(window.location.pathname).toBe('/two');
@@ -2547,9 +2372,7 @@ test('instant lane replay preserves removal of a slot added by an earlier transi
       await flush();
     });
     const headers = new Headers(fetch.mock.lastCall![1]?.headers);
-    expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}')).not.toHaveProperty(
-      'sidebar',
-    );
+    expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}')).not.toHaveProperty('sidebar');
   } finally {
     await act(async () => {
       response.resolve({});
@@ -2580,9 +2403,7 @@ test('instant lane replay supplies a dependency removed by an earlier transition
       [getRouteSlotId('/two')]: 1,
     },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const inspect = vi.fn((prevPromise: Promise<Elements>) => prevPromise);
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mocks.queue.push(response.promise);
@@ -2635,9 +2456,7 @@ test('instant lane replay supplies a dependency removed by an earlier transition
     expect(view.textContent).toContain('new response dependency');
     expect(view.textContent).not.toContain('Caught an unexpected error');
     expect(view.querySelector('[data-route]')?.textContent).toBe('/three');
-    expect(view.querySelector('[data-sidebar]')?.textContent).toBe(
-      'unrelated update',
-    );
+    expect(view.querySelector('[data-sidebar]')?.textContent).toBe('unrelated update');
     expect(window.location.pathname).toBe('/three');
     const fetch = vi.spyOn(globalThis, 'fetch');
     mocks.queue.push(payload('/four', <p>page four</p>));
@@ -2646,9 +2465,7 @@ test('instant lane replay supplies a dependency removed by an earlier transition
       await flush();
     });
     const headers = new Headers(fetch.mock.lastCall![1]?.headers);
-    expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}').dependency).toBe(
-      'dependency-v2',
-    );
+    expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}').dependency).toBe('dependency-v2');
   } finally {
     await act(async () => {
       response.resolve({});
@@ -2665,9 +2482,7 @@ test('instant settlement preserves removal of a newly added slot before metadata
   const SidebarPresence = () => {
     const elements = use(useElementsPromise());
     return (
-      <output data-settled-sidebar-present>
-        {String(Object.hasOwn(elements, 'sidebar'))}
-      </output>
+      <output data-settled-sidebar-present>{String(Object.hasOwn(elements, 'sidebar'))}</output>
     );
   };
   mocks.queue.push({
@@ -2682,9 +2497,7 @@ test('instant settlement preserves removal of a newly added slot before metadata
     [getRouteSlotId('/two')]: <p>cached page two</p>,
     _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const load = loader.load;
   vi.spyOn(loader, 'load').mockImplementationOnce(async (...args) => {
     const outcome = await load(...args);
@@ -2702,9 +2515,7 @@ test('instant settlement preserves removal of a newly added slot before metadata
       await flush();
     });
     expect(view.textContent).toContain('cached page two');
-    expect(
-      view.querySelector('[data-settled-sidebar-present]')?.textContent,
-    ).toBe('false');
+    expect(view.querySelector('[data-settled-sidebar-present]')?.textContent).toBe('false');
     await act(async () => {
       response.resolve({
         [ROUTE_ID]: ['/two', ''],
@@ -2715,12 +2526,8 @@ test('instant settlement preserves removal of a newly added slot before metadata
       await outcomeReady.promise;
       await flush();
     });
-    expect(view.querySelector('[data-sidebar]')?.textContent).toBe(
-      'response-only sidebar',
-    );
-    expect(
-      view.querySelector('[data-settled-sidebar-present]')?.textContent,
-    ).toBe('true');
+    expect(view.querySelector('[data-sidebar]')?.textContent).toBe('response-only sidebar');
+    expect(view.querySelector('[data-settled-sidebar-present]')?.textContent).toBe('true');
     await act(async () => {
       await controls
         .get('a')!
@@ -2731,17 +2538,13 @@ test('instant settlement preserves removal of a newly added slot before metadata
         );
       await flush();
     });
-    expect(
-      view.querySelector('[data-settled-sidebar-present]')?.textContent,
-    ).toBe('false');
+    expect(view.querySelector('[data-settled-sidebar-present]')?.textContent).toBe('false');
     await act(async () => {
       acceptanceGate.resolve();
       await navigation;
       await flush();
     });
-    expect(
-      view.querySelector('[data-settled-sidebar-present]')?.textContent,
-    ).toBe('false');
+    expect(view.querySelector('[data-settled-sidebar-present]')?.textContent).toBe('false');
     expect(view.querySelector('[data-sidebar]')?.textContent).toBe('');
     expect(view.textContent).toContain('cached page two');
     expect(window.location.pathname).toBe('/two');
@@ -2752,9 +2555,7 @@ test('instant settlement preserves removal of a newly added slot before metadata
       await flush();
     });
     const headers = new Headers(fetch.mock.lastCall![1]?.headers);
-    expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}')).not.toHaveProperty(
-      'sidebar',
-    );
+    expect(JSON.parse(headers.get(ETAGS_HEADER) ?? '{}')).not.toHaveProperty('sidebar');
   } finally {
     await act(async () => {
       response.resolve({});
@@ -2807,17 +2608,13 @@ test.each([false, true])(
       'page:two': <p>cached page</p>,
       _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
     });
-    const view = await mount(
-      <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-    );
+    const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.queue.push(response.promise);
     let navigation: Promise<void> | undefined;
     try {
       await act(async () => {
-        navigation = controls
-          .get('a')!
-          .router.push('/two', { unstable_instant: true });
+        navigation = controls.get('a')!.router.push('/two', { unstable_instant: true });
         await flush();
       });
       expect(view.textContent).toContain('cached shellwaiting for page');
@@ -2855,12 +2652,8 @@ test.each([false, true])(
         ready.resolve();
         await flush();
       });
-      expect(view.querySelector('[data-sidebar]')?.textContent).toBe(
-        'urgent update',
-      );
-      expect(view.textContent).toContain(
-        'cached shellfresh page new dependency',
-      );
+      expect(view.querySelector('[data-sidebar]')?.textContent).toBe('urgent update');
+      expect(view.textContent).toContain('cached shellfresh page new dependency');
       expect(caught).not.toHaveBeenCalled();
       expect(window.location.pathname).toBe('/two');
     } finally {
@@ -2900,9 +2693,7 @@ test('instant settlement renders a constructor dependency before metadata accept
     'page:two': <p>cached page</p>,
     _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const load = loader.load;
   vi.spyOn(loader, 'load').mockImplementationOnce(async (...args) => {
     const outcome = await load(...args);
@@ -2935,18 +2726,14 @@ test('instant settlement renders a constructor dependency before metadata accept
       await outcomeReady.promise;
       await flush();
     });
-    expect(view.textContent).toContain(
-      'cached shellfresh page response dependency',
-    );
+    expect(view.textContent).toContain('cached shellfresh page response dependency');
     expect(view.textContent).not.toContain('Caught an unexpected error');
     await act(async () => {
       acceptanceGate.resolve();
       await navigation;
       await flush();
     });
-    expect(view.textContent).toContain(
-      'cached shellfresh page response dependency',
-    );
+    expect(view.textContent).toContain('cached shellfresh page response dependency');
     expect(window.location.pathname).toBe('/two');
   } finally {
     await act(async () => {
@@ -2976,9 +2763,7 @@ test.each([
     };
     const ClientState = () => {
       const elements = use(useElementsPromise());
-      return (
-        <output data-client-state>{String(elements[clientState] ?? '')}</output>
-      );
+      return <output data-client-state>{String(elements[clientState] ?? '')}</output>;
     };
     const shell = (
       <>
@@ -3000,9 +2785,7 @@ test.each([
                 <Slot id="counter" />
               </Suspense>
             </aside>
-            {update === 'slice' && (
-              <Slice id="aside" lazy fallback="waiting for slice" />
-            )}
+            {update === 'slice' && <Slice id="aside" lazy fallback="waiting for slice" />}
             <ErrorBoundary>
               <Children />
             </ErrorBoundary>
@@ -3029,9 +2812,7 @@ test.each([
     let navigation: Promise<void> | undefined;
     try {
       await act(async () => {
-        navigation = controls
-          .get('a')!
-          .router.push('/two', { unstable_instant: true });
+        navigation = controls.get('a')!.router.push('/two', { unstable_instant: true });
         await flush();
       });
       expect(view.textContent).toContain('cached shellwaiting for page');
@@ -3075,16 +2856,12 @@ test.each([
         await navigation;
         await flush();
       });
-      expect(view.textContent).toContain(
-        'cached shellfresh page new dependency',
-      );
+      expect(view.textContent).toContain('cached shellfresh page new dependency');
       expect(view.textContent).not.toContain('Caught an unexpected error');
       expect(view.querySelector('[data-counter]')?.textContent).toBe(
         update === 'action' ? 'action' : 'response',
       );
-      expect(view.querySelector('[data-client-state]')?.textContent).toBe(
-        'client state',
-      );
+      expect(view.querySelector('[data-client-state]')?.textContent).toBe('client state');
       if (update === 'slice') {
         expect(view.textContent).toContain('loaded slice');
       }
@@ -3136,18 +2913,14 @@ test('a cancelled instant response cannot add dependencies while its replacement
     'page:two': <p>cached page</p>,
     _etags: { root: 1, [getRouteSlotId('/two')]: 1 },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   const fetch = vi.spyOn(globalThis, 'fetch');
   mocks.queue.push(response.promise, replacement.promise);
   let instantNavigation: Promise<void> | undefined;
   let navigation: Promise<void> | undefined;
   try {
     await act(async () => {
-      instantNavigation = controls
-        .get('a')!
-        .router.push('/two', { unstable_instant: true });
+      instantNavigation = controls.get('a')!.router.push('/two', { unstable_instant: true });
       await flush();
     });
     expect(view.textContent).toContain('waiting for page');
@@ -3220,9 +2993,7 @@ test('instant acceptance does not learn a dynamic route from an urgent static pr
         acceptedClassifications.push(elements[IS_STATIC_ID]);
       }
     });
-    return (
-      <output data-preview-static>{String(elements[IS_STATIC_ID])}</output>
-    );
+    return <output data-preview-static>{String(elements[IS_STATIC_ID])}</output>;
   };
   const sharedRoot = (
     <>
@@ -3251,9 +3022,7 @@ test('instant acceptance does not learn a dynamic route from an urgent static pr
       'page:two': 'page-two-v1',
     },
   });
-  const view = await mount(
-    <Router initialRoute={{ path: '/one', query: '', hash: '' }} />,
-  );
+  const view = await mount(<Router initialRoute={{ path: '/one', query: '', hash: '' }} />);
   mocks.queue.push(response.promise);
   let navigation: Promise<void> | undefined;
   try {
@@ -3267,9 +3036,7 @@ test('instant acceptance does not learn a dynamic route from an urgent static pr
       await controls.get('a')!.merge({ sidebar: 'before acceptance' });
       await flush();
     });
-    expect(view.querySelector('[data-preview-static]')?.textContent).toBe(
-      'true',
-    );
+    expect(view.querySelector('[data-preview-static]')?.textContent).toBe('true');
     await act(async () => {
       response.resolve({
         [ROUTE_ID]: ['/two', ''],
@@ -3297,9 +3064,7 @@ test('instant acceptance does not learn a dynamic route from an urgent static pr
     });
     expect(acceptedClassifications).toContain(true);
     expect(acceptedClassifications.at(-1)).toBe(false);
-    expect(view.querySelector('[data-preview-static]')?.textContent).toBe(
-      'false',
-    );
+    expect(view.querySelector('[data-preview-static]')?.textContent).toBe('false');
     expect(view.textContent).toContain('fresh dynamic page');
     const fetch = vi.spyOn(globalThis, 'fetch');
     mocks.queue.push({

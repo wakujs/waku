@@ -14,29 +14,28 @@ import {
 
 export default async function HomePage() {
   // Compile each section in parallel for better build performance
-  const [beforeRoutingMdx, fileBasedMdx, configBasedMdx, afterRoutingMdx] =
-    await Promise.all([
-      compileMDX({
-        source: readBeforeRouting(),
-        components,
-        options: { parseFrontmatter: true },
-      }),
-      compileMDX({
-        source: readRoutingFileBased(),
-        components,
-        options: { parseFrontmatter: true },
-      }),
-      compileMDX({
-        source: readRoutingConfigBased(),
-        components,
-        options: { parseFrontmatter: true },
-      }),
-      compileMDX({
-        source: readAfterRouting(),
-        components,
-        options: { parseFrontmatter: true },
-      }),
-    ]);
+  const [beforeRoutingMdx, fileBasedMdx, configBasedMdx, afterRoutingMdx] = await Promise.all([
+    compileMDX({
+      source: readBeforeRouting(),
+      components,
+      options: { parseFrontmatter: true },
+    }),
+    compileMDX({
+      source: readRoutingFileBased(),
+      components,
+      options: { parseFrontmatter: true },
+    }),
+    compileMDX({
+      source: readRoutingConfigBased(),
+      components,
+      options: { parseFrontmatter: true },
+    }),
+    compileMDX({
+      source: readAfterRouting(),
+      components,
+      options: { parseFrontmatter: true },
+    }),
+  ]);
 
   return (
     <Page isHome={true}>

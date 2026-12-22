@@ -4,10 +4,7 @@ import type {
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
 import { decodeFileName } from '../isomorphic-utils/path-spec.js';
-import {
-  hasDotSegment,
-  pathnameToRoutePath,
-} from '../isomorphic-utils/route-path.js';
+import { hasDotSegment, pathnameToRoutePath } from '../isomorphic-utils/route-path.js';
 import {
   INTENT_ID,
   encodeRoutePath,
@@ -56,8 +53,7 @@ export type BuildPath =
   | string
   | {
       pathname: string;
-      routerDefinition?:
-        RouterDefinition | ((req: Request) => Promise<Response>);
+      routerDefinition?: RouterDefinition | ((req: Request) => Promise<Response>);
       prerender?: boolean;
       prefetchRegExp?: string;
     };
@@ -107,33 +103,27 @@ export function createBuildHandler({
       cachedElements[id] = entry;
     });
     const moduleIdsByPrefetchRegExp: Record<string, string[]> = {};
-    const staticRouterDefinitionByRoutePath: Record<
-      string,
-      StaticRouterDefinition
-    > = {};
+    const staticRouterDefinitionByRoutePath: Record<string, StaticRouterDefinition> = {};
     const staticElementIds: string[] = [];
     const staticHandlerRoutePaths: string[] = [];
     const htmlTasks: ((prefetchCode: string) => Promise<void>)[] = [];
     const { runTask, waitForTasks } = createTaskRunner(500);
 
-    const buildTargets = Array.from(
-      (await getBuildPaths?.()) || [],
-      (target) => {
-        const pathname = typeof target === 'string' ? target : target.pathname;
-        if (
-          !pathname.startsWith('/') ||
-          pathname.includes('//') ||
-          /[?#\\]|\p{Cc}/u.test(pathname) ||
-          hasDotSegment(pathname)
-        ) {
-          throw new Error('Build path must be a pathname: ' + pathname);
-        }
-        const url = new URL('http://localhost:3000');
-        url.pathname = pathname;
-        url.pathname = pathnameToRoutePath(url.pathname);
-        return { url, target: typeof target === 'string' ? undefined : target };
-      },
-    );
+    const buildTargets = Array.from((await getBuildPaths?.()) || [], (target) => {
+      const pathname = typeof target === 'string' ? target : target.pathname;
+      if (
+        !pathname.startsWith('/') ||
+        pathname.includes('//') ||
+        /[?#\\]|\p{Cc}/u.test(pathname) ||
+        hasDotSegment(pathname)
+      ) {
+        throw new Error('Build path must be a pathname: ' + pathname);
+      }
+      const url = new URL('http://localhost:3000');
+      url.pathname = pathname;
+      url.pathname = pathnameToRoutePath(url.pathname);
+      return { url, target: typeof target === 'string' ? undefined : target };
+    });
     const claimedFileNames = new Set<string>();
     const claimedFileNameByFolded = new Map<string, string>();
     const claimFiles = (routePath: string, fileNames: string[]) => {
@@ -163,8 +153,7 @@ export function createBuildHandler({
       const req = new Request(url);
       runTask(() =>
         runHandled(req, async () => {
-          const resolved =
-            target?.routerDefinition ?? (await resolve(routePath, ''));
+          const resolved = target?.routerDefinition ?? (await resolve(routePath, ''));
           if (!resolved) {
             throw new Error('Build path did not resolve: ' + routePath);
           }
@@ -176,11 +165,7 @@ export function createBuildHandler({
             try {
               await utils.generateFile(fileName, response.body || '');
             } catch (error) {
-              if (
-                error instanceof Error &&
-                'code' in error &&
-                error.code === 'EEXIST'
-              ) {
+              if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
                 throw new Error(
                   `the API route ${routePath} faced file-system conflicts when writing static responses, this often happens because of empty segments in "staticPaths".`,
                   { cause: error },
@@ -194,15 +179,12 @@ export function createBuildHandler({
           validateRouteElementIds(resolved.elements);
           const prerender =
             target?.prerender !== false &&
-            Object.values(resolved.elements).every(
-              (source) => source.immutable,
-            );
+            Object.values(resolved.elements).every((source) => source.immutable);
           if (!prerender) {
             await Promise.all(
               Object.entries(resolved.elements).map(async ([id, source]) => {
                 if (source.immutable) {
-                  const slotId =
-                    id === 'route' ? getRouteSlotId(routePath) : id;
+                  const slotId = id === 'route' ? getRouteSlotId(routePath) : id;
                   const cacheId = getElementCacheId(slotId, source);
                   if (!cache.has(cacheId)) {
                     await cache.set(cacheId, source.render);
@@ -216,11 +198,8 @@ export function createBuildHandler({
           const fileName = decodeFileName(routePath);
           // an adapter names the file after the decoded path, the one static
           // file servers look up
-          const rscFileName = utils.rscPathToFileName(
-            decodeURIComponent(rscPath),
-          );
-          const htmlPath =
-            routePath === '/404' ? '404.html' : fileName + '/index.html';
+          const rscFileName = utils.rscPathToFileName(decodeURIComponent(rscPath));
+          const htmlPath = routePath === '/404' ? '404.html' : fileName + '/index.html';
           claimFiles(routePath, [fileName, htmlPath, rscFileName]);
           // only a prerendered route takes over the runtime `resolve`, as its
           // emitted files would on a static host
@@ -249,8 +228,7 @@ export function createBuildHandler({
             { ...entries.elements, [INTENT_ID]: null },
             {
               etags: entries.etags,
-              unstable_clientModuleCallback: (ids) =>
-                ids.forEach((id) => moduleIds.add(id)),
+              unstable_clientModuleCallback: (ids) => ids.forEach((id) => moduleIds.add(id)),
             },
           );
           if (resolved.noSsr) {
@@ -263,9 +241,7 @@ export function createBuildHandler({
               runHandled(req, async () => {
                 const response = await utils.renderHtml(
                   htmlPayload,
-                  <INTERNAL_ServerRouter
-                    route={{ path: routePath, query: '', hash: '' }}
-                  />,
+                  <INTERNAL_ServerRouter route={{ path: routePath, query: '', hash: '' }} />,
                   {
                     unstable_extraScriptContent: prefetchCode,
                   },
@@ -275,8 +251,7 @@ export function createBuildHandler({
             );
           }
           moduleIdsByPrefetchRegExp[
-            target?.prefetchRegExp ??
-              '^' + routePath.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&') + '$'
+            target?.prefetchRegExp ?? '^' + routePath.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&') + '$'
           ] = [...moduleIds];
         }),
       );
@@ -295,19 +270,11 @@ export function createBuildHandler({
           throw new Error('Unsupported build element ID: ' + id);
         }
         const rscPath = encodeSliceId(id.slice('slice:'.length));
-        const sliceFileName = utils.rscPathToFileName(
-          decodeURIComponent(rscPath),
-        );
+        const sliceFileName = utils.rscPathToFileName(decodeURIComponent(rscPath));
         claimFiles(id, [sliceFileName]);
-        const req = new Request(
-          new URL(sliceFileName, 'http://localhost:3000'),
-        );
+        const req = new Request(new URL(sliceFileName, 'http://localhost:3000'));
         return runHandled(req, async () => {
-          const entries = await routeEntries.getEntriesForElement(
-            id,
-            cache,
-            source,
-          );
+          const entries = await routeEntries.getEntriesForElement(id, cache, source);
           if (!entries) {
             throw new Error('Build element did not resolve: ' + id);
           }
@@ -327,10 +294,7 @@ export function createBuildHandler({
       htmlTasks.forEach((task) => runTask(() => task(prefetchCode)));
     }
     await waitForTasks();
-    await utils.saveBuildMetadata(
-      ROUTER_METADATA.cachedElements,
-      JSON.stringify(cachedElements),
-    );
+    await utils.saveBuildMetadata(ROUTER_METADATA.cachedElements, JSON.stringify(cachedElements));
     await utils.saveBuildMetadata(
       ROUTER_METADATA.moduleIdsByPrefetchRegExp,
       JSON.stringify(moduleIdsByPrefetchRegExp),

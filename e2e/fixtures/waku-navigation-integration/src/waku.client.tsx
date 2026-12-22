@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
 import { Router } from 'waku-navigation';
+import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
 import { ErrorBoundary } from './components/error-boundary.js';
 
 const rootElement = (

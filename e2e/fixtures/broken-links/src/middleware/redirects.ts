@@ -15,11 +15,7 @@ const redirects = {
 const redirectsMiddleware = (): MiddlewareHandler => async (c, next) => {
   const route = parseRouterRequest(c.req.raw);
   if (route?.type === 'route' && route.path === '/redirect-query') {
-    const location = formatRouterRequest(
-      c.req.raw,
-      '/exists',
-      'callbackUrl=%2Fguarded',
-    );
+    const location = formatRouterRequest(c.req.raw, '/exists', 'callbackUrl=%2Fguarded');
     if (location) {
       return c.redirect(location.pathname + location.search, 303);
     }

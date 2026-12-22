@@ -19,9 +19,7 @@ test.describe(`rsc-asset`, () => {
     await page.goto(`http://localhost:${port}/`);
 
     // server asset
-    await expect(page.getByTestId('server-file')).toContainText(
-      'server asset: test-server-ok',
-    );
+    await expect(page.getByTestId('server-file')).toContainText('server asset: test-server-ok');
 
     // client asset
     await page.getByTestId('client-link').click();

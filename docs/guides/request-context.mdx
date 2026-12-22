@@ -58,10 +58,8 @@ const store = new AsyncLocalStorage<RequestData>();
 
 export const getRequestData = (): RequestData => store.getStore() ?? {};
 
-export const runWithRequestData = <T>(
-  data: RequestData,
-  fn: () => Promise<T>,
-) => store.run(data, fn);
+export const runWithRequestData = <T>(data: RequestData, fn: () => Promise<T>) =>
+  store.run(data, fn);
 ```
 
 In managed mode (no `waku.server.tsx`), seed the store from an interceptor in `src/pages/_interceptors/request-data.ts`:
@@ -185,9 +183,7 @@ import { getRequest } from 'waku/router/server';
 export default async function Page() {
   const country = getRequest().headers.get('cf-ipcountry');
   const store = country
-    ? await env.DB.prepare('SELECT * FROM store WHERE country = ?')
-        .bind(country)
-        .first()
+    ? await env.DB.prepare('SELECT * FROM store WHERE country = ?').bind(country).first()
     : null;
 
   return <pre>{JSON.stringify(store, null, 2)}</pre>;

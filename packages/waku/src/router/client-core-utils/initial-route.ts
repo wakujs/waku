@@ -1,11 +1,4 @@
-import {
-  use,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useElementsPromise_UNSTABLE as useElementsPromise } from 'waku/minimal/client';
 import type { RouteProps } from '../isomorphic-utils/route-path.js';
 import { getRouteFromElements } from '../isomorphic-utils/router-protocol.js';
@@ -29,20 +22,14 @@ export function useInitialRoute(proposed: RouteProps): RouteProps {
     // An in-memory host should not use this hook.
     setRestoredHash(window.location.hash || initialHashRef.current);
   }, []);
-  return useMemo(
-    () => ({ ...initialRoute, hash: restoredHash }),
-    [initialRoute, restoredHash],
-  );
+  return useMemo(() => ({ ...initialRoute, hash: restoredHash }), [initialRoute, restoredHash]);
 }
 
 // A suspended mount has no cleanup, so keep this aligned with Minimal's cache.
 const INITIAL_RSC_PARAMS_LIMIT = 32;
 const initialRscParamsCache = new Map<string, URLSearchParams>();
 
-const createInitialRscParams = (
-  rscPath: string,
-  query: string,
-): URLSearchParams => {
+const createInitialRscParams = (rscPath: string, query: string): URLSearchParams => {
   const key = JSON.stringify([rscPath, query]);
   const cached = initialRscParamsCache.get(key);
   if (cached) {
@@ -75,13 +62,8 @@ const releaseInitialRscParams = (rscParams: URLSearchParams) => {
  * The same `rscPath` and `query` reuse one object until this mount commits. A
  * suspended mount has no cleanup.
  */
-export function useInitialRscParams(
-  rscPath: string,
-  query: string,
-): URLSearchParams {
-  const [initialRscParams] = useState(() =>
-    createInitialRscParams(rscPath, query),
-  );
+export function useInitialRscParams(rscPath: string, query: string): URLSearchParams {
+  const [initialRscParams] = useState(() => createInitialRscParams(rscPath, query));
   useLayoutEffect(() => {
     // not a cleanup: a suspended mount never commits, so this would not run
     releaseInitialRscParams(initialRscParams);

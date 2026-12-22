@@ -44,9 +44,7 @@ describe('search params type foundation', () => {
     expectType<TypeEqual<Props['search'], Search>>(true);
     expectType<TypeEqual<Props['params'], { id: string }>>(true);
     type Plain = PropsForPages<'/plain/[id]'>;
-    expectType<TypeEqual<'search' extends keyof Plain ? true : false, false>>(
-      true,
-    );
+    expectType<TypeEqual<'search' extends keyof Plain ? true : false, false>>(true);
 
     const typed = unstable_createRouteHref({
       path: '/typed-search/[id]',
@@ -108,8 +106,6 @@ describe('search params type foundation', () => {
       page: 2,
       nested: { a: 'x' },
     });
-    expect(
-      typedSearchCodec.serialize({ page: 2, nested: { a: 'x' } }),
-    ).toContain('page=2');
+    expect(typedSearchCodec.serialize({ page: 2, nested: { a: 'x' } })).toContain('page=2');
   });
 });

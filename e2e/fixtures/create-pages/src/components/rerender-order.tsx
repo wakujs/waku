@@ -31,13 +31,7 @@ const Row = async ({ index }: { index: number }) => {
   return <li>{`row ${index}`}</li>;
 };
 
-const SlowContent = async ({
-  mode,
-  delay,
-}: {
-  mode: string;
-  delay: number;
-}) => {
+const SlowContent = async ({ mode, delay }: { mode: string; delay: number }) => {
   await sleep(delay);
   return (
     <div>

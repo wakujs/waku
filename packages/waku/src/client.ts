@@ -10,9 +10,7 @@ export const unstable_defaultRootOptions = {
   onCaughtError(error: unknown) {
     if (
       hasRenderCancellationDigest(error) ||
-      (error instanceof Error &&
-        error.cause instanceof Response &&
-        error.cause.status === 404)
+      (error instanceof Error && error.cause instanceof Response && error.cause.status === 404)
     ) {
       return;
     }

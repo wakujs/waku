@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  encodeRscPath,
-  encodeServerFunctionId,
-} from '../src/lib/utils-isomorphic/rsc-path.js';
+import { encodeRscPath, encodeServerFunctionId } from '../src/lib/utils-isomorphic/rsc-path.js';
 import {
   ACTION_LOCATION_HEADER,
   encodeRoutePath,
@@ -76,9 +73,7 @@ describe('parseRouterRequest', () => {
     (rscQuery, documentQuery, query) => {
       const parsed = parseRouterRequest(req(rscUrl('/x', rscQuery)));
       expect(parsed).toMatchObject({ query });
-      expect(parsed).toEqual(
-        parseRouterRequest(req('http://localhost/x?' + documentQuery)),
-      );
+      expect(parsed).toEqual(parseRouterRequest(req('http://localhost/x?' + documentQuery)));
     },
   );
 
@@ -177,17 +172,14 @@ describe('parseRouterRequest', () => {
       path: '/dashboard',
       query: '',
     });
-    const url =
-      'http://localhost/app/_rsc/' +
-      encodeRscPath(encodeRoutePath('/dashboard'));
+    const url = 'http://localhost/app/_rsc/' + encodeRscPath(encodeRoutePath('/dashboard'));
     expect(parseRouterRequest(req(url))).toEqual({
       type: 'route',
       path: '/dashboard',
       query: '',
     });
     const call = new Request(
-      'http://localhost/app/_rsc/' +
-        encodeRscPath(encodeServerFunctionId('src/actions.ts#save')),
+      'http://localhost/app/_rsc/' + encodeRscPath(encodeServerFunctionId('src/actions.ts#save')),
       {
         method: 'POST',
         headers: { [ACTION_LOCATION_HEADER]: '/dashboard?tab=a' },
@@ -206,9 +198,7 @@ describe('parseRouterRequest', () => {
   });
 
   it('returns null for an undecodable rsc url', () => {
-    expect(
-      parseRouterRequest(req('http://localhost/RSC/not-encoded')),
-    ).toBeNull();
+    expect(parseRouterRequest(req('http://localhost/RSC/not-encoded'))).toBeNull();
   });
 
   it('returns null for an rsc url whose route path is not in encoded form', () => {
@@ -219,10 +209,7 @@ describe('parseRouterRequest', () => {
       '/RSC/Rdashboard.txt',
       '/RSC/R.txt',
     ]) {
-      expect(
-        parseRouterRequest(req('http://localhost' + pathname)),
-        pathname,
-      ).toBeNull();
+      expect(parseRouterRequest(req('http://localhost' + pathname)), pathname).toBeNull();
     }
   });
 
@@ -259,29 +246,21 @@ describe('formatRouterRequest', () => {
   });
 
   it('carries the original query unless one is given', () => {
-    expect(
-      formatRouterRequest(req('http://localhost/old?a=1'), '/new')?.search,
-    ).toBe('?a=1');
-    expect(
-      formatRouterRequest(req('http://localhost/old?a=1'), '/new', 'b=2')
-        ?.search,
-    ).toBe('?b=2');
+    expect(formatRouterRequest(req('http://localhost/old?a=1'), '/new')?.search).toBe('?a=1');
+    expect(formatRouterRequest(req('http://localhost/old?a=1'), '/new', 'b=2')?.search).toBe(
+      '?b=2',
+    );
   });
 
   it('wraps the query again when rewriting an RSC url', () => {
-    expect(
-      formatRouterRequest(req(rscUrl('/old', 'a=1')), '/new')?.search,
-    ).toBe('?query=a%3D1');
-    expect(
-      formatRouterRequest(req(rscUrl('/old', 'a=1')), '/new', 'b=2')?.search,
-    ).toBe('?query=b%3D2');
+    expect(formatRouterRequest(req(rscUrl('/old', 'a=1')), '/new')?.search).toBe('?query=a%3D1');
+    expect(formatRouterRequest(req(rscUrl('/old', 'a=1')), '/new', 'b=2')?.search).toBe(
+      '?query=b%3D2',
+    );
   });
 
   it('round-trips a rewritten query through parseRouterRequest', () => {
-    for (const original of [
-      'http://localhost/old?a=1',
-      rscUrl('/old', 'a=1'),
-    ]) {
+    for (const original of ['http://localhost/old?a=1', rscUrl('/old', 'a=1')]) {
       const rewritten = formatRouterRequest(req(original), '/new', 'b=2&c=3');
       expect(parseRouterRequest(req(rewritten!.toString()))).toEqual({
         type: 'route',
@@ -292,8 +271,7 @@ describe('formatRouterRequest', () => {
   });
 
   it('refuses to rewrite a body-backed request', () => {
-    const bodyBacked = () =>
-      new Request(rscUrl('/old'), { method: 'POST', body: 'encoded-reply' });
+    const bodyBacked = () => new Request(rscUrl('/old'), { method: 'POST', body: 'encoded-reply' });
     expect(formatRouterRequest(bodyBacked(), '/new')).toBe(null);
     // an explicit query cannot stand in for the rest of the payload either
     expect(formatRouterRequest(bodyBacked(), '/new', 'b=2')).toBe(null);
@@ -311,9 +289,7 @@ describe('formatRouterRequest', () => {
   });
 
   it('canonicalizes a destination path in either shape', () => {
-    expect(
-      formatRouterRequest(req('http://localhost/old'), '/new/')?.pathname,
-    ).toBe('/new');
+    expect(formatRouterRequest(req('http://localhost/old'), '/new/')?.pathname).toBe('/new');
     const rsc = formatRouterRequest(req(rscUrl('/old')), '/new/');
     expect(parseRouterRequest(req(rsc!.toString()))).toMatchObject({
       path: '/new',
@@ -322,15 +298,11 @@ describe('formatRouterRequest', () => {
 
   it('honours a custom basePath', () => {
     vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/app/');
-    expect(
-      formatRouterRequest(req('http://localhost/app/old'), '/new')?.pathname,
-    ).toBe('/app/new');
+    expect(formatRouterRequest(req('http://localhost/app/old'), '/new')?.pathname).toBe('/app/new');
   });
 
   it('returns null for a server function call, whether or not it reports a route', () => {
-    const url =
-      'http://localhost/RSC/' +
-      encodeRscPath(encodeServerFunctionId('src/a.ts#go'));
+    const url = 'http://localhost/RSC/' + encodeRscPath(encodeServerFunctionId('src/a.ts#go'));
     expect(formatRouterRequest(req(url), '/new')).toBeNull();
     expect(
       formatRouterRequest(

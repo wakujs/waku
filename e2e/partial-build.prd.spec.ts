@@ -17,9 +17,7 @@ const execAsync = promisify(exec);
 
 const cwd = fileURLToPath(new URL('./fixtures/partial-build', import.meta.url));
 
-const waku = fileURLToPath(
-  new URL('../packages/waku/dist/cli.js', import.meta.url),
-);
+const waku = fileURLToPath(new URL('../packages/waku/dist/cli.js', import.meta.url));
 
 test.describe(`partial builds`, () => {
   let port: number;

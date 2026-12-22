@@ -24,11 +24,7 @@ test.describe('custom-user-adapter', () => {
       'Hello from custom user adapter',
     );
 
-    const summaryPath = join(
-      fixtureDir,
-      'dist',
-      'custom-user-adapter-post-build.json',
-    );
+    const summaryPath = join(fixtureDir, 'dist', 'custom-user-adapter-post-build.json');
     const summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
     expect(summary).toEqual({
       marker: 'custom-user-adapter',

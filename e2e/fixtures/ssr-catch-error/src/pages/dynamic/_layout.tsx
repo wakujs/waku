@@ -2,11 +2,7 @@ import type { ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import ThrowsComponent from '../../components/server/throws.js';
 
-export default async function DynamicLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default async function DynamicLayout({ children }: { children: ReactNode }) {
   return (
     <>
       {children}

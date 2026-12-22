@@ -2,9 +2,7 @@ import type { PageProps } from 'waku/router';
 import { GroupedSearchControls } from '../../components/grouped-search-controls';
 import { demoSearchCodec } from '../../lib/search';
 
-export default function GroupedSearchPage({
-  search,
-}: PageProps<'/grouped-search'>) {
+export default function GroupedSearchPage({ search }: PageProps<'/grouped-search'>) {
   return (
     <div>
       <h2>Grouped Search</h2>

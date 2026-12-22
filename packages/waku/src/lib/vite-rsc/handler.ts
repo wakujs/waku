@@ -39,9 +39,10 @@ import { getInput } from '../utils-server/request.js';
 const loadSsrEntryModule = () => {
   // This is an API to communicate between two server environments `rsc` and `ssr`.
   // https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-rsc/README.md#importmetaviterscloadmodule
-  return import.meta.viteRsc.loadModule<
-    typeof import('../vite-entries/entry.ssr.js')
-  >('ssr', 'index');
+  return import.meta.viteRsc.loadModule<typeof import('../vite-entries/entry.ssr.js')>(
+    'ssr',
+    'index',
+  );
 };
 
 const loadServerFunction = async (id: string) => {
@@ -70,8 +71,7 @@ const toProcessRequest =
     const temporaryReferences = createTemporaryReferenceSet();
 
     const debugId =
-      (import.meta.env.DEV && req.headers.get(DEBUG_ID_HEADER.toLowerCase())) ||
-      undefined;
+      (import.meta.env.DEV && req.headers.get(DEBUG_ID_HEADER.toLowerCase())) || undefined;
     const debugChannelRegistry = globalThis.__WAKU_DEBUG_CHANNEL_REGISTRY__;
     const [createDebugChannel, finishDebugChannel] =
       (debugId && debugChannelRegistry?.get(debugId)) || [];
@@ -165,8 +165,7 @@ const toProcessBuild =
     await handleBuild({
       renderRsc: renderUtils.renderRsc,
       renderHtml: renderUtils.renderHtml,
-      rscPathToFileName: (rscPath) =>
-        joinPath(config.rscBase, encodeRscPath(rscPath)),
+      rscPathToFileName: (rscPath) => joinPath(config.rscBase, encodeRscPath(rscPath)),
       saveBuildMetadata: async (key, value) => {
         buildMetadata.set(key, value);
       },
@@ -184,37 +183,29 @@ const toProcessBuild =
       unstable_registerPrunableFile,
     });
     if (errors.length) {
-      throw new AggregateError(
-        errors,
-        'Render errors occurred while prerendering',
-      );
+      throw new AggregateError(errors, 'Render errors occurred while prerendering');
     }
     await emitFile(
       joinPath(DIST_SERVER, BUILD_METADATA_FILE),
       stringToStream(
-        `export const buildMetadata = new Map(${JSON.stringify(
-          Array.from(buildMetadata),
-        )});`,
+        `export const buildMetadata = new Map(${JSON.stringify(Array.from(buildMetadata))});`,
       ),
     );
   };
 
-export const createServerEntryAdapter: CreateServerEntryAdapter =
-  (fn) => (handlers, options) => {
-    const processRequest = toProcessRequest(handlers.handleRequest);
-    const processBuild = toProcessBuild(handlers.handleBuild);
-    return fn(
-      {
-        handlers,
-        processRequest,
-        processBuild,
-        unstable_setAllEnv: setAllEnv,
-        immutableFiles: new Set(
-          JSON.parse(buildMetadata.get(IMMUTABLE_FILES_METADATA) ?? '[]'),
-        ),
-        config,
-        isBuild,
-      },
-      options,
-    );
-  };
+export const createServerEntryAdapter: CreateServerEntryAdapter = (fn) => (handlers, options) => {
+  const processRequest = toProcessRequest(handlers.handleRequest);
+  const processBuild = toProcessBuild(handlers.handleBuild);
+  return fn(
+    {
+      handlers,
+      processRequest,
+      processBuild,
+      unstable_setAllEnv: setAllEnv,
+      immutableFiles: new Set(JSON.parse(buildMetadata.get(IMMUTABLE_FILES_METADATA) ?? '[]')),
+      config,
+      isBuild,
+    },
+    options,
+  );
+};

@@ -1,11 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -39,11 +32,7 @@ test('the output holds nothing from the previous build', async () => {
   mkdirSync(publicDir, { recursive: true });
   writeFileSync(path.join(publicDir, 'a.html'), '');
   await build(undefined, options);
-  expect(readdirSync(outputDir)).toEqual([
-    'config.json',
-    'functions',
-    'static',
-  ]);
+  expect(readdirSync(outputDir)).toEqual(['config.json', 'functions', 'static']);
 
   rmSync(path.join(publicDir, 'a.html'));
   writeFileSync(path.join(publicDir, 'b.html'), '');
@@ -57,10 +46,7 @@ test('the function runs on Node.js 24', async () => {
   mkdirSync(publicDir, { recursive: true });
   await build(undefined, options);
   const vcConfig = JSON.parse(
-    readFileSync(
-      path.join(outputDir, 'functions', 'RSC.func', '.vc-config.json'),
-      'utf8',
-    ),
+    readFileSync(path.join(outputDir, 'functions', 'RSC.func', '.vc-config.json'), 'utf8'),
   );
   expect(vcConfig.runtime).toBe('nodejs24.x');
 });

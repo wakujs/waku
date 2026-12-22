@@ -1,7 +1,6 @@
 import type { ComponentPropsWithoutRef, ElementType } from 'react';
 
-type ButtonProps = ComponentPropsWithoutRef<'button'> &
-  ComponentPropsWithoutRef<'a'>;
+type ButtonProps = ComponentPropsWithoutRef<'button'> & ComponentPropsWithoutRef<'a'>;
 
 export const Button = ({ href, children, ...rest }: ButtonProps) => {
   let Element: ElementType = 'button';

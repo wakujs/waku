@@ -26,9 +26,7 @@ const results = [];
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 async function scenario(kind, observeCompletion) {
-  const name =
-    kind +
-    (observeCompletion ? ' with EOF observation' : ' with direct promise use');
+  const name = kind + (observeCompletion ? ' with EOF observation' : ' with direct promise use');
   const child = spawn(
     process.execPath,
     [
@@ -48,9 +46,7 @@ async function scenario(kind, observeCompletion) {
   const exited = new Promise((resolve, reject) => {
     child.once('error', reject);
     child.once('exit', (code, signal) =>
-      code === 0
-        ? resolve()
-        : reject(new Error(`RSC child failed: ${code ?? signal}: ${stderr}`)),
+      code === 0 ? resolve() : reject(new Error(`RSC child failed: ${code ?? signal}: ${stderr}`)),
     );
   });
   void exited.catch(() => {});
@@ -60,10 +56,7 @@ async function scenario(kind, observeCompletion) {
     await Promise.race([
       run(),
       new Promise((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('SSR timeout: ' + stderr)),
-          2500,
-        );
+        timer = setTimeout(() => reject(new Error('SSR timeout: ' + stderr)), 2500);
       }),
     ]);
     results.push({ name, result: 'pass' });
@@ -96,9 +89,7 @@ async function scenario(kind, observeCompletion) {
       },
       { highWaterMark: 0 },
     );
-    const root = Promise.resolve(
-      client.createFromReadableStream(flight, options),
-    );
+    const root = Promise.resolve(client.createFromReadableStream(flight, options));
     const intent = root.then((model) =>
       observeCompletion
         ? Promise.race([model.INTENT, done.promise.then(() => undefined)])
@@ -125,11 +116,7 @@ async function scenario(kind, observeCompletion) {
         'body',
         null,
         React.createElement('p', null, 'shell ready'),
-        React.createElement(
-          React.Suspense,
-          { fallback: null },
-          React.createElement(Intent),
-        ),
+        React.createElement(React.Suspense, { fallback: null }, React.createElement(Intent)),
         React.createElement(
           React.Suspense,
           { fallback: 'loading page' },
@@ -167,15 +154,12 @@ async function scenario(kind, observeCompletion) {
     if (kind === 'redirect') {
       assert.ok(text.includes('http-equiv="refresh"'));
       assert.ok(text.includes('0;url=/late-target'));
-    } else if (kind === 'not-found')
-      assert.ok(text.includes('<h1>Not Found</h1>'));
-    else if (observeCompletion || !native)
-      assert.ok(!text.includes('http-equiv="refresh"'));
+    } else if (kind === 'not-found') assert.ok(text.includes('<h1>Not Found</h1>'));
+    else if (observeCompletion || !native) assert.ok(!text.includes('http-equiv="refresh"'));
   }
 }
 
-for (const kind of ['unused', 'redirect', 'not-found'])
-  await scenario(kind, true);
+for (const kind of ['unused', 'redirect', 'not-found']) await scenario(kind, true);
 await scenario('unused', false);
 console.log(
   JSON.stringify(
