@@ -237,6 +237,7 @@ export default defineConfig({
       env: { browser: true },
       rules: {
         'no-undef': 'error',
+        'import-js/no-unresolved': 'error',
       },
     },
     {
