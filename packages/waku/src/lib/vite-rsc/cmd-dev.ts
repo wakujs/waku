@@ -9,11 +9,7 @@ loadDotEnv();
 const createServerRestartHandler = (strictPort: boolean) => {
   let restartInFlight = false;
 
-  return async (
-    host: string | undefined,
-    port: number,
-    server: vite.ViteDevServer,
-  ) => {
+  return async (host: string | undefined, port: number, server: vite.ViteDevServer) => {
     if (restartInFlight) {
       console.log('Server restart already in progress, skipping...');
       return;
@@ -25,12 +21,7 @@ const createServerRestartHandler = (strictPort: boolean) => {
       await server.close();
       loadDotEnv();
       const freshConfig = await loadConfig();
-      const newServer = await startDevServer(
-        host,
-        port,
-        freshConfig,
-        strictPort,
-      );
+      const newServer = await startDevServer(host, port, freshConfig, strictPort);
       if (previousUrls) {
         server.resolvedUrls = newServer.resolvedUrls;
       }
@@ -58,8 +49,7 @@ const startDevServer = async (
     await handleServerRestart(host, port, server);
   };
   await server.listen();
-  const url =
-    server.resolvedUrls?.network?.[0] ?? server.resolvedUrls?.local?.[0];
+  const url = server.resolvedUrls?.network?.[0] ?? server.resolvedUrls?.local?.[0];
   console.log(`ready: Listening on ${url}`);
   const handleConfigChange = async (changedFile: string) => {
     const dirname = path.dirname(changedFile);

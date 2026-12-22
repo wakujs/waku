@@ -22,58 +22,58 @@ const runLoad = async (source: string, environmentName: string) => {
 };
 
 test('rewrites RSDW client imports to the Vite browser helper', async () => {
-  await expect(
-    runResolve('react-server-dom-webpack/client', '/tmp/app.tsx'),
-  ).resolves.toBe('\0react-server-dom-webpack/client');
-  await expect(
-    runLoad('react-server-dom-webpack/client', 'client'),
-  ).resolves.toContain('@vitejs/plugin-rsc/dist/browser.js');
+  await expect(runResolve('react-server-dom-webpack/client', '/tmp/app.tsx')).resolves.toBe(
+    '\0react-server-dom-webpack/client',
+  );
+  await expect(runLoad('react-server-dom-webpack/client', 'client')).resolves.toContain(
+    '@vitejs/plugin-rsc/dist/browser.js',
+  );
   await expect(runLoad('react-server-dom-webpack/client', 'ssr')).resolves.toBe(
     'export default {}',
   );
 });
 
 test('rewrites RSDW edge imports to Vite RSC wrappers', async () => {
-  await expect(
-    runResolve('react-server-dom-webpack/client.edge', '/tmp/app.ts'),
-  ).resolves.toBe('\0react-server-dom-webpack/client.edge');
+  await expect(runResolve('react-server-dom-webpack/client.edge', '/tmp/app.ts')).resolves.toBe(
+    '\0react-server-dom-webpack/client.edge',
+  );
   await expect(
     runResolve(
       'react-server-dom-webpack/client.edge',
       '/tmp/node_modules/@vitejs/plugin-rsc/dist/react/rsc.js',
     ),
   ).resolves.toBeUndefined();
-  await expect(
-    runResolve('react-server-dom-webpack/server.edge', '/tmp/app.ts'),
-  ).resolves.toBe('\0react-server-dom-webpack/server.edge');
+  await expect(runResolve('react-server-dom-webpack/server.edge', '/tmp/app.ts')).resolves.toBe(
+    '\0react-server-dom-webpack/server.edge',
+  );
   await expect(
     runResolve(
       'react-server-dom-webpack/server.edge',
       '/tmp/node_modules/@vitejs/plugin-rsc/dist/react/rsc.js',
     ),
   ).resolves.toBeUndefined();
-  await expect(
-    runLoad('react-server-dom-webpack/client.edge', 'rsc'),
-  ).resolves.toContain('createFromReadableStreamBase');
-  await expect(
-    runLoad('react-server-dom-webpack/client.edge', 'rsc'),
-  ).resolves.toContain('@vitejs/plugin-rsc/dist/react/rsc/client.js');
-  await expect(
-    runLoad('react-server-dom-webpack/server.edge', 'rsc'),
-  ).resolves.toContain('renderToReadableStreamBase');
-  await expect(
-    runLoad('react-server-dom-webpack/server.edge', 'rsc'),
-  ).resolves.toContain('renderToReadableStream(model, _webpackMap, options)');
-  await expect(
-    runLoad('react-server-dom-webpack/server.edge', 'rsc'),
-  ).resolves.not.toContain('registerClientReference');
-  await expect(
-    runLoad('react-server-dom-webpack/server.edge', 'rsc'),
-  ).resolves.toContain('@vitejs/plugin-rsc/dist/react/rsc/server.js');
-  await expect(
-    runLoad('react-server-dom-webpack/client.edge', 'client'),
-  ).resolves.toBe('export {}');
-  await expect(
-    runLoad('react-server-dom-webpack/server.edge', 'client'),
-  ).resolves.toBe('export {}');
+  await expect(runLoad('react-server-dom-webpack/client.edge', 'rsc')).resolves.toContain(
+    'createFromReadableStreamBase',
+  );
+  await expect(runLoad('react-server-dom-webpack/client.edge', 'rsc')).resolves.toContain(
+    '@vitejs/plugin-rsc/dist/react/rsc/client.js',
+  );
+  await expect(runLoad('react-server-dom-webpack/server.edge', 'rsc')).resolves.toContain(
+    'renderToReadableStreamBase',
+  );
+  await expect(runLoad('react-server-dom-webpack/server.edge', 'rsc')).resolves.toContain(
+    'renderToReadableStream(model, _webpackMap, options)',
+  );
+  await expect(runLoad('react-server-dom-webpack/server.edge', 'rsc')).resolves.not.toContain(
+    'registerClientReference',
+  );
+  await expect(runLoad('react-server-dom-webpack/server.edge', 'rsc')).resolves.toContain(
+    '@vitejs/plugin-rsc/dist/react/rsc/server.js',
+  );
+  await expect(runLoad('react-server-dom-webpack/client.edge', 'client')).resolves.toBe(
+    'export {}',
+  );
+  await expect(runLoad('react-server-dom-webpack/server.edge', 'client')).resolves.toBe(
+    'export {}',
+  );
 });

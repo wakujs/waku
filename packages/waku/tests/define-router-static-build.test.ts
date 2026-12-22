@@ -57,24 +57,15 @@ describe('define-router handleBuild', () => {
     });
 
     type HandleBuildUtils = Parameters<typeof handleBuild>[0];
-    const renderRsc: HandleBuildUtils['renderRsc'] = async (
-      entries,
-      options,
-    ) => {
+    const renderRsc: HandleBuildUtils['renderRsc'] = async (entries, options) => {
       const route = (entries as Record<string, unknown>)[ROUTE_ID];
       if (!Array.isArray(route) || typeof route[0] !== 'string') {
         throw new Error('route data was not rendered');
       }
-      options?.unstable_clientModuleCallback?.(
-        moduleIdsByRoute.get(route[0]) ?? [],
-      );
+      options?.unstable_clientModuleCallback?.(moduleIdsByRoute.get(route[0]) ?? []);
       return makeStream();
     };
-    const renderHtml: HandleBuildUtils['renderHtml'] = async (
-      _elementsStream,
-      _html,
-      options,
-    ) => {
+    const renderHtml: HandleBuildUtils['renderHtml'] = async (_elementsStream, _html, options) => {
       scripts.push(options?.unstable_extraScriptContent ?? '');
       return new Response('<!doctype html>');
     };
@@ -94,10 +85,7 @@ describe('define-router handleBuild', () => {
       throw new Error('router prefetch script was not rendered');
     }
     const sandbox: {
-      __WAKU_ROUTER_PREFETCH__?: (
-        path: string,
-        callback: (id: string) => void,
-      ) => void;
+      __WAKU_ROUTER_PREFETCH__?: (path: string, callback: (id: string) => void) => void;
     } = {};
     runInNewContext(script, sandbox);
 
@@ -212,16 +200,11 @@ describe('define-router handleBuild', () => {
       ([key]) => key === 'defineRouter:cachedElements',
     );
     expect(cached).toBeDefined();
-    expect(Object.keys(JSON.parse(cached![1]))).toContain(
-      'slot/slice:my-slice',
-    );
+    expect(Object.keys(JSON.parse(cached![1]))).toContain('slot/slice:my-slice');
   });
 
   it('warns when a static API response has metadata its file cannot keep', async () => {
-    const createStaticApiConfig = (
-      name: string,
-      handler: () => Promise<Response>,
-    ) => ({
+    const createStaticApiConfig = (name: string, handler: () => Promise<Response>) => ({
       type: 'api' as const,
       handler,
       isStatic: true,
@@ -230,9 +213,7 @@ describe('define-router handleBuild', () => {
     const { handleBuild } = createConfiguredRouter({
       getConfigs: async () => [
         createStaticApiConfig('health', async () => new Response('OK')),
-        createStaticApiConfig('missing.json', async () =>
-          Response.json({}, { status: 404 }),
-        ),
+        createStaticApiConfig('missing.json', async () => Response.json({}, { status: 404 })),
         createStaticApiConfig('feed.xml', async () => {
           return new Response('<rss />', {
             headers: { 'content-type': 'application/rss+xml' },
@@ -265,9 +246,7 @@ describe('define-router handleBuild', () => {
         ),
       );
       expect(messages).toContainEqual(
-        expect.stringMatching(
-          /\/missing\.json returns status 404,.*router\)\.$/,
-        ),
+        expect.stringMatching(/\/missing\.json returns status 404,.*router\)\.$/),
       );
     } finally {
       warn.mockRestore();
@@ -295,9 +274,7 @@ describe('define-router handleBuild', () => {
         unstable_registerPrunableFile: vi.fn(),
       });
       expect(warn).toHaveBeenCalledOnce();
-      expect(warn.mock.calls[0]![0]).toContain(
-        '/trailing. returns Content-Type',
-      );
+      expect(warn.mock.calls[0]![0]).toContain('/trailing. returns Content-Type');
     } finally {
       warn.mockRestore();
     }
@@ -481,48 +458,44 @@ describe('define-router handleBuild', () => {
     ['GET', '/feed.xml/'],
     ['GET', '/feed.xml/index.html'],
     ['POST', '/feed.xml'],
-  ])(
-    'does not run a built HTTP handler for %s %s',
-    async (method, pathname) => {
-      const buildMetadata = new Map<string, string>();
-      const handler = vi.fn(async () => new Response('<feed />'));
-      const resolve = vi.fn(async (routePath: string) =>
-        routePath === '/feed.xml' ? handler : null,
-      );
-      const createRouter = () =>
-        defineRouter({ resolve, getBuildPaths: async () => ['/feed.xml'] });
-      await createRouter().handleBuild({
-        renderRsc: () => Promise.resolve(makeStream()),
+  ])('does not run a built HTTP handler for %s %s', async (method, pathname) => {
+    const buildMetadata = new Map<string, string>();
+    const handler = vi.fn(async () => new Response('<feed />'));
+    const resolve = vi.fn(async (routePath: string) =>
+      routePath === '/feed.xml' ? handler : null,
+    );
+    const createRouter = () => defineRouter({ resolve, getBuildPaths: async () => ['/feed.xml'] });
+    await createRouter().handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: vi.fn(),
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: async (key, value) => {
+        buildMetadata.set(key, value);
+      },
+      generateFile: vi.fn(),
+      generateDefaultHtml: vi.fn(),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    resolve.mockClear();
+
+    const res = await createRouter().handleRequest(
+      {
+        type: 'http',
+        pathname,
+        req: new Request('http://localhost' + pathname, { method }),
+      },
+      {
+        renderRsc: vi.fn().mockResolvedValue(makeStream()),
         renderHtml: vi.fn(),
-        rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
-        saveBuildMetadata: async (key, value) => {
-          buildMetadata.set(key, value);
-        },
-        generateFile: vi.fn(),
-        generateDefaultHtml: vi.fn(),
-        unstable_registerPrunableFile: vi.fn(),
-      });
-      expect(handler).toHaveBeenCalledTimes(1);
-      resolve.mockClear();
+        renderHtmlFallback: vi.fn(),
+        loadBuildMetadata: async (key: string) => buildMetadata.get(key),
+      },
+    );
 
-      const res = await createRouter().handleRequest(
-        {
-          type: 'http',
-          pathname,
-          req: new Request('http://localhost' + pathname, { method }),
-        },
-        {
-          renderRsc: vi.fn().mockResolvedValue(makeStream()),
-          renderHtml: vi.fn(),
-          renderHtmlFallback: vi.fn(),
-          loadBuildMetadata: async (key: string) => buildMetadata.get(key),
-        },
-      );
-
-      expect(res).toBeNull();
-      expect(resolve).not.toHaveBeenCalled();
-    },
-  );
+    expect(res).toBeNull();
+    expect(resolve).not.toHaveBeenCalled();
+  });
 
   it.each([
     '/blog/../dashboard',
@@ -594,10 +567,7 @@ describe('define-router handleBuild', () => {
   });
 
   it.each([
-    [
-      'escapes that differ only in case',
-      ['/blog/caf%C3%A9', '/blog/caf%c3%a9'],
-    ],
+    ['escapes that differ only in case', ['/blog/caf%C3%A9', '/blog/caf%c3%a9']],
     ['RSC payloads that decode to one file', ['/', '/%5Froot']],
   ])('fails for two prerendered routes with %s', async (_, buildPaths) => {
     const router = defineRouter({
@@ -695,12 +665,7 @@ describe('define-router handleBuild', () => {
           route: { immutable: true, render: () => 'route' },
         },
       }),
-      getBuildPaths: async () => [
-        '/caf%C3%A9',
-        '/caf%C3%89',
-        '/cafe%CC%81-nfd',
-        '/caf%C3%A9-nfd',
-      ],
+      getBuildPaths: async () => ['/caf%C3%A9', '/caf%C3%89', '/cafe%CC%81-nfd', '/caf%C3%A9-nfd'],
     });
     try {
       await router.handleBuild({
@@ -875,10 +840,7 @@ describe('define-router handleBuild', () => {
       pathname: '/RSC/R/foo.txt',
       req: new Request('http://localhost/RSC/R/foo.txt'),
     };
-    await Promise.all([
-      router.handleRequest(input, utils),
-      router.handleRequest(input, utils),
-    ]);
+    await Promise.all([router.handleRequest(input, utils), router.handleRequest(input, utils)]);
 
     expect(initialize).toHaveBeenCalledOnce();
   });
@@ -1094,8 +1056,7 @@ describe('define-router handleBuild', () => {
   });
 
   it('keeps pruned static layouts and slices in dynamic routes', async () => {
-    const Layout = ({ children }: { children: ReactNode }) =>
-      createElement('main', null, children);
+    const Layout = ({ children }: { children: ReactNode }) => createElement('main', null, children);
     const Dynamic = () => createElement('p', null, 'dynamic');
     const dynamicModule = async () => ({
       default: Dynamic,
@@ -1224,8 +1185,7 @@ describe('define-router handleBuild', () => {
           sourceFile: 'pages/_api/data.json.ts',
         },
       ],
-      unstable_skipBuild: (routePath) =>
-        routePath === '/caf%C3%A9' || routePath === '/data.json',
+      unstable_skipBuild: (routePath) => routePath === '/caf%C3%A9' || routePath === '/data.json',
     });
     await handleBuild({
       renderRsc: () => Promise.resolve(makeStream()),
@@ -1264,9 +1224,7 @@ describe('define-router handleBuild', () => {
       generateDefaultHtml: vi.fn(),
       unstable_registerPrunableFile: vi.fn(),
     });
-    expect(new Set(skipBuild.mock.calls.flat())).toEqual(
-      new Set(['/caf%C3%A9']),
-    );
+    expect(new Set(skipBuild.mock.calls.flat())).toEqual(new Set(['/caf%C3%A9']));
     expect(generateFile).not.toHaveBeenCalled();
   });
 
@@ -1375,32 +1333,28 @@ describe('define-router handleBuild', () => {
     expect(generated.has('/foo/index.html')).toBe(true);
     expect(generated.has('404.html')).toBe(true);
     expect([...generated].some((f) => f.includes('skipme'))).toBe(false);
-    expect(generateDefaultHtml).toHaveBeenCalledExactlyOnceWith(
-      '/nossr/index.html',
-    );
+    expect(generateDefaultHtml).toHaveBeenCalledExactlyOnceWith('/nossr/index.html');
     expect(generated.has('/data.txt')).toBe(true);
     expect(generated.has(`dist/${encodeSliceId('sb')}.txt`)).toBe(true);
     expect(generated.has('dist/S/caf\u00e9.txt')).toBe(true);
 
-    const cachedElements = JSON.parse(
-      savedMetadata.get('defineRouter:cachedElements')!,
-    ) as Record<string, string>;
+    const cachedElements = JSON.parse(savedMetadata.get('defineRouter:cachedElements')!) as Record<
+      string,
+      string
+    >;
     expect(Object.keys(cachedElements).length).toBeGreaterThan(0);
     expect(
       Object.keys(
-        JSON.parse(
-          savedMetadata.get('defineRouter:staticRouterDefinitionByRoutePath')!,
-        ),
+        JSON.parse(savedMetadata.get('defineRouter:staticRouterDefinitionByRoutePath')!),
       ).sort(),
     ).toEqual(['/404', '/foo', '/nossr']);
-    expect(
-      JSON.parse(savedMetadata.get('defineRouter:staticElementIds')!).sort(),
-    ).toEqual(['slice:caf\u00e9', 'slice:sb']);
-    expect(
-      JSON.parse(savedMetadata.get('defineRouter:staticHandlerRoutePaths')!),
-    ).toEqual(['/data.txt']);
-    expect(savedMetadata.has('defineRouter:moduleIdsByPrefetchRegExp')).toBe(
-      true,
-    );
+    expect(JSON.parse(savedMetadata.get('defineRouter:staticElementIds')!).sort()).toEqual([
+      'slice:caf\u00e9',
+      'slice:sb',
+    ]);
+    expect(JSON.parse(savedMetadata.get('defineRouter:staticHandlerRoutePaths')!)).toEqual([
+      '/data.txt',
+    ]);
+    expect(savedMetadata.has('defineRouter:moduleIdsByPrefetchRegExp')).toBe(true);
   });
 });

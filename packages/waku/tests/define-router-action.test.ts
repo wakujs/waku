@@ -4,10 +4,7 @@ import {
   getRouteIntent,
   runWithRouterStore,
 } from '../src/router/define-router-utils/request-store.js';
-import {
-  requestRedirect,
-  requestRefresh,
-} from '../src/router/define-router.js';
+import { requestRedirect, requestRefresh } from '../src/router/define-router.js';
 import { createRouteHref } from '../src/router/href-factory.js';
 import {
   INTENT_ID,
@@ -158,10 +155,9 @@ describe('define-router action requests', () => {
       },
     );
 
-    expect(renderRsc).toHaveBeenCalledWith(
-      expect.objectContaining({ [ROUTE_ID]: ['/404', ''] }),
-      { etags: {} },
-    );
+    expect(renderRsc).toHaveBeenCalledWith(expect.objectContaining({ [ROUTE_ID]: ['/404', ''] }), {
+      etags: {},
+    });
     expect(renderHtml).toHaveBeenCalledWith(
       expect.any(ReadableStream),
       expect.anything(),
@@ -350,9 +346,10 @@ describe('requestRedirect', () => {
   });
 
   it('does not carry credentials into route intent', () => {
-    expect(getRedirectInfo(new URL('https://user:pw@other.example/x'))).toEqual(
-      { status: 303, location: 'https://other.example/x' },
-    );
+    expect(getRedirectInfo(new URL('https://user:pw@other.example/x'))).toEqual({
+      status: 303,
+      location: 'https://other.example/x',
+    });
   });
 
   it('accepts a URL target', () => {
@@ -377,9 +374,7 @@ describe('requestRedirect', () => {
     'https://[',
   ])('rejects invalid redirect location %s', (location) => {
     runWithRouterStore({ req: new Request('http://localhost/') }, () => {
-      expect(() => requestRedirect(location)).toThrow(
-        'Invalid redirect location',
-      );
+      expect(() => requestRedirect(location)).toThrow('Invalid redirect location');
     });
   });
 

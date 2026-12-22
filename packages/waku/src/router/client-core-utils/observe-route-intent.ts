@@ -1,5 +1,4 @@
-export type RouteIntentOutcome =
-  { value: string | undefined } | { error: unknown };
+export type RouteIntentOutcome = { value: string | undefined } | { error: unknown };
 type Listener = (outcome: RouteIntentOutcome) => void;
 
 const observationsByPromise = new WeakMap<
@@ -29,18 +28,13 @@ const getObservation = (promise: PromiseLike<string | undefined>) => {
   return observation;
 };
 
-export async function getRouteIntentOutcome(
-  promise: PromiseLike<string | undefined>,
-) {
+export async function getRouteIntentOutcome(promise: PromiseLike<string | undefined>) {
   const entry = getObservation(promise);
   await Promise.resolve();
   return entry.outcome;
 }
 
-export function observeRouteIntent(
-  promise: PromiseLike<string | undefined>,
-  listener: Listener,
-) {
+export function observeRouteIntent(promise: PromiseLike<string | undefined>, listener: Listener) {
   const entry = getObservation(promise);
   if (entry.outcome) {
     listener(entry.outcome);

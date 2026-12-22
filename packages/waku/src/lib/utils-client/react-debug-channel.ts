@@ -6,10 +6,7 @@
 // (https://github.com/vitejs/vite-plugin-react/issues/1306). Once that lands,
 // consider adopting it so we can delete our own transport and rsc-devtools.ts.
 
-import {
-  base64ToBytes,
-  bytesToBase64,
-} from '../utils-isomorphic/base64-web.js';
+import { base64ToBytes, bytesToBase64 } from '../utils-isomorphic/base64-web.js';
 import {
   DEBUG_CMD_EVENT,
   DEBUG_DATA_EVENT,

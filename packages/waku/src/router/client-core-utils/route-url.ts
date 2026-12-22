@@ -1,15 +1,9 @@
 import type { NavigationHref } from '../isomorphic-utils/build-route-href.js';
-import {
-  addBase,
-  pathnameToRoutePath,
-  removeBase,
-} from '../isomorphic-utils/route-path.js';
+import { addBase, pathnameToRoutePath, removeBase } from '../isomorphic-utils/route-path.js';
 import type { RouteProps } from '../isomorphic-utils/route-path.js';
 
 export function pathnameToCurrentRoutePath(pathname: string) {
-  return pathnameToRoutePath(
-    removeBase(pathname, import.meta.env.WAKU_CONFIG_BASE_PATH),
-  );
+  return pathnameToRoutePath(removeBase(pathname, import.meta.env.WAKU_CONFIG_BASE_PATH));
 }
 
 // Clean and escape the href as the browser would, keeping the rest as written.
@@ -63,11 +57,7 @@ export function withDocumentAuthority(url: URL): URL {
 }
 
 export function isSameRoute(next: RouteProps, prev: RouteProps) {
-  return (
-    next.path === prev.path &&
-    next.query === prev.query &&
-    next.hash === prev.hash
-  );
+  return next.path === prev.path && next.query === prev.query && next.hash === prev.hash;
 }
 
 type RscRoute = Pick<RouteProps, 'path' | 'query'>;
@@ -105,7 +95,5 @@ export function isSameOrigin(url: URL) {
 }
 
 export function otherOriginError(url: URL) {
-  return new Error(
-    `cannot navigate to another origin: ${redactCredentials(url.href)}`,
-  );
+  return new Error(`cannot navigate to another origin: ${redactCredentials(url.href)}`);
 }

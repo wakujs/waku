@@ -27,25 +27,17 @@ const readRootWranglerConfig = (): Record<string, unknown> | null => {
       }
       const content = fs.readFileSync(filePath, 'utf-8');
       const config: Record<string, unknown> = {};
-      const nameMatch = content.match(
-        /(?<![\w-])(?:"name"|name)\s*[:=]\s*"([^"]+)"/,
-      );
+      const nameMatch = content.match(/(?<![\w-])(?:"name"|name)\s*[:=]\s*"([^"]+)"/);
       if (nameMatch) {
         config.name = nameMatch[1];
       }
-      const dateMatch = content.match(
-        /"?compatibility_date"?\s*[:=]\s*"([^"]+)"/,
-      );
+      const dateMatch = content.match(/"?compatibility_date"?\s*[:=]\s*"([^"]+)"/);
       if (dateMatch) {
         config.compatibility_date = dateMatch[1];
       }
-      const flagsMatch = content.match(
-        /"?compatibility_flags"?\s*[:=]\s*\[([^\]]*)\]/,
-      );
+      const flagsMatch = content.match(/"?compatibility_flags"?\s*[:=]\s*\[([^\]]*)\]/);
       if (flagsMatch) {
-        const flags = [...flagsMatch[1]!.matchAll(/"([^"]+)"/g)].map(
-          (m) => m[1] as string,
-        );
+        const flags = [...flagsMatch[1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1] as string);
         if (flags.length > 0) {
           config.compatibility_flags = flags;
         }
@@ -58,9 +50,7 @@ const readRootWranglerConfig = (): Record<string, unknown> | null => {
   return null;
 };
 
-const readProjectName = (
-  rootConfig: Record<string, unknown> | null,
-): string => {
+const readProjectName = (rootConfig: Record<string, unknown> | null): string => {
   if (typeof rootConfig?.name === 'string') {
     return rootConfig.name;
   }
@@ -76,11 +66,7 @@ const readProjectName = (
   return 'waku-project';
 };
 
-const getWranglerConfig = (
-  serverless: boolean,
-  assetsDirectory: string,
-  main?: string,
-): string => {
+const getWranglerConfig = (serverless: boolean, assetsDirectory: string, main?: string): string => {
   const rootConfig = readRootWranglerConfig();
   const config: Record<string, unknown> = {
     $schema: 'node_modules/wrangler/config-schema.json',
@@ -88,11 +74,9 @@ const getWranglerConfig = (
     ...(main && { main }),
     ...(serverless && {
       compatibility_flags:
-        (rootConfig?.compatibility_flags as string[]) ||
-        DEFAULT_COMPATIBILITY_FLAGS,
+        (rootConfig?.compatibility_flags as string[]) || DEFAULT_COMPATIBILITY_FLAGS,
     }),
-    compatibility_date:
-      (rootConfig?.compatibility_date as string) || DEFAULT_COMPATIBILITY_DATE,
+    compatibility_date: (rootConfig?.compatibility_date as string) || DEFAULT_COMPATIBILITY_DATE,
     assets: {
       ...(serverless && { binding: 'ASSETS' }),
       directory: assetsDirectory,
@@ -116,13 +100,9 @@ const preBuild = async ({
   const generated = getWranglerConfig(
     serverless,
     `./${distDir}/${DIST_PUBLIC}`,
-    serverless
-      ? forceRelativePath(path.relative(process.cwd(), mainEntry))
-      : undefined,
+    serverless ? forceRelativePath(path.relative(process.cwd(), mainEntry)) : undefined,
   );
-  const rootConfigFile = ROOT_CONFIG_FILES.find((file) =>
-    fs.existsSync(path.resolve(file)),
-  );
+  const rootConfigFile = ROOT_CONFIG_FILES.find((file) => fs.existsSync(path.resolve(file)));
   if (!rootConfigFile) {
     fs.writeFileSync(path.resolve('wrangler.jsonc'), generated);
     return;
@@ -151,10 +131,7 @@ const postBuild = async (
       path.posix.join(distDir, DIST_PUBLIC),
     );
     // Fallback for the case without @cloudflare/vite-plugin.
-    fs.writeFileSync(
-      distServerWranglerJson,
-      getWranglerConfig(true, assetsDirectory, 'index.js'),
-    );
+    fs.writeFileSync(distServerWranglerJson, getWranglerConfig(true, assetsDirectory, 'index.js'));
   }
   const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
   const configPath = path.posix.relative(
@@ -165,11 +142,7 @@ const postBuild = async (
     fs.mkdirSync(path.dirname(deployConfigFile), { recursive: true });
     fs.writeFileSync(deployConfigFile, JSON.stringify({ configPath }));
   }
-  if (
-    writesFallback &&
-    userConfigFile &&
-    readRedirect(deployConfigFile) === configPath
-  ) {
+  if (writesFallback && userConfigFile && readRedirect(deployConfigFile) === configPath) {
     console.warn(
       `[waku] \`wrangler deploy\` will use the generated ${distDir}/server/wrangler.json, not your ${userConfigFile}, ` +
         `so any bindings in ${userConfigFile} are left out. ` +
@@ -224,9 +197,7 @@ export default async function buildEnhancer(
 ): Promise<typeof build> {
   return async (utils: unknown, options: BuildOptions) => {
     const userConfigFile = await preBuild(options);
-    await withBuildToken(options, (buildToken) =>
-      build(utils, { ...options, buildToken }),
-    );
+    await withBuildToken(options, (buildToken) => build(utils, { ...options, buildToken }));
     await postBuild(options, userConfigFile);
   };
 }

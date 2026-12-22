@@ -1,8 +1,5 @@
 import type { CreatePagesConfig, RouteConfig } from '../base-types.js';
-import type {
-  NormalizePath,
-  PagePath,
-} from '../create-pages-utils/inferred-path-types.js';
+import type { NormalizePath, PagePath } from '../create-pages-utils/inferred-path-types.js';
 import {
   encodeParam,
   encodePath,
@@ -21,9 +18,7 @@ export type MaybeExactPath<ExactPath> = [ExactPath] extends [false | undefined]
   ? ExactPath | undefined
   : boolean | undefined;
 
-type AllowTrailingSlash<Path extends string> = Path extends '/'
-  ? Path
-  : Path | `${Path}/`;
+type AllowTrailingSlash<Path extends string> = Path extends '/' ? Path : Path | `${Path}/`;
 
 type AllowPathDecorators<Path extends string> = Path extends unknown
   ? | AllowTrailingSlash<Path>
@@ -61,10 +56,7 @@ export function buildRouteHref(
       segments.push(encodePath(item.name));
     } else if (item.type === 'wildcard') {
       const value = item.name ? params?.[item.name] : undefined;
-      if (
-        !Array.isArray(value) ||
-        value.some((part) => typeof part !== 'string' || part === '')
-      ) {
+      if (!Array.isArray(value) || value.some((part) => typeof part !== 'string' || part === '')) {
         throw new Error(`Missing catch-all param "${item.name}" for "${path}"`);
       }
       for (const part of value) {

@@ -18,9 +18,7 @@ export function parsePathWithSlug(path: string): PathSpec {
       const [, prefix, inner, suffix] = match;
       if (inner!.startsWith('...')) {
         if (prefix || suffix) {
-          throw new Error(
-            `A catch-all param cannot have a prefix or suffix: ${path}`,
-          );
+          throw new Error(`A catch-all param cannot have a prefix or suffix: ${path}`);
         }
         return {
           type: 'wildcard' as const,
@@ -115,9 +113,7 @@ const matchSpecSegment = (
   if (!segment.startsWith(prefix) || !segment.endsWith(suffix)) {
     return false;
   }
-  const value = decodeParam(
-    segment.slice(prefix.length, suffix ? -suffix.length : undefined),
-  );
+  const value = decodeParam(segment.slice(prefix.length, suffix ? -suffix.length : undefined));
   if (!value) {
     return false;
   }
@@ -148,9 +144,7 @@ export function getPathMappingFromSegments(
   actual: readonly string[],
 ): Record<string, string | string[]> | null {
   if (pathSpec.length > actual.length) {
-    const wildcardIndex = pathSpec.findIndex(
-      (spec) => spec.type === 'wildcard',
-    );
+    const wildcardIndex = pathSpec.findIndex((spec) => spec.type === 'wildcard');
     if (wildcardIndex === -1) {
       return null;
     }
@@ -206,10 +200,7 @@ export function getPathMappingFromSegments(
     }
   }
   const values: string[] = [];
-  for (const segment of actual.slice(
-    wildcardStartIndex,
-    wildcardEndIndex + 1,
-  )) {
+  for (const segment of actual.slice(wildcardStartIndex, wildcardEndIndex + 1)) {
     const value = decodeParam(segment);
     if (value === null) {
       return null;

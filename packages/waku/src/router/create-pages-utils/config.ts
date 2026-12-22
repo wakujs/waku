@@ -16,9 +16,7 @@ type SlotId = string;
 
 export type RendererOptions = { routePath: string; query: string | undefined };
 
-type GetEtagFromOptions = (
-  options: RendererOptions,
-) => Promise<string | undefined>;
+type GetEtagFromOptions = (options: RendererOptions) => Promise<string | undefined>;
 type GetEtagFromParams = (
   params?: Record<string, string | string[]>,
 ) => Promise<string | undefined>;

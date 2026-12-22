@@ -16,12 +16,7 @@ export const ContextConsumer = () => {
   return createElement(
     'div',
     null,
-    mounted &&
-      createElement(
-        'div',
-        { 'data-testid': 'context-consumer-mounted' },
-        'true',
-      ),
+    mounted && createElement('div', { 'data-testid': 'context-consumer-mounted' }, 'true'),
     createElement('div', { 'data-testid': 'context-consumer-value' }, value),
   );
 };

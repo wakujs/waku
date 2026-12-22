@@ -1,18 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
-import {
-  Root_UNSTABLE as Root,
-  Slot_UNSTABLE as Slot,
-} from 'waku/minimal/client';
-import {
-  RscEnhancements,
-  createRscEnhancer,
-} from './components/rsc-enhancements.js';
+import { Root_UNSTABLE as Root, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
+import { RscEnhancements, createRscEnhancer } from './components/rsc-enhancements.js';
 
-const multipleRoots = new URLSearchParams(window.location.search).has(
-  'multiple-roots',
-);
+const multipleRoots = new URLSearchParams(window.location.search).has('multiple-roots');
 
 const rootElement = (
   <StrictMode>
@@ -23,12 +15,8 @@ const rootElement = (
 );
 
 if (multipleRoots) {
-  const bootstrap = new URLSearchParams(window.location.search).has(
-    'bootstrap-enhancers',
-  );
-  const fetchOnMount = new URLSearchParams(window.location.search).has(
-    'declarative-enhancers',
-  );
+  const bootstrap = new URLSearchParams(window.location.search).has('bootstrap-enhancers');
+  const fetchOnMount = new URLSearchParams(window.location.search).has('declarative-enhancers');
   type RootName = 'first' | 'second' | 'third';
   const mounted = new Set<RootName>();
   const mountRoot = (name: RootName) => {
@@ -42,9 +30,7 @@ if (multipleRoots) {
     const reactRoot = createRoot(container, defaultRootOptions);
     let initialRscParams: unknown;
     const enhanced =
-      fetchOnMount ||
-      bootstrap ||
-      new URLSearchParams(window.location.search).has('enhancers');
+      fetchOnMount || bootstrap || new URLSearchParams(window.location.search).has('enhancers');
     const enhancers = enhanced ? [createRscEnhancer(name)] : [];
     const renderRoot = () => {
       reactRoot.render(
@@ -59,8 +45,7 @@ if (multipleRoots) {
                 <Slot id="EnhancerInput" />
               </p>
             )}
-            {(fetchOnMount ||
-              new URLSearchParams(window.location.search).has('enhancers')) && (
+            {(fetchOnMount || new URLSearchParams(window.location.search).has('enhancers')) && (
               <RscEnhancements fetchOnMount={fetchOnMount} />
             )}
             <Slot id="Content" />

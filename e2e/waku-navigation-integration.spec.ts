@@ -6,10 +6,7 @@ const startApp = prepareNormalSetup('waku-navigation-integration');
 
 const waitForFrames = (page: Page) =>
   page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      ),
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
 
 test.describe('waku-navigation', () => {
@@ -30,9 +27,7 @@ test.describe('waku-navigation', () => {
     await expect(page.getByTestId('home')).toHaveText('Home');
   });
 
-  test('anchor navigation goes through the navigate event', async ({
-    page,
-  }) => {
+  test('anchor navigation goes through the navigate event', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-hello').click();
@@ -47,9 +42,7 @@ test.describe('waku-navigation', () => {
     await expect(page.getByTestId('not-found')).toHaveText('Custom 404');
   });
 
-  test('useParams and useSearch work under waku-navigation', async ({
-    page,
-  }) => {
+  test('useParams and useSearch work under waku-navigation', async ({ page }) => {
     await page.goto(`http://localhost:${port}/hello/nav`);
     await waitForHydration(page);
     await expect(page.getByTestId('params')).toHaveText('nav');
@@ -64,9 +57,7 @@ test.describe('waku-navigation', () => {
     await expect(page.getByTestId('slice-clock')).toHaveText('lazy clock');
   });
 
-  test('returning to a static route keeps URL and content in sync', async ({
-    page,
-  }) => {
+  test('returning to a static route keeps URL and content in sync', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-static').click();
@@ -78,9 +69,7 @@ test.describe('waku-navigation', () => {
     await expect(page.getByTestId('static')).toHaveText('Static');
   });
 
-  test('setSearch keeps the hash after a hash-only navigation', async ({
-    page,
-  }) => {
+  test('setSearch keeps the hash after a hash-only navigation', async ({ page }) => {
     await page.goto(`http://localhost:${port}/search?q=hi`);
     await waitForHydration(page);
     await page.getByTestId('hash-a').click();
@@ -102,9 +91,7 @@ test.describe('waku-navigation', () => {
     await expect(page).toHaveURL(/\/new$/);
   });
 
-  test('a completed redirect does not interrupt the next navigation', async ({
-    page,
-  }) => {
+  test('a completed redirect does not interrupt the next navigation', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.evaluate(async () => {
@@ -123,15 +110,11 @@ test.describe('waku-navigation', () => {
     await expect(page).toHaveURL(/\/canonical\?v=new$/);
   });
 
-  test('a hash-only slot redirect surfaces a follow error', async ({
-    page,
-  }) => {
+  test('a hash-only slot redirect surfaces a follow error', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-hash-only').click();
-    await expect(page.getByTestId('follow-error')).toHaveText(
-      'detected a navigation loop',
-    );
+    await expect(page.getByTestId('follow-error')).toHaveText('detected a navigation loop');
     await expect(page).toHaveURL(/\/hash-only$/);
   });
 
@@ -139,10 +122,9 @@ test.describe('waku-navigation', () => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-bounce').click();
-    await expect(page.getByTestId('follow-error')).toHaveText(
-      'too many redirect or 404 follows',
-      { timeout: 30_000 },
-    );
+    await expect(page.getByTestId('follow-error')).toHaveText('too many redirect or 404 follows', {
+      timeout: 30_000,
+    });
     await expect(page).toHaveURL(/\/bounce\?v=[ab]$/);
   });
 
@@ -156,16 +138,13 @@ test.describe('waku-navigation', () => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-mix-budget-same').click();
-    await expect(page.getByTestId('follow-error')).toHaveText(
-      'too many redirect or 404 follows',
-      { timeout: 30_000 },
-    );
+    await expect(page.getByTestId('follow-error')).toHaveText('too many redirect or 404 follows', {
+      timeout: 30_000,
+    });
     expect(mixBFetches).toBe(10);
   });
 
-  test('redirect and not-found intents share the follow limit', async ({
-    page,
-  }) => {
+  test('redirect and not-found intents share the follow limit', async ({ page }) => {
     let mixBFetches = 0;
     page.on('request', (request) => {
       if (new URL(request.url()).pathname === '/RSC/R/mix-b.txt') {
@@ -175,10 +154,9 @@ test.describe('waku-navigation', () => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-mix-budget').click();
-    await expect(page.getByTestId('follow-error')).toHaveText(
-      'too many redirect or 404 follows',
-      { timeout: 30_000 },
-    );
+    await expect(page.getByTestId('follow-error')).toHaveText('too many redirect or 404 follows', {
+      timeout: 30_000,
+    });
     expect(mixBFetches).toBe(10);
   });
 
@@ -196,9 +174,7 @@ test.describe('waku-navigation', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
 
-  test('a fragment link to another route scrolls to the target', async ({
-    page,
-  }) => {
+  test('a fragment link to another route scrolls to the target', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-fragment-target').click();
@@ -216,9 +192,7 @@ test.describe('waku-navigation', () => {
     await expect(page).toHaveURL(/\/rerender-action$/);
   });
 
-  test('an action rerenders the 404 page it was called from', async ({
-    page,
-  }) => {
+  test('an action rerenders the 404 page it was called from', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByTestId('go-missing').click();
@@ -230,9 +204,7 @@ test.describe('waku-navigation', () => {
     await expect(page).toHaveURL(/\/missing$/);
   });
 
-  test('a newer navigation supersedes an action redirect that is loading', async ({
-    page,
-  }) => {
+  test('a newer navigation supersedes an action redirect that is loading', async ({ page }) => {
     await page.goto(`http://localhost:${port}/rerender-action`);
     await waitForHydration(page);
     const requested = Promise.withResolvers<void>();
@@ -253,9 +225,7 @@ test.describe('waku-navigation', () => {
       const cancelled = page.waitForEvent('requestfailed', {
         predicate: (request) => request.url().includes('/RSC/R/new.txt'),
       });
-      await page.evaluate(
-        () => window.navigation.navigate('/hello/latest').finished,
-      );
+      await page.evaluate(() => window.navigation.navigate('/hello/latest').finished);
       await cancelled;
       release.resolve();
       await sent.promise;
@@ -266,9 +236,7 @@ test.describe('waku-navigation', () => {
     }
   });
 
-  test('requestRefresh updates the page after a fragment-only navigation', async ({
-    page,
-  }) => {
+  test('requestRefresh updates the page after a fragment-only navigation', async ({ page }) => {
     await page.goto(`http://localhost:${port}/rerender-action`);
     await waitForHydration(page);
     await page.evaluate(() => window.navigation.navigate('#details').finished);
@@ -289,10 +257,7 @@ test.describe('waku-navigation', () => {
       `/late-redirect?id=${id}`,
     );
     await expect(page.getByTestId('late-redirect')).toBeVisible();
-    return () =>
-      page.request.post(
-        `http://localhost:${port}/release-late-redirect?id=${id}`,
-      );
+    return () => page.request.post(`http://localhost:${port}/release-late-redirect?id=${id}`);
   };
 
   const countNewFetches = (page: Page) => {
@@ -305,9 +270,7 @@ test.describe('waku-navigation', () => {
     return fetches;
   };
 
-  test('a late redirect follows when no newer navigation started', async ({
-    page,
-  }) => {
+  test('a late redirect follows when no newer navigation started', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     const releaseRedirect = await openLateRedirect(page);
@@ -316,9 +279,7 @@ test.describe('waku-navigation', () => {
     await expect(page).toHaveURL(/\/new$/);
   });
 
-  test('a late redirect does not cancel a newer navigation', async ({
-    page,
-  }) => {
+  test('a late redirect does not cancel a newer navigation', async ({ page }) => {
     const newFetches = countNewFetches(page);
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
@@ -331,9 +292,7 @@ test.describe('waku-navigation', () => {
     try {
       const releaseRedirect = await openLateRedirect(page);
       await page.evaluate(() => {
-        void window.navigation
-          .navigate('/hello/latest')
-          .finished?.catch(() => {});
+        void window.navigation.navigate('/hello/latest').finished?.catch(() => {});
       });
       await expect(page).toHaveURL(/\/hello\/latest$/);
       await releaseRedirect();
@@ -349,9 +308,7 @@ test.describe('waku-navigation', () => {
     }
   });
 
-  test('a late redirect does not override a fragment-only navigation', async ({
-    page,
-  }) => {
+  test('a late redirect does not override a fragment-only navigation', async ({ page }) => {
     const newFetches = countNewFetches(page);
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);

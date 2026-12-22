@@ -1,6 +1,6 @@
 import fs from 'node:fs';
+import process from 'node:process';
 
-/* global process */
 const file = process.argv[2];
 
 const config = JSON.parse(fs.readFileSync(file, 'utf-8'));

@@ -6,8 +6,7 @@ import { createHtmlFallback } from '../src/lib/utils-server/ssr.js';
 
 const makeRenderUtils = () => {
   const renderToReadableStream = vi.fn(
-    (_data: unknown, _options?: object, _extraOptions?: object) =>
-      new ReadableStream(),
+    (_data: unknown, _options?: object, _extraOptions?: object) => new ReadableStream(),
   );
   const onError = vi.fn();
   const renderUtils = createRenderUtils({
@@ -23,9 +22,8 @@ const makeRenderUtils = () => {
 describe('createRenderUtils', () => {
   test('renders fallback documents with independent request nonces', async () => {
     const renderToReadableStream = vi.fn(() => new ReadableStream());
-    const renderHtmlFallback = vi.fn(
-      async (options?: Parameters<typeof createHtmlFallback>[2]) =>
-        createHtmlFallback('<html><body></body></html>', '/entry.js', options),
+    const renderHtmlFallback = vi.fn(async (options?: Parameters<typeof createHtmlFallback>[2]) =>
+      createHtmlFallback('<html><body></body></html>', '/entry.js', options),
     );
     const renderUtils = createRenderUtils({
       temporaryReferences: undefined,
@@ -74,10 +72,7 @@ describe('createRenderUtils', () => {
   test('attaches the etags option as one _etags object, past id validation', async () => {
     const { renderToReadableStream, renderUtils } = makeRenderUtils();
 
-    await renderUtils.renderRsc(
-      { App: 'app' },
-      { etags: { page: 'v1', slice: IMMUTABLE_ETAG } },
-    );
+    await renderUtils.renderRsc({ App: 'app' }, { etags: { page: 'v1', slice: IMMUTABLE_ETAG } });
     await renderUtils.renderRsc({ App: 'app' }, { etags: {} });
 
     expect(renderToReadableStream).toHaveBeenNthCalledWith(
@@ -145,8 +140,7 @@ describe('createRenderUtils', () => {
 
   test('HTML response sets charset=utf-8 (full document reload decoding)', async () => {
     const renderToReadableStream = vi.fn(
-      (_data: unknown, _options?: object, _extraOptions?: object) =>
-        new ReadableStream(),
+      (_data: unknown, _options?: object, _extraOptions?: object) => new ReadableStream(),
     );
     const fakeHtmlStream = new ReadableStream();
     const renderHtmlStream = vi.fn().mockResolvedValue({
@@ -234,8 +228,7 @@ describe('createRenderUtils', () => {
     const renderUtils = createRenderUtils({
       temporaryReferences: undefined,
       renderToReadableStream,
-      loadSsrEntryModule: async () =>
-        ({ INTERNAL_renderHtmlStream: renderHtmlStream }) as any,
+      loadSsrEntryModule: async () => ({ INTERNAL_renderHtmlStream: renderHtmlStream }) as any,
       buildId: '',
       onError: reportError,
     });

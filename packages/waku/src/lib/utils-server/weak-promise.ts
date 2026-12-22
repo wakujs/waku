@@ -44,27 +44,19 @@ export function createWeakPromise<T extends string = string>(): {
   };
   const promise = {
     get status() {
-      return state.value !== undefined
-        ? ('fulfilled' as const)
-        : ('pending_weak' as const);
+      return state.value !== undefined ? ('fulfilled' as const) : ('pending_weak' as const);
     },
     get value() {
       return state.value as T | undefined;
     },
     then<TResult1 = T | undefined, TResult2 = never>(
-      onFulfilled?:
-        ((value: T | undefined) => TResult1 | PromiseLike<TResult1>) | null,
-      _onRejected?:
-        ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+      onFulfilled?: ((value: T | undefined) => TResult1 | PromiseLike<TResult1>) | null,
+      _onRejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
     ): Promise<TResult1 | TResult2> {
       return new Promise((resolve, reject) => {
         state.subscribe((value) => {
           try {
-            resolve(
-              onFulfilled
-                ? onFulfilled(value as T)
-                : (value as unknown as TResult1),
-            );
+            resolve(onFulfilled ? onFulfilled(value as T) : (value as unknown as TResult1));
           } catch (error) {
             reject(error);
           }

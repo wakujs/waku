@@ -12,9 +12,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
       <meta name="description" content={data.description} />
       <link rel="icon" type="image/png" href={data.icon} />
       <Header />
-      <main style={{ margin: 40, display: 'flex', justifyContent: 'center' }}>
-        {children}
-      </main>
+      <main style={{ margin: 40, display: 'flex', justifyContent: 'center' }}>{children}</main>
       <Footer />
     </div>
   );

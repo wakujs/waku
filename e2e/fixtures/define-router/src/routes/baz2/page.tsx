@@ -8,11 +8,7 @@ const Baz2 = () => {
     <div>
       <h2 data-testid="baz2-title">Baz2</h2>
       <p data-testid="baz2-random">{rand}</p>
-      <Slice
-        id="slice002"
-        lazy
-        fallback={<p data-testid="slice002-loading">Loading...</p>}
-      />
+      <Slice id="slice002" lazy fallback={<p data-testid="slice002-loading">Loading...</p>} />
     </div>
   );
 };

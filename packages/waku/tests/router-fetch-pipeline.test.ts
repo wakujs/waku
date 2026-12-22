@@ -99,11 +99,7 @@ test('an HTTP 404 on a static host follows the custom page with the requested UR
     has404: true,
     url: new URL('/missing?q=1#frag', window.location.href),
   };
-  const result = await load(
-    fetchRoute,
-    { path: '/missing', query: 'q=1', hash: '#frag' },
-    opts,
-  );
+  const result = await load(fetchRoute, { path: '/missing', query: 'q=1', hash: '#frag' }, opts);
   expect(result).toEqual({
     type: 'loaded',
     route: { path: '/404', query: 'q=1', hash: '' },

@@ -22,10 +22,9 @@ const { createFromReadableStream } = createRequire(import.meta.url)(
   ) => PromiseLike<ReactElement<NavigationProps>[]>;
 };
 
-const ClientNavigation = ({
-  component: Component,
-  destination,
-}: NavigationProps) => <Component to={destination}>Product</Component>;
+const ClientNavigation = ({ component: Component, destination }: NavigationProps) => (
+  <Component to={destination}>Product</Component>
+);
 
 test('Flight composes the public Link reference with plain and eager href props', async () => {
   const result = spawnSync(
@@ -33,9 +32,7 @@ test('Flight composes the public Link reference with plain and eager href props'
     [
       '--conditions=react-server',
       '--experimental-strip-types',
-      fileURLToPath(
-        new URL('./fixtures/router-href-flight/render.mjs', import.meta.url),
-      ),
+      fileURLToPath(new URL('./fixtures/router-href-flight/render.mjs', import.meta.url)),
     ],
     { encoding: 'utf8', timeout: 10000 },
   );
@@ -55,27 +52,24 @@ test('Flight composes the public Link reference with plain and eager href props'
   });
   vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
   try {
-    const decoded = await createFromReadableStream(
-      new Response(result.stdout).body!,
-      {
-        serverConsumerManifest: {
-          moduleMap: {
-            'waku/router/client': {
-              Link: { id: 'waku/router/client', chunks: [], name: 'Link' },
-            },
-            'router-href-flight/client': {
-              ClientNavigation: {
-                id: 'router-href-flight/client',
-                chunks: [],
-                name: 'ClientNavigation',
-              },
+    const decoded = await createFromReadableStream(new Response(result.stdout).body!, {
+      serverConsumerManifest: {
+        moduleMap: {
+          'waku/router/client': {
+            Link: { id: 'waku/router/client', chunks: [], name: 'Link' },
+          },
+          'router-href-flight/client': {
+            ClientNavigation: {
+              id: 'router-href-flight/client',
+              chunks: [],
+              name: 'ClientNavigation',
             },
           },
-          moduleLoading: null,
-          serverModuleMap: null,
         },
+        moduleLoading: null,
+        serverModuleMap: null,
       },
-    );
+    });
     expect(decoded).toHaveLength(2);
     expect(decoded.map(({ props }) => props.destination)).toEqual([
       '/products/plain?page=invalid#plain',
@@ -118,9 +112,7 @@ test('serializer errors propagate before creating navigation', () => {
     <ClientNavigation component={Link} destination={destination} />
   ));
   expect(() =>
-    createNavigation(
-      productHref({ params: { id: '42' }, search: { page: 0 } }),
-    ),
+    createNavigation(productHref({ params: { id: '42' }, search: { page: 0 } })),
   ).toThrow('Invalid page');
   expect(createNavigation).not.toHaveBeenCalled();
 });

@@ -52,8 +52,7 @@ export function scrollToHash(
       Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0;
     window.scrollTo({
       left: 0,
-      top:
-        element.getBoundingClientRect().top + window.scrollY - scrollMarginTop,
+      top: element.getBoundingClientRect().top + window.scrollY - scrollMarginTop,
       behavior,
     });
     return;
@@ -68,8 +67,7 @@ export function scrollToHash(
 export function shouldScrollByDefault(url: URL) {
   return (
     pathnameToCurrentRoutePath(url.pathname) !==
-      pathnameToCurrentRoutePath(window.location.pathname) ||
-    url.hash !== window.location.hash
+      pathnameToCurrentRoutePath(window.location.pathname) || url.hash !== window.location.hash
   );
 }
 

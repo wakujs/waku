@@ -37,10 +37,7 @@ const api = (name: string): RuntimeConfig =>
     handler: async () => new Response('ok'),
   }) as unknown as RuntimeConfig;
 
-const slice = (
-  id: string,
-  opts: { pathSpec?: PathSpec; isStatic?: boolean } = {},
-): RuntimeConfig =>
+const slice = (id: string, opts: { pathSpec?: PathSpec; isStatic?: boolean } = {}): RuntimeConfig =>
   ({
     type: 'slice',
     id,
@@ -54,9 +51,7 @@ describe('config registry initialization', () => {
     const registry = createConfigRegistry(async () => [route('a')]);
     expect(() => registry.getAll()).toThrow('configs not initialized');
     expect(() => registry.has404()).toThrow('configs not initialized');
-    expect(() => registry.findPathConfig('/a')).toThrow(
-      'configs not initialized',
-    );
+    expect(() => registry.findPathConfig('/a')).toThrow('configs not initialized');
   });
 
   it('rejects reserved element ids during initialize', async () => {
@@ -72,9 +67,7 @@ describe('config registry initialization', () => {
     const registry = createConfigRegistry(async () => [
       slice('s', { isStatic: true, pathSpec: literal('s') }),
     ]);
-    await expect(registry.initialize()).rejects.toThrow(
-      'static slice "s" cannot have a pathSpec',
-    );
+    await expect(registry.initialize()).rejects.toThrow('static slice "s" cannot have a pathSpec');
   });
 });
 
@@ -90,11 +83,7 @@ describe('config registry queries', () => {
   });
 
   it('matches route/api by path and slice by id', async () => {
-    const registry = createConfigRegistry(async () => [
-      route('page'),
-      api('data'),
-      slice('sb'),
-    ]);
+    const registry = createConfigRegistry(async () => [route('page'), api('data'), slice('sb')]);
     await registry.initialize();
     expect(registry.findPathConfig('/page')?.type).toBe('route');
     expect(registry.findPathConfig('/data')?.type).toBe('api');

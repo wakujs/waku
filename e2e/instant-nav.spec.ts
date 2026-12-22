@@ -28,9 +28,7 @@ test.describe('instant-nav', () => {
   });
 
   // static layout + dynamic page: the page area is the hole.
-  test('revisit paints the cached shell + skeleton, then streams the page', async ({
-    page,
-  }) => {
+  test('revisit paints the cached shell + skeleton, then streams the page', async ({ page }) => {
     await page.goto(`http://localhost:${port}/post/1`);
     await waitForHydration(page);
     await expect(page.getByTestId('post-body')).toHaveText('Post 1');
@@ -45,9 +43,7 @@ test.describe('instant-nav', () => {
 
   // An instant navigation to a never-visited route has no cached shell, so it
   // must NOT flash blank/skeleton: it holds the old page until the response.
-  test('an uncached instant navigation holds the old page (no blank)', async ({
-    page,
-  }) => {
+  test('an uncached instant navigation holds the old page (no blank)', async ({ page }) => {
     await page.goto(`http://localhost:${port}/post/1`);
     await waitForHydration(page);
     await expect(page.getByTestId('post-body')).toHaveText('Post 1');
@@ -67,9 +63,7 @@ test.describe('instant-nav', () => {
 
   // static page + dynamic slice: only the slice is a hole, so the static page
   // content stays put and the skeleton is localized to the slice.
-  test('revisit keeps static page content while the dynamic slice streams', async ({
-    page,
-  }) => {
+  test('revisit keeps static page content while the dynamic slice streams', async ({ page }) => {
     await page.goto(`http://localhost:${port}/widget`);
     await waitForHydration(page);
     await expect(page.getByTestId('clock-value')).toBeVisible();
@@ -85,9 +79,7 @@ test.describe('instant-nav', () => {
 
   // A second instant navigation while the first is still fetching must win
   // (the first is aborted and never reconciles over the second).
-  test('a second instant navigation supersedes an in-flight one', async ({
-    page,
-  }) => {
+  test('a second instant navigation supersedes an in-flight one', async ({ page }) => {
     await page.goto(`http://localhost:${port}/post/1`);
     await waitForHydration(page);
     await page.getByTestId('link-post-2').click();
@@ -198,9 +190,7 @@ test.describe('instant-nav', () => {
     await expect.poll(() => hoverRequests.length).toBe(2);
   });
 
-  test('a repeat prefetch omits what the store holds current', async ({
-    page,
-  }) => {
+  test('a repeat prefetch omits what the store holds current', async ({ page }) => {
     const readResponseBody = await createFetchResponseReader(page);
     const bodies: string[] = [];
     page.on('response', (response) => {
@@ -234,9 +224,7 @@ test.describe('instant-nav', () => {
     expect(bodies[0]).toContain('hover-body');
   });
 
-  test('a redirected instant navigation reconciles to the target', async ({
-    page,
-  }) => {
+  test('a redirected instant navigation reconciles to the target', async ({ page }) => {
     await page.goto(`http://localhost:${port}/gate`);
     await waitForHydration(page);
     await expect(page.getByTestId('gate')).toBeVisible();
@@ -249,15 +237,11 @@ test.describe('instant-nav', () => {
       const pushState = window.history.pushState.bind(window.history);
       const replaceState = window.history.replaceState.bind(window.history);
       window.history.pushState = (state, unused, url) => {
-        calls.push(
-          `push ${new URL(String(url), window.location.href).pathname}`,
-        );
+        calls.push(`push ${new URL(String(url), window.location.href).pathname}`);
         pushState(state, unused, url);
       };
       window.history.replaceState = (state, unused, url) => {
-        calls.push(
-          `replace ${new URL(String(url), window.location.href).pathname}`,
-        );
+        calls.push(`replace ${new URL(String(url), window.location.href).pathname}`);
         replaceState(state, unused, url);
       };
       (
@@ -293,15 +277,11 @@ test.describe('instant-nav', () => {
 
     const historyLength = await page.evaluate(() => window.history.length);
     await page.getByTestId('link-login').click();
-    await expect(page.getByTestId('route-query')).toHaveText(
-      '/login?callbackUrl=%2Fpost%2F1',
-    );
+    await expect(page.getByTestId('route-query')).toHaveText('/login?callbackUrl=%2Fpost%2F1');
     await expect
       .poll(() => page.url())
       .toBe(`http://localhost:${port}/login?callbackUrl=%2Fpost%2F1`);
-    expect(await page.evaluate(() => window.history.length)).toBe(
-      historyLength + 1,
-    );
+    expect(await page.evaluate(() => window.history.length)).toBe(historyLength + 1);
 
     await page.locator('button[type="submit"]').click({ noWaitAfter: true });
     await waitForSelectorText(page, '[data-testid="rerender-result"]', 'done');
@@ -344,9 +324,7 @@ test.describe('instant-nav', () => {
   });
 
   // ...and surfaces a fetch error instead of getting stuck on the skeleton.
-  test('a failed instant navigation surfaces the error instead of sticking', async ({
-    page,
-  }) => {
+  test('a failed instant navigation surfaces the error instead of sticking', async ({ page }) => {
     await page.goto(`http://localhost:${port}/post/1`);
     await waitForHydration(page);
     await expect(page.getByTestId('post-body')).toHaveText('Post 1');
@@ -366,9 +344,7 @@ test.describe('instant-nav', () => {
 
   // With a dynamic etag (unstable_getEtag), an instant revisit must not let a
   // stale cached etag skip a since-changed slot and show another route's body.
-  test('instant revisit does not serve stale content with a dynamic etag', async ({
-    page,
-  }) => {
+  test('instant revisit does not serve stale content with a dynamic etag', async ({ page }) => {
     await page.goto(`http://localhost:${port}/post/1`);
     await waitForHydration(page);
     await expect(page.getByTestId('post-body')).toHaveText('Post 1');
@@ -386,13 +362,8 @@ test.describe('instant-nav', () => {
 
 // The hmr test edits its fixture, so it runs against a worker-local copy. A
 // sibling directory keeps the fixture's relative node_modules links valid.
-const fixtureSrc = fileURLToPath(
-  new URL('./fixtures/instant-nav', import.meta.url),
-);
-const hmrFixtureDir = join(
-  dirname(fixtureSrc),
-  `instant-nav-hmr-tmp-${process.pid}`,
-);
+const fixtureSrc = fileURLToPath(new URL('./fixtures/instant-nav', import.meta.url));
+const hmrFixtureDir = join(dirname(fixtureSrc), `instant-nav-hmr-tmp-${process.pid}`);
 const distDir = join(fixtureSrc, 'dist');
 const startHmrApp = prepareNormalSetup('instant-nav', {
   fixtureDir: hmrFixtureDir,
@@ -471,11 +442,7 @@ test.describe('instant-nav hmr', { tag: '@dev' }, () => {
     await expect(page.getByTestId('hmr-marker')).toBeVisible();
     await expect(page.getByTestId('widget-static')).toBeVisible();
 
-    await waitForSelectorText(
-      page,
-      '[data-testid="lazy-clock-value"]',
-      'lazy clock loaded',
-    );
+    await waitForSelectorText(page, '[data-testid="lazy-clock-value"]', 'lazy clock loaded');
     await page.evaluate(() => {
       (
         globalThis as typeof globalThis & { __WAKU_TEST_NO_RELOAD__?: boolean }
@@ -497,10 +464,7 @@ test.describe('instant-nav hmr', { tag: '@dev' }, () => {
     const postHmrResponsePromise = page.waitForResponse((response) =>
       response.url().includes('R/post/1'),
     );
-    writeFileSync(
-      postFile,
-      originalPost.replace('await sleep(600)', 'await sleep(601)'),
-    );
+    writeFileSync(postFile, originalPost.replace('await sleep(600)', 'await sleep(601)'));
     await readResponseBody((await postHmrResponsePromise).url());
     page.off('request', recordHmrRequest);
     expect(hmrRequests.some((url) => url.includes('R/widget'))).toBe(false);
@@ -508,10 +472,7 @@ test.describe('instant-nav hmr', { tag: '@dev' }, () => {
     const sliceHmrResponsePromise = page.waitForResponse((response) =>
       response.url().includes('R/post/1'),
     );
-    writeFileSync(
-      sliceFile,
-      originalSlice.replace('lazy clock loaded', 'lazy clock HMR'),
-    );
+    writeFileSync(sliceFile, originalSlice.replace('lazy clock loaded', 'lazy clock HMR'));
     await readResponseBody((await sliceHmrResponsePromise).url());
     await page.evaluate(() => {
       const link = document.querySelector('[data-testid="link-widget"]');
@@ -520,11 +481,7 @@ test.describe('instant-nav hmr', { tag: '@dev' }, () => {
       }
       link.click();
     });
-    await waitForSelectorText(
-      page,
-      '[data-testid="lazy-clock-value"]',
-      'lazy clock HMR',
-    );
+    await waitForSelectorText(page, '[data-testid="lazy-clock-value"]', 'lazy clock HMR');
     expect(
       await page.evaluate(
         () =>
@@ -586,9 +543,7 @@ test.describe('instant-nav hmr', { tag: '@dev' }, () => {
     await test.step(
       'request the held navigation',
       async () => {
-        await page
-          .locator('[data-testid="link-plain-post-2"]')
-          .click({ noWaitAfter: true });
+        await page.locator('[data-testid="link-plain-post-2"]').click({ noWaitAfter: true });
         await post2Requested.promise;
       },
       { timeout: 20_000 },
@@ -660,10 +615,6 @@ test.describe('instant-nav hmr', { tag: '@dev' }, () => {
         }),
     );
 
-    await waitForSelectorText(
-      page,
-      '[data-testid="lazy-clock-value"]',
-      'lazy clock racing HMR',
-    );
+    await waitForSelectorText(page, '[data-testid="lazy-clock-value"]', 'lazy clock racing HMR');
   });
 });

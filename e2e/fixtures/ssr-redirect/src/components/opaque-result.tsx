@@ -25,9 +25,7 @@ export function OpaqueAction() {
           setResult(
             <>
               <p data-testid="opaque-value">
-                {response.value === original
-                  ? 'same opaque value'
-                  : 'changed opaque value'}
+                {response.value === original ? 'same opaque value' : 'changed opaque value'}
               </p>
               {response.element}
             </>,

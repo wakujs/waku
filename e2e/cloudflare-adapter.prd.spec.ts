@@ -51,9 +51,7 @@ test.describe('cloudflare adapter', () => {
     expect(echoed).toBe('hello');
   });
 
-  test('does not serve the static build endpoint after the build', async ({
-    request,
-  }) => {
+  test('does not serve the static build endpoint after the build', async ({ request }) => {
     const url = `http://localhost:${port}/__waku_internal_build_static_files`;
     expect((await request.get(url)).status()).toBe(404);
     const withToken = await request.get(url, {
@@ -63,10 +61,7 @@ test.describe('cloudflare adapter', () => {
   });
 
   test('build does not warn about Node.js imports in the ssr (worker) environment', () => {
-    const output =
-      (buildResult?.stdout ?? '') + '\n' + (buildResult?.stderr ?? '');
-    expect(output).not.toMatch(
-      /Unexpected Node\.js imports for environment "ssr"/,
-    );
+    const output = (buildResult?.stdout ?? '') + '\n' + (buildResult?.stderr ?? '');
+    expect(output).not.toMatch(/Unexpected Node\.js imports for environment "ssr"/);
   });
 });

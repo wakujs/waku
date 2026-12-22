@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  encodeRscPath,
-  encodeServerFunctionId,
-} from '../src/lib/utils-isomorphic/rsc-path.js';
+import { encodeRscPath, encodeServerFunctionId } from '../src/lib/utils-isomorphic/rsc-path.js';
 import {
   unstable_formatRscUrl as formatRscUrl,
   unstable_parseRequest as parseRequest,
@@ -55,10 +52,7 @@ describe('Minimal request URLs', () => {
   });
 
   test('server-call URLs are distinct from payload URLs', () => {
-    const url = formatRscUrl(
-      encodeServerFunctionId('src/actions.ts#save'),
-      'https://example.com/',
-    );
+    const url = formatRscUrl(encodeServerFunctionId('src/actions.ts#save'), 'https://example.com/');
     expect(parseRequest(new Request(url))).toEqual({ type: 'call' });
   });
 
@@ -72,8 +66,6 @@ describe('Minimal request URLs', () => {
       rscPath: 'widget',
     });
     expect(parseRequest(new Request('https://example.com/outside'))).toBeNull();
-    expect(
-      parseRequest(new Request('https://example.com/app/_flight/invalid')),
-    ).toBeNull();
+    expect(parseRequest(new Request('https://example.com/app/_flight/invalid'))).toBeNull();
   });
 });

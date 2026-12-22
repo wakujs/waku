@@ -18,13 +18,7 @@ test.describe(`tailwindcss`, () => {
   test('basic', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
-    await expect(page.getByText('test-server')).toHaveCSS(
-      'text-decoration-style',
-      'dashed',
-    );
-    await expect(page.getByText('test-client')).toHaveCSS(
-      'text-decoration-style',
-      'double',
-    );
+    await expect(page.getByText('test-server')).toHaveCSS('text-decoration-style', 'dashed');
+    await expect(page.getByText('test-client')).toHaveCSS('text-decoration-style', 'double');
   });
 });

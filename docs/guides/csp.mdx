@@ -111,16 +111,11 @@ export default adapter({
     }
     if (input.type === 'http' && input.pathname === '/') {
       const nonce = generateNonce();
-      const response = await renderHtml(
-        await renderRsc({ App: <App /> }),
-        <Slot id="App" />,
-        { nonce },
-      );
+      const response = await renderHtml(await renderRsc({ App: <App /> }), <Slot id="App" />, {
+        nonce,
+      });
 
-      response.headers.set(
-        'Content-Security-Policy',
-        `script-src 'self' 'nonce-${nonce}';`,
-      );
+      response.headers.set('Content-Security-Policy', `script-src 'self' 'nonce-${nonce}';`);
 
       return response;
     }

@@ -35,10 +35,7 @@ export function PushProbe() {
   }, [push]);
   return (
     <p>
-      <button
-        data-testid="push-throw-redirect"
-        onClick={() => push('/throw-redirect')}
-      >
+      <button data-testid="push-throw-redirect" onClick={() => push('/throw-redirect')}>
         Push throw-redirect
       </button>
       <button data-testid="push-missing" onClick={() => push('/missing-page')}>

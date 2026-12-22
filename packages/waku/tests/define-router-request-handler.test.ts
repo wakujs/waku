@@ -65,16 +65,13 @@ const callInput = (fn: () => Promise<unknown>, actionLocation?: string) => ({
   args: [],
   req: new Request('http://localhost/RSC/F/x.txt', {
     method: 'POST',
-    ...(actionLocation
-      ? { headers: { [ACTION_LOCATION_HEADER]: actionLocation } }
-      : {}),
+    ...(actionLocation ? { headers: { [ACTION_LOCATION_HEADER]: actionLocation } } : {}),
   }),
 });
 
 const dynamicRoute = (name: string) => ({
   type: 'route' as const,
-  pathSpec:
-    name === '/' ? [] : [{ type: 'literal' as const, name: name.slice(1) }],
+  pathSpec: name === '/' ? [] : [{ type: 'literal' as const, name: name.slice(1) }],
   isStatic: false,
   rootElement: { isStatic: false, renderer: () => 'root' },
   routeElement: { isStatic: false, renderer: () => 'route' },
@@ -136,32 +133,26 @@ describe('request dispatch', () => {
       intent: { status: 307, location: '/login' },
     },
     { record: requestNotFound, intent: { status: 404 } },
-  ])(
-    'returns a $intent intent when a slice resolver returns null',
-    async ({ record, intent }) => {
-      const router = unstable_defineRouter({
-        resolve: async () => null,
-        resolveElement: async () => {
-          record();
-          return null;
-        },
-        getHas404: async () => false,
-      });
-      const utils = makeUtils();
-      const response = await router.handleRequest(
-        rscInput(encodeSliceId('guarded')),
-        utils,
-      );
+  ])('returns a $intent intent when a slice resolver returns null', async ({ record, intent }) => {
+    const router = unstable_defineRouter({
+      resolve: async () => null,
+      resolveElement: async () => {
+        record();
+        return null;
+      },
+      getHas404: async () => false,
+    });
+    const utils = makeUtils();
+    const response = await router.handleRequest(rscInput(encodeSliceId('guarded')), utils);
 
-      expect(response).toBeInstanceOf(ReadableStream);
-      expect(utils.renderRsc).toHaveBeenCalledWith({
-        [INTENT_ID]: intentPromise,
-      });
-      await expect(utils.renderRsc.mock.calls[0]![0][INTENT_ID]).resolves.toBe(
-        JSON.stringify(intent),
-      );
-    },
-  );
+    expect(response).toBeInstanceOf(ReadableStream);
+    expect(utils.renderRsc).toHaveBeenCalledWith({
+      [INTENT_ID]: intentPromise,
+    });
+    await expect(utils.renderRsc.mock.calls[0]![0][INTENT_ID]).resolves.toBe(
+      JSON.stringify(intent),
+    );
+  });
 
   it('returns null when a slice resolver returns no source or intent', async () => {
     const router = unstable_defineRouter({
@@ -171,9 +162,7 @@ describe('request dispatch', () => {
     });
     const utils = makeUtils();
 
-    expect(
-      await router.handleRequest(rscInput(encodeSliceId('missing')), utils),
-    ).toBeNull();
+    expect(await router.handleRequest(rscInput(encodeSliceId('missing')), utils)).toBeNull();
     expect(utils.renderRsc).not.toHaveBeenCalled();
   });
 
@@ -294,8 +283,7 @@ describe('request dispatch', () => {
       }));
       const utils = makeUtils();
       utils.renderHtml.mockImplementation(
-        async (_stream, _html, options) =>
-          new Response('page', { status: options?.status ?? 200 }),
+        async (_stream, _html, options) => new Response('page', { status: options?.status ?? 200 }),
       );
       const router = unstable_defineRouter({
         resolve: async (path) => ({
@@ -408,9 +396,7 @@ describe('request dispatch', () => {
     async (method) => {
       const cancel = vi.fn();
       const utils = makeUtils();
-      utils.renderHtml.mockResolvedValue(
-        new Response(new ReadableStream({ cancel })),
-      );
+      utils.renderHtml.mockResolvedValue(new Response(new ReadableStream({ cancel })));
       const router = unstable_defineRouter({
         resolve: async () => ({
           elements: {
@@ -496,10 +482,7 @@ describe('request dispatch', () => {
         status: 404,
         formState: undefined,
       });
-      expect(utils.renderRsc.mock.calls[0]![0][ROUTE_ID]).toEqual([
-        '/404',
-        'q=one',
-      ]);
+      expect(utils.renderRsc.mock.calls[0]![0][ROUTE_ID]).toEqual(['/404', 'q=one']);
       expect(context.getStore()).toBeUndefined();
     },
   );
@@ -548,93 +531,83 @@ describe('request dispatch', () => {
       cacheControl: 'private, no-store',
       contentType: 'text/html; charset=utf-8',
     },
-  ])(
-    'lets interceptors add headers to a render-time $status response',
-    async (expected) => {
-      const cookies = [
-        'session=active; HttpOnly; Path=/',
-        'preferences=compact; Expires=Thu, 01 Jan 2037 00:00:00 GMT; Path=/',
-      ];
-      const cancel = vi.fn();
-      const utils = makeUtils();
-      utils.renderHtml
-        .mockImplementationOnce(async () => {
-          expected.record();
-          return new Response(new ReadableStream({ cancel }), {
-            headers: { 'content-type': 'text/html; charset=utf-8' },
-          });
-        })
-        .mockResolvedValueOnce(
-          new Response('custom 404', {
-            status: 404,
-            headers: {
-              'content-type': 'text/html; charset=utf-8',
-            },
-          }),
-        );
-      const router = unstable_defineRouter({
-        resolve: async () => ({
-          elements: {
-            root: { render: () => 'root' },
-            route: { render: () => 'page' },
+  ])('lets interceptors add headers to a render-time $status response', async (expected) => {
+    const cookies = [
+      'session=active; HttpOnly; Path=/',
+      'preferences=compact; Expires=Thu, 01 Jan 2037 00:00:00 GMT; Path=/',
+    ];
+    const cancel = vi.fn();
+    const utils = makeUtils();
+    utils.renderHtml
+      .mockImplementationOnce(async () => {
+        expected.record();
+        return new Response(new ReadableStream({ cancel }), {
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        });
+      })
+      .mockResolvedValueOnce(
+        new Response('custom 404', {
+          status: 404,
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
           },
         }),
-        getHas404: async () => true,
-        unstable_interceptors: [
-          async (next) => {
-            const response = await next();
-            if (response instanceof Response) {
-              for (const cookie of cookies) {
-                response.headers.append('set-cookie', cookie);
-              }
-              response.headers.set(
-                'content-security-policy',
-                "default-src 'self'",
-              );
-            }
-            return response;
-          },
-        ],
-      });
-
-      const response = (await router.handleRequest(
-        {
-          type: 'http',
-          pathname: '/account',
-          req: new Request('http://localhost/account'),
-        },
-        utils,
-      )) as Response;
-
-      expect(response.status).toBe(expected.status);
-      expect(response.headers.getSetCookie()).toEqual(cookies);
-      expect(response.headers.get('content-security-policy')).toBe(
-        "default-src 'self'",
       );
-      expect(response.headers.get('cache-control')).toBe(expected.cacheControl);
-      expect(response.headers.get('location')).toBe(expected.location);
-      expect(response.headers.get('content-type')).toBe(expected.contentType);
-      expect(cancel).toHaveBeenCalledOnce();
-      expect(cancel.mock.calls[0]![0]).toSatisfy(isRenderCancellation);
-    },
-  );
+    const router = unstable_defineRouter({
+      resolve: async () => ({
+        elements: {
+          root: { render: () => 'root' },
+          route: { render: () => 'page' },
+        },
+      }),
+      getHas404: async () => true,
+      unstable_interceptors: [
+        async (next) => {
+          const response = await next();
+          if (response instanceof Response) {
+            for (const cookie of cookies) {
+              response.headers.append('set-cookie', cookie);
+            }
+            response.headers.set('content-security-policy', "default-src 'self'");
+          }
+          return response;
+        },
+      ],
+    });
+
+    const response = (await router.handleRequest(
+      {
+        type: 'http',
+        pathname: '/account',
+        req: new Request('http://localhost/account'),
+      },
+      utils,
+    )) as Response;
+
+    expect(response.status).toBe(expected.status);
+    expect(response.headers.getSetCookie()).toEqual(cookies);
+    expect(response.headers.get('content-security-policy')).toBe("default-src 'self'");
+    expect(response.headers.get('cache-control')).toBe(expected.cacheControl);
+    expect(response.headers.get('location')).toBe(expected.location);
+    expect(response.headers.get('content-type')).toBe(expected.contentType);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(cancel.mock.calls[0]![0]).toSatisfy(isRenderCancellation);
+  });
 
   it.each([false, true])(
     'does not inherit a public cache policy when replacing a document with a 404 (custom page: %s)',
     async (has404) => {
       const utils = makeUtils();
-      utils.renderHtml.mockImplementation(
-        async (_stream, _html, { status } = {}) => {
-          const response = new Response('custom 404', {
-            status: status ?? 200,
-          });
-          if (status !== 404) {
-            response.headers.set('cache-control', 'public, max-age=600');
-            requestNotFound();
-          }
-          return response;
-        },
-      );
+      utils.renderHtml.mockImplementation(async (_stream, _html, { status } = {}) => {
+        const response = new Response('custom 404', {
+          status: status ?? 200,
+        });
+        if (status !== 404) {
+          response.headers.set('cache-control', 'public, max-age=600');
+          requestNotFound();
+        }
+        return response;
+      });
       const router = unstable_defineRouter({
         resolve: async () => ({
           elements: {
@@ -670,8 +643,7 @@ describe('request dispatch', () => {
     });
     const utils = makeUtils();
     utils.renderHtml.mockImplementation(
-      async (_stream, _html, { status } = {}) =>
-        new Response('page', { status: status ?? 200 }),
+      async (_stream, _html, { status } = {}) => new Response('page', { status: status ?? 200 }),
     );
     const seenStatuses: number[] = [];
     const router = unstable_defineRouter({
@@ -745,9 +717,7 @@ describe('request dispatch', () => {
       expect(await original.text()).toBe('api body');
       expect(original.status).toBe(status);
       expect(original.headers.get('location')).toBe('/api-destination');
-      expect(original.headers.getSetCookie()).toEqual([
-        'session=api; HttpOnly',
-      ]);
+      expect(original.headers.getSetCookie()).toEqual(['session=api; HttpOnly']);
       expect(original.headers.get('cache-control')).toBe('private, max-age=30');
       expect(utils.renderHtml).not.toHaveBeenCalled();
     },
@@ -786,10 +756,7 @@ describe('request dispatch', () => {
     expect(response.status).toBe(404);
     expect(api).not.toHaveBeenCalled();
     expect(utils.renderHtml).toHaveBeenCalledOnce();
-    expect(utils.renderRsc.mock.calls[0]![0]).toHaveProperty(
-      'route:/404',
-      'custom 404',
-    );
+    expect(utils.renderRsc.mock.calls[0]![0]).toHaveProperty('route:/404', 'custom 404');
   });
 
   it('propagates API cancellation without rendering its recorded intent', async () => {
@@ -853,9 +820,7 @@ describe('request dispatch', () => {
       )) as Response;
 
       expect(response.status).toBe(404);
-      expect(response.headers.get('cache-control')).toBe(
-        cacheControl ?? 'private, no-store',
-      );
+      expect(response.headers.get('cache-control')).toBe(cacheControl ?? 'private, no-store');
     },
   );
 
@@ -1059,32 +1024,29 @@ describe('request dispatch', () => {
       intent: { status: 307, location: '/login' },
     },
     { record: requestNotFound, intent: { status: 404 } },
-  ])(
-    'lets $intent take precedence over refresh requests',
-    async ({ record, intent }) => {
-      const resolve = vi.fn(async () => null);
-      const router = unstable_defineRouter({
-        resolve,
-        getHas404: async () => false,
-      });
-      const utils = makeUtils();
-      await router.handleRequest(
-        callInput(async () => {
-          requestRefresh();
-          record();
-          requestRefresh();
-          return 'saved';
-        }, '/origin'),
-        utils,
-      );
-      expect(resolve).not.toHaveBeenCalled();
-      const [elements, options] = utils.renderRsc.mock.calls[0]!;
-      expect(elements).not.toHaveProperty(ROUTE_ID);
-      expect(elements).not.toHaveProperty(IS_ORIGIN_ID);
-      await expect(elements[INTENT_ID]).resolves.toBe(JSON.stringify(intent));
-      expect(options?.value).toBe('saved');
-    },
-  );
+  ])('lets $intent take precedence over refresh requests', async ({ record, intent }) => {
+    const resolve = vi.fn(async () => null);
+    const router = unstable_defineRouter({
+      resolve,
+      getHas404: async () => false,
+    });
+    const utils = makeUtils();
+    await router.handleRequest(
+      callInput(async () => {
+        requestRefresh();
+        record();
+        requestRefresh();
+        return 'saved';
+      }, '/origin'),
+      utils,
+    );
+    expect(resolve).not.toHaveBeenCalled();
+    const [elements, options] = utils.renderRsc.mock.calls[0]!;
+    expect(elements).not.toHaveProperty(ROUTE_ID);
+    expect(elements).not.toHaveProperty(IS_ORIGIN_ID);
+    await expect(elements[INTENT_ID]).resolves.toBe(JSON.stringify(intent));
+    expect(options?.value).toBe('saved');
+  });
 
   it('keeps the origin marker when a refreshed render records an intent', async () => {
     const router = unstable_defineRouter({
@@ -1171,10 +1133,7 @@ describe('request dispatch', () => {
     const { handleRequest } = createConfiguredRouter({
       getConfigs: async () => [dynamicRoute('/about')],
     });
-    const res = await handleRequest(
-      rscInput(encodeRoutePath('/missing')),
-      makeUtils(),
-    );
+    const res = await handleRequest(rscInput(encodeRoutePath('/missing')), makeUtils());
     expect(res).toBeNull();
   });
 
@@ -1292,9 +1251,7 @@ describe('request dispatch', () => {
         }),
         makeUtils(),
       ),
-    ).rejects.toThrow(
-      'The route this server function was called from is unknown',
-    );
+    ).rejects.toThrow('The route this server function was called from is unknown');
   });
 
   it('ignores a malformed action location unless the action asks for it', async () => {
@@ -1332,9 +1289,7 @@ describe('request dispatch', () => {
         }, '//['),
         makeUtils(),
       ),
-    ).rejects.toThrow(
-      'The route this server function was called from is unknown',
-    );
+    ).rejects.toThrow('The route this server function was called from is unknown');
   });
 
   it('maps api params and rewrites the request pathname', async () => {
@@ -1381,13 +1336,9 @@ describe('request dispatch', () => {
         ],
       });
       const req = new Proxy(new Request('http://localhost/api'), {
-        get: (target, key) =>
-          key === 'method' ? method : Reflect.get(target, key, target),
+        get: (target, key) => (key === 'method' ? method : Reflect.get(target, key, target)),
       });
-      const res = await handleRequest(
-        { type: 'http', pathname: '/api', req },
-        makeUtils(),
-      );
+      const res = await handleRequest({ type: 'http', pathname: '/api', req }, makeUtils());
       expect((res as Response).status).toBe(501);
       expect(apiHandler).not.toHaveBeenCalled();
     },
@@ -1403,10 +1354,7 @@ describe('request dispatch', () => {
       },
     });
     const utils = makeUtils();
-    await handleRequest(
-      rscInput(encodeRoutePath('/a'), temporaryReference),
-      utils,
-    );
+    await handleRequest(rscInput(encodeRoutePath('/a'), temporaryReference), utils);
     expect(utils.renderRsc).toHaveBeenCalledWith(
       expect.objectContaining({ [ROUTE_ID]: ['/a', ''] }),
       expect.anything(),
@@ -1419,10 +1367,7 @@ describe('request dispatch', () => {
     });
     const utils = makeUtils();
     const res = await handleRequest(
-      rscInput(
-        encodeRoutePath('/missing'),
-        new URLSearchParams({ query: 'foo=bar' }),
-      ),
+      rscInput(encodeRoutePath('/missing'), new URLSearchParams({ query: 'foo=bar' })),
       utils,
     );
     expect(res).not.toBeNull();
@@ -1446,9 +1391,9 @@ describe('request dispatch', () => {
       getConfigs: async () => [boom, dynamicRoute('/404')],
     });
     const utils = makeUtils();
-    await expect(
-      handleRequest(rscInput(encodeRoutePath('/boom')), utils),
-    ).rejects.toThrow('kaboom');
+    await expect(handleRequest(rscInput(encodeRoutePath('/boom')), utils)).rejects.toThrow(
+      'kaboom',
+    );
     expect(utils.renderRsc).not.toHaveBeenCalled();
   });
 
@@ -1465,9 +1410,9 @@ describe('request dispatch', () => {
     const { handleRequest } = createConfiguredRouter({
       getConfigs: async () => [broken],
     });
-    await expect(
-      handleRequest(rscInput(encodeRoutePath('/missing')), makeUtils()),
-    ).rejects.toThrow('the 404 page is broken');
+    await expect(handleRequest(rscInput(encodeRoutePath('/missing')), makeUtils())).rejects.toThrow(
+      'the 404 page is broken',
+    );
   });
 
   it('renders the 404 route with the query that was asked for', async () => {
@@ -1484,10 +1429,7 @@ describe('request dispatch', () => {
       utils,
     );
     // a client side 404 keeps the attempted query, so a direct load must too
-    const elements = utils.renderRsc.mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
+    const elements = utils.renderRsc.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(elements?.ROUTE).toEqual(['/404', 'foo=bar']);
   });
 

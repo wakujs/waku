@@ -15,10 +15,7 @@ afterEach(() => {
 
 describe('createHtmlFallback', () => {
   it('adds bootstrap code to the shell without enabling SSR or an initial payload', async () => {
-    const html = await createHtmlFallback(
-      '<html><body></body></html>',
-      '/entry.js',
-    );
+    const html = await createHtmlFallback('<html><body></body></html>', '/entry.js');
     expect(html).toContain('import("/entry.js");');
     expect(html).not.toContain('__WAKU_HYDRATE__');
     expect(html).not.toContain('__WAKU_INITIAL_RSC__');
@@ -28,14 +25,10 @@ describe('createHtmlFallback', () => {
     const entryUrl = '/</ScRiPt><!--<script>.js';
     const buildId = 'build-</script><!--<script>';
     vi.stubEnv('WAKU_BUILD_ID', buildId);
-    const html = await createHtmlFallback(
-      '<html><body></body></html>',
-      entryUrl,
-      {
-        nonce: 'nonce"<&',
-        extraScriptContent: 'bootstrap.value = "</script><!--<script>";',
-      },
-    );
+    const html = await createHtmlFallback('<html><body></body></html>', entryUrl, {
+      nonce: 'nonce"<&',
+      extraScriptContent: 'bootstrap.value = "</script><!--<script>";',
+    });
     expect(html).toContain('nonce="nonce&quot;&lt;&amp;"');
     expect(html.match(/<\/script>/gi)).toHaveLength(1);
     const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/)![1]!;
@@ -61,10 +54,7 @@ describe('createHtmlFallback', () => {
     expect(bootstrap.value).toBe('</script><!--<script>');
     const preventDefault = vi.fn();
     listeners.get('vite:preloadError')!({ preventDefault });
-    expect(sessionStorage.setItem).toHaveBeenCalledWith(
-      'waku:preload-error-build-id',
-      buildId,
-    );
+    expect(sessionStorage.setItem).toHaveBeenCalledWith('waku:preload-error-build-id', buildId);
     expect(preventDefault).toHaveBeenCalledOnce();
   });
 });
@@ -95,16 +85,15 @@ it('the server bootstrap replaces a __FLIGHT_DATA that is not its array', async 
   const namedElement = {};
   const window: { __FLIGHT_DATA: unknown } = { __FLIGHT_DATA: namedElement };
   let closeStream = () => {};
-  new Function(
-    'window',
-    'document',
-    getBootstrapPreamble({ hydrate: false, initialRsc: true }),
-  )(window, {
-    readyState: 'loading',
-    addEventListener: (_type: string, listener: () => void) => {
-      closeStream = listener;
+  new Function('window', 'document', getBootstrapPreamble({ hydrate: false, initialRsc: true }))(
+    window,
+    {
+      readyState: 'loading',
+      addEventListener: (_type: string, listener: () => void) => {
+        closeStream = listener;
+      },
     },
-  });
+  );
 
   (window.__FLIGHT_DATA as string[]).push('chunk');
   closeStream();
@@ -138,11 +127,9 @@ describe('createBootstrapScriptContent', () => {
   it('emits a bare import in dev, where recovery stays off', () => {
     // https://github.com/wakujs/waku/issues/2238
     vi.stubEnv('WAKU_BUILD_ID', 'dev');
-    expect(
-      createBootstrapScriptContent(
-        '/@id/__x00__virtual:vite-rsc/browser-entry',
-      ),
-    ).toBe('import("/@id/__x00__virtual:vite-rsc/browser-entry");');
+    expect(createBootstrapScriptContent('/@id/__x00__virtual:vite-rsc/browser-entry')).toBe(
+      'import("/@id/__x00__virtual:vite-rsc/browser-entry");',
+    );
   });
 });
 
@@ -180,11 +167,7 @@ describe('version skew recovery code', () => {
       getItem: (k: string) => backing.get(k) ?? null,
       setItem: (k: string, v: string) => void backing.set(k, v),
     };
-    new Function('window', 'document', 'sessionStorage', code)(
-      win,
-      doc,
-      storage,
-    );
+    new Function('window', 'document', 'sessionStorage', code)(win, doc, storage);
     const preloadError = () => {
       const e = { preventDefault: vi.fn() };
       for (const fn of listeners.get('vite:preloadError') ?? []) {
@@ -311,16 +294,12 @@ describe('version skew recovery code', () => {
   });
 
   it('emits nothing without a build id', () => {
-    expect(getBootstrapPreamble({ hydrate: false, initialRsc: false })).toBe(
-      '',
-    );
+    expect(getBootstrapPreamble({ hydrate: false, initialRsc: false })).toBe('');
   });
 
   it('emits nothing in dev', () => {
     vi.stubEnv('WAKU_BUILD_ID', 'dev');
-    expect(getBootstrapPreamble({ hydrate: false, initialRsc: false })).toBe(
-      '',
-    );
+    expect(getBootstrapPreamble({ hydrate: false, initialRsc: false })).toBe('');
   });
 });
 
@@ -352,9 +331,9 @@ describe('getBootstrapPreamble', () => {
 
   it('omits the initial RSC entry when initialRsc is false', () => {
     vi.stubEnv('WAKU_BUILD_ID', 'test-build');
-    expect(
-      getBootstrapPreamble({ hydrate: true, initialRsc: false }),
-    ).not.toContain('__WAKU_INITIAL_RSC__');
+    expect(getBootstrapPreamble({ hydrate: true, initialRsc: false })).not.toContain(
+      '__WAKU_INITIAL_RSC__',
+    );
   });
 
   it('strips indentation but keeps line boundaries', () => {
@@ -372,8 +351,6 @@ describe('getBootstrapPreamble', () => {
   });
 
   it('omits the debug id when not provided', () => {
-    expect(
-      getBootstrapPreamble({ hydrate: true, initialRsc: true }),
-    ).not.toContain('e.debugId =');
+    expect(getBootstrapPreamble({ hydrate: true, initialRsc: true })).not.toContain('e.debugId =');
   });
 });

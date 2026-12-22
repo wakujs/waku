@@ -1,9 +1,6 @@
 import type { LayoutProps } from 'waku/router';
 
-const SharedLayout = ({
-  params: { lang },
-  children,
-}: LayoutProps<'/shared-layout/[lang]'>) => {
+const SharedLayout = ({ params: { lang }, children }: LayoutProps<'/shared-layout/[lang]'>) => {
   // eslint-disable-next-line react-hooks/purity
   const renderedAt = Date.now();
   return (

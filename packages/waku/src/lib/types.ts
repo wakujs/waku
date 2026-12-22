@@ -35,10 +35,7 @@ export type RenderHtmlFallback = (options?: {
   unstable_extraScriptContent?: string;
 }) => Promise<Response>;
 
-export type EmitFile = (
-  filePath: string,
-  body: ReadableStream,
-) => Promise<void>;
+export type EmitFile = (filePath: string, body: ReadableStream) => Promise<void>;
 
 /**
  * Dispatches payload, server function, and HTTP requests; return null to leave
@@ -55,8 +52,7 @@ export type HandleRequest = (
     | {
         type: 'http';
         tryAction?: () => Promise<
-          | { action: true; formState: unknown }
-          | { action: false; formData: FormData }
+          { action: true; formState: unknown } | { action: false; formData: FormData }
         >;
       }
   ) & {
@@ -78,10 +74,7 @@ export type HandleBuild = (utils: {
   renderHtml: RenderHtml;
   rscPathToFileName: (rscPath: string) => string;
   saveBuildMetadata: (key: string, value: string) => Promise<void>;
-  generateFile: (
-    fileName: string,
-    body: ReadableStream | string,
-  ) => Promise<void>;
+  generateFile: (fileName: string, body: ReadableStream | string) => Promise<void>;
   generateDefaultHtml: (
     fileName: string,
     options?: Parameters<RenderHtmlFallback>[0],
@@ -113,9 +106,7 @@ export type ServerEntry = {
   [someOtherProperty: string]: unknown;
 };
 
-export type ProcessRequest = (
-  arg: Parameters<ServerEntry['fetch']>[0],
-) => Promise<Response | null>;
+export type ProcessRequest = (arg: Parameters<ServerEntry['fetch']>[0]) => Promise<Response | null>;
 
 export type ProcessBuild = (
   arg: Omit<Parameters<ServerEntry['build']>[0], 'unstable_startPreviewServer'>,

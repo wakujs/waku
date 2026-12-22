@@ -32,9 +32,7 @@ export const GET = async (request: Request) => {
     fonts: [
       {
         name: 'Inter',
-        data: readFileSync(
-          'node_modules/@fontsource/inter/files/inter-latin-500-normal.woff',
-        ),
+        data: readFileSync('node_modules/@fontsource/inter/files/inter-latin-500-normal.woff'),
         weight: 500,
       },
     ],

@@ -7,8 +7,7 @@ export const querySearchCodec = {
     const sp = new URLSearchParams(query);
     return { q: sp.get('q') ?? '' };
   },
-  serialize: (search: QuerySearch): string =>
-    new URLSearchParams({ q: search.q }).toString(),
+  serialize: (search: QuerySearch): string => new URLSearchParams({ q: search.q }).toString(),
 } as const;
 
 querySearchCodec satisfies Unstable_SearchCodec<QuerySearch>;

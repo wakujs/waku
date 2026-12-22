@@ -1,9 +1,6 @@
 import { useCallback } from 'react';
 import { unstable_isImmutableElement as isImmutableElement } from 'waku/minimal/client';
-import {
-  createRscParams,
-  useRouterCache,
-} from '../client-core-utils/caches.js';
+import { createRscParams, useRouterCache } from '../client-core-utils/caches.js';
 import type { RouterCache } from '../client-core-utils/caches.js';
 import { rejectOnAbort } from '../client-core-utils/load.js';
 import type { RouteProps } from '../isomorphic-utils/route-path.js';
@@ -37,12 +34,9 @@ export function canPaintInstantOverlay(
 }
 
 // symbol keys are client owned; they are carried, never fetched
-const pinForSwr =
-  (getResolvedElements: () => Elements) => (key: string | symbol) =>
-    key !== INTENT_ID &&
-    (typeof key === 'symbol' ||
-      isMetaKey(key) ||
-      isImmutableElement(getResolvedElements(), key));
+const pinForSwr = (getResolvedElements: () => Elements) => (key: string | symbol) =>
+  key !== INTENT_ID &&
+  (typeof key === 'symbol' || isMetaKey(key) || isImmutableElement(getResolvedElements(), key));
 export const pinForSwrForTest = pinForSwr;
 
 export function useStartInstantPaint(getElements: () => Elements) {
@@ -50,14 +44,7 @@ export function useStartInstantPaint(getElements: () => Elements) {
   const cache = useRouterCache();
   return useCallback(
     (attempt: InstantAttempt, state: RouterState, signal: AbortSignal) => {
-      if (
-        !canPaintInstantOverlay(
-          cache,
-          attempt.follows,
-          attempt.route,
-          getElements(),
-        )
-      ) {
+      if (!canPaintInstantOverlay(cache, attempt.follows, attempt.route, getElements())) {
         return;
       }
       const cached = cache.getPrefetch(attempt.route);
@@ -74,9 +61,7 @@ export function useStartInstantPaint(getElements: () => Elements) {
             createRscParams(attempt.route.query),
             {
               signal,
-              ...(prefetchedElements
-                ? { unstable_base: prefetchedElements }
-                : {}),
+              ...(prefetchedElements ? { unstable_base: prefetchedElements } : {}),
             },
           );
       return mergeInstantElements(

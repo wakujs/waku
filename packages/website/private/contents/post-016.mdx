@@ -32,21 +32,18 @@ Cloudflare Workers supports [multiple handler types](https://developers.cloudfla
 import { fsRouter } from 'waku';
 import adapter from 'waku/adapters/cloudflare';
 
-export default adapter(
-  fsRouter(import.meta.glob('./**/*.{tsx,ts}', { base: './pages' })),
-  {
-    handlers: {
-      async queue(batch, env, ctx) {
-        for (const message of batch.messages) {
-          console.log('Processing message:', message);
-        }
-      },
-      async scheduled(event, env, ctx) {
-        console.log('Scheduled event triggered');
-      },
-    } satisfies ExportedHandler<Env>,
-  },
-);
+export default adapter(fsRouter(import.meta.glob('./**/*.{tsx,ts}', { base: './pages' })), {
+  handlers: {
+    async queue(batch, env, ctx) {
+      for (const message of batch.messages) {
+        console.log('Processing message:', message);
+      }
+    },
+    async scheduled(event, env, ctx) {
+      console.log('Scheduled event triggered');
+    },
+  } satisfies ExportedHandler<Env>,
+});
 ```
 
 These handlers are automatically re-exported in the final build and deployed alongside your Waku application.
@@ -59,10 +56,9 @@ For applications that don't need server-side rendering or server functions, you 
 import { fsRouter } from 'waku';
 import adapter from 'waku/adapters/cloudflare';
 
-export default adapter(
-  fsRouter(import.meta.glob('./**/*.{tsx,ts}', { base: './pages' })),
-  { static: true },
-);
+export default adapter(fsRouter(import.meta.glob('./**/*.{tsx,ts}', { base: './pages' })), {
+  static: true,
+});
 ```
 
 When you build with `static: true`, Waku generates a minimal `wrangler.jsonc` configuration that serves only static assets. Your pages and layouts should export `render: 'static'` to be included in the static build:
@@ -116,9 +112,7 @@ import { unstable_getContext as getContext } from 'waku/server';
 
 const getData = async () => {
   const userId = getContext().req.url.searchParams.get('userId');
-  const { results } = await env.DB.prepare('SELECT * FROM user WHERE id = ?')
-    .bind(userId)
-    .all();
+  const { results } = await env.DB.prepare('SELECT * FROM user WHERE id = ?').bind(userId).all();
   return results;
 };
 ```

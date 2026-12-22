@@ -98,21 +98,17 @@ describe('string-producing factories with ordinary navigation', () => {
       </>,
     );
 
-    expect(
-      Array.from(container.querySelectorAll('a'), (a) =>
-        a.getAttribute('href'),
-      ),
-    ).toEqual(['/base' + href, '/base' + href]);
+    expect(Array.from(container.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
+      '/base' + href,
+      '/base' + href,
+    ]);
     expect(fetchRsc).not.toHaveBeenCalled();
     expect(preload).not.toHaveBeenCalled();
   });
 
   test('Link hover prefetch and click preserve the encoded href under the base', async () => {
     const builtHref = buildHref();
-    const prefetchRoute = vi.spyOn(
-      getRouterCacheForTest(fetchRsc),
-      'prefetchRoute',
-    );
+    const prefetchRoute = vi.spyOn(getRouterCacheForTest(fetchRsc), 'prefetchRoute');
     const { container, changeRoute } = await mount(
       <>
         <Link to={href} unstable_prefetchOnEnter={{ mode: 'once' }}>
@@ -152,18 +148,13 @@ describe('string-producing factories with ordinary navigation', () => {
     for (const [next, options] of changeRoute.mock.calls) {
       expect(next).toEqual(route);
       expect(options).toMatchObject({ history: 'push', shouldScroll: true });
-      expect(options.url?.href).toBe(
-        new URL('/base' + href, location.href).href,
-      );
+      expect(options.url?.href).toBe(new URL('/base' + href, location.href).href);
     }
   });
 
   test('useRouter push, replace and prefetch accept both factory output and ordinary strings', async () => {
     const builtHref = buildHref();
-    const prefetchRoute = vi.spyOn(
-      getRouterCacheForTest(fetchRsc),
-      'prefetchRoute',
-    );
+    const prefetchRoute = vi.spyOn(getRouterCacheForTest(fetchRsc), 'prefetchRoute');
     const { router, changeRoute } = await mount();
 
     await act(async () => {
@@ -174,14 +165,15 @@ describe('string-producing factories with ordinary navigation', () => {
       }
     });
 
-    expect(
-      changeRoute.mock.calls.map(([, options]) => options.history),
-    ).toEqual(['push', 'replace', 'push', 'replace']);
+    expect(changeRoute.mock.calls.map(([, options]) => options.history)).toEqual([
+      'push',
+      'replace',
+      'push',
+      'replace',
+    ]);
     for (const [next, options] of changeRoute.mock.calls) {
       expect(next).toEqual(route);
-      expect(options.url?.href).toBe(
-        new URL('/base' + href, location.href).href,
-      );
+      expect(options.url?.href).toBe(new URL('/base' + href, location.href).href);
     }
     expect(prefetchRoute).toHaveBeenCalledTimes(2);
     expect(prefetchRoute).toHaveBeenCalledWith(route, { mode: 'once' });

@@ -1,8 +1,4 @@
-import {
-  ETAGS_ID,
-  IMMUTABLE_ETAG,
-  isValidEtag,
-} from '../../lib/utils-isomorphic/etags.js';
+import { ETAGS_ID, IMMUTABLE_ETAG, isValidEtag } from '../../lib/utils-isomorphic/etags.js';
 import type { Etag, Etags } from '../../lib/utils-isomorphic/etags.js';
 
 type Elements = Readonly<Record<string | symbol, unknown>>;
@@ -21,10 +17,7 @@ const ensureSlotEtags = (elements: Elements): SlotEtags => {
 };
 
 /** Whether the server delivered the element under `slotId` as immutable. */
-export function isImmutableElement(
-  elements: Elements,
-  slotId: string,
-): boolean {
+export function isImmutableElement(elements: Elements, slotId: string): boolean {
   return slotEtagsByElements.get(elements)?.get(slotId) === IMMUTABLE_ETAG;
 }
 
@@ -33,9 +26,7 @@ export function collectEtags(elements: Elements): Etags {
 }
 
 export function adoptElements(data: Elements): Elements {
-  const elements = Object.fromEntries(
-    Object.entries(data).filter(([key]) => !key.startsWith('_')),
-  );
+  const elements = Object.fromEntries(Object.entries(data).filter(([key]) => !key.startsWith('_')));
   const etags = (data[ETAGS_ID] as Record<string, unknown> | undefined) ?? {};
   const slotEtags = ensureSlotEtags(elements);
   for (const [slotId, etag] of Object.entries(etags)) {

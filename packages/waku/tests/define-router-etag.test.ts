@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  ETAGS_ID,
-  IMMUTABLE_ETAG,
-  parseClientEtags,
-} from '../src/lib/utils-isomorphic/etags.js';
+import { ETAGS_ID, IMMUTABLE_ETAG, parseClientEtags } from '../src/lib/utils-isomorphic/etags.js';
 import type { Etags } from '../src/lib/utils-isomorphic/etags.js';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
 import {
@@ -95,8 +91,7 @@ const getEntries = (
 const getEntriesWithEtagsHeader = (
   router: ReturnType<typeof createConfiguredRouter>,
   etagsHeader: string,
-): Promise<Record<string, unknown>> =>
-  drive(router, parseClientEtags(etagsHeader));
+): Promise<Record<string, unknown>> => drive(router, parseClientEtags(etagsHeader));
 
 // Same as `drive`, but for a page request: an html render must carry every
 // slot, so the etags a client sends along have to be ignored.
@@ -460,9 +455,7 @@ describe('define-router etags (per-slot omit)', () => {
 
   it('parseClientEtags keeps only string and sentinel values', () => {
     expect(
-      parseClientEtags(
-        JSON.stringify({ keep: 'v1', sentinel: IMMUTABLE_ETAG, drop: 123 }),
-      ),
+      parseClientEtags(JSON.stringify({ keep: 'v1', sentinel: IMMUTABLE_ETAG, drop: 123 })),
     ).toEqual({ keep: 'v1', sentinel: IMMUTABLE_ETAG });
   });
 });

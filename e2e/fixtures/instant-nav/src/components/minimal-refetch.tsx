@@ -32,9 +32,7 @@ export function MinimalRefetch() {
     <button
       type="button"
       data-testid="minimal-refetch"
-      onClick={() =>
-        void refetch('R/widget', new URLSearchParams({ query: '' }))
-      }
+      onClick={() => void refetch('R/widget', new URLSearchParams({ query: '' }))}
     >
       refetch
     </button>

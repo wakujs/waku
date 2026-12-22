@@ -1,8 +1,5 @@
 import { preloadModule } from 'react-dom';
-import type {
-  PrefetchOptions,
-  RouterCache,
-} from '../client-core-utils/caches.js';
+import type { PrefetchOptions, RouterCache } from '../client-core-utils/caches.js';
 import type { RouteProps } from '../isomorphic-utils/route-path.js';
 
 export function preloadRouteModules(path: string) {

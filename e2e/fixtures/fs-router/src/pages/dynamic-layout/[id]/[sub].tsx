@@ -1,8 +1,6 @@
 import type { PageProps } from 'waku/router';
 
-const Page = ({
-  params: { id, sub },
-}: PageProps<'/dynamic-layout/[id]/[sub]'>) => (
+const Page = ({ params: { id, sub } }: PageProps<'/dynamic-layout/[id]/[sub]'>) => (
   <div>
     <h2>
       {id} / {sub}

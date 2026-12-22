@@ -22,8 +22,7 @@ import type { ConsoleMessage, Page } from '@playwright/test';
 declare global {
   var __WAKU_RSC_RELOAD_LISTENERS__: (() => void)[] | undefined;
   var __WAKU_REFETCH_RSC__: (() => void) | undefined;
-  var __WAKU_TEST_FETCH_BODIES_BY_URL__:
-    Map<string, Promise<string | undefined>> | undefined;
+  var __WAKU_TEST_FETCH_BODIES_BY_URL__: Map<string, Promise<string | undefined>> | undefined;
 }
 
 const execAsync = promisify(exec);
@@ -98,9 +97,7 @@ const isConnectionRefused = (err: NodeJS.ErrnoException): boolean => {
   return (
     codes.includes('ECONNREFUSED') &&
     codes.every(
-      (code) =>
-        code === 'ECONNREFUSED' ||
-        (code !== undefined && UNUSABLE_ADDRESS_CODES.has(code)),
+      (code) => code === 'ECONNREFUSED' || (code !== undefined && UNUSABLE_ADDRESS_CODES.has(code)),
     )
   );
 };
@@ -110,11 +107,7 @@ const waitForPortClosed = async (port: number): Promise<void> =>
     const start = Date.now();
     const retry = (reason: string) => {
       if (Date.now() - start >= PORT_WAIT_TIMEOUT_MS) {
-        reject(
-          new Error(
-            `Timeout while waiting for port ${port} to close: ${reason}`,
-          ),
-        );
+        reject(new Error(`Timeout while waiting for port ${port} to close: ${reason}`));
         return;
       }
       setTimeout(tryConnect, 50);
@@ -215,12 +208,11 @@ export function debugChildProcess(cp: ChildProcess, sourceFile: string) {
 // makes WebKit emit the commit. Stable and canary builds accept the indicator
 // option and never call it, so this stays off for those versions.
 const reactDomVersion = (
-  createRequire(
-    fileURLToPath(new URL('../packages/waku/package.json', import.meta.url)),
-  )('react-dom/package.json') as { version: string }
+  createRequire(fileURLToPath(new URL('../packages/waku/package.json', import.meta.url)))(
+    'react-dom/package.json',
+  ) as { version: string }
 ).version;
-const flushExperimentalTransitionNavigation =
-  reactDomVersion.includes('experimental');
+const flushExperimentalTransitionNavigation = reactDomVersion.includes('experimental');
 const flushReactTransitionNavigation = () => {
   if (!window.navigation) {
     return;
@@ -238,10 +230,7 @@ const flushReactTransitionNavigation = () => {
   });
 };
 
-export const test = basicTest.extend<
-  Omit<TestOptions, 'mode'>,
-  Pick<TestOptions, 'mode'>
->({
+export const test = basicTest.extend<Omit<TestOptions, 'mode'>, Pick<TestOptions, 'mode'>>({
   mode: ['DEV', { option: true, scope: 'worker' }],
   context: async ({ context }, contextUse) => {
     if (flushExperimentalTransitionNavigation) {
@@ -293,9 +282,7 @@ const waitForServerReadyMessage = async (cp: ChildProcess) => {
   };
   cp.stdout?.on('data', onOutput);
   try {
-    await expect
-      .poll(() => ready, { timeout: PORT_WAIT_TIMEOUT_MS })
-      .toBe(true);
+    await expect.poll(() => ready, { timeout: PORT_WAIT_TIMEOUT_MS }).toBe(true);
   } finally {
     cp.stdout?.off('data', onOutput);
   }
@@ -305,12 +292,9 @@ export const prepareNormalSetup = (
   fixtureName: string,
   { fixtureDir: fixtureDirOverride }: { fixtureDir?: string } = {},
 ) => {
-  const waku = fileURLToPath(
-    new URL('../packages/waku/dist/cli.js', import.meta.url),
-  );
+  const waku = fileURLToPath(new URL('../packages/waku/dist/cli.js', import.meta.url));
   const fixtureDir =
-    fixtureDirOverride ??
-    fileURLToPath(new URL('./fixtures/' + fixtureName, import.meta.url));
+    fixtureDirOverride ?? fileURLToPath(new URL('./fixtures/' + fixtureName, import.meta.url));
   let built = false;
   let buildResult: { stdout: string; stderr: string } | undefined;
   const startApp = async (
@@ -374,9 +358,7 @@ const patchMonorepoPackageJson = (standaloneDir: string) => {
   if (!existsSync(packagesDir)) {
     return;
   }
-  const rootPackageJson = JSON.parse(
-    readFileSync(join(standaloneDir, 'package.json'), 'utf8'),
-  );
+  const rootPackageJson = JSON.parse(readFileSync(join(standaloneDir, 'package.json'), 'utf8'));
   const reactVersion = rootPackageJson.dependencies.react;
   if (!reactVersion) {
     return;
@@ -404,16 +386,11 @@ const patchMonorepoPackageJson = (standaloneDir: string) => {
 
 // pnpm 11 ignores package.json `pnpm.overrides`. Standalone installs need the
 // same block from the repo's pnpm-workspace.yaml, plus the packed waku tarball.
-const readPnpmWorkspaceOverrides = async (): Promise<
-  Record<string, string>
-> => {
-  const { stdout } = await execAsync(
-    'pnpm config list --json --location project',
-    {
-      cwd: fileURLToPath(new URL('..', import.meta.url)),
-      timeout: EXEC_TIMEOUT_MS,
-    },
-  );
+const readPnpmWorkspaceOverrides = async (): Promise<Record<string, string>> => {
+  const { stdout } = await execAsync('pnpm config list --json --location project', {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    timeout: EXEC_TIMEOUT_MS,
+  });
   return JSON.parse(stdout).overrides ?? {};
 };
 
@@ -433,10 +410,7 @@ const writePnpmWorkspaceFile = (
   for (const [key, value] of Object.entries(overrides)) {
     lines.push(`  ${JSON.stringify(key)}: ${JSON.stringify(value)}`);
   }
-  writeFileSync(
-    join(standaloneDir, 'pnpm-workspace.yaml'),
-    `${lines.join('\n')}\n`,
-  );
+  writeFileSync(join(standaloneDir, 'pnpm-workspace.yaml'), `${lines.join('\n')}\n`);
 };
 
 export const makeTempDir = (prefix: string): string => {
@@ -448,12 +422,8 @@ export const makeTempDir = (prefix: string): string => {
 
 export const prepareStandaloneSetup = (fixtureName: string) => {
   const wakuDir = fileURLToPath(new URL('../packages/waku', import.meta.url));
-  const { version } = createRequire(import.meta.url)(
-    join(wakuDir, 'package.json'),
-  );
-  const fixtureDir = fileURLToPath(
-    new URL('./fixtures/' + fixtureName, import.meta.url),
-  );
+  const { version } = createRequire(import.meta.url)(join(wakuDir, 'package.json'));
+  const fixtureDir = fileURLToPath(new URL('./fixtures/' + fixtureName, import.meta.url));
   const standaloneDirMap = new Map<'npm' | 'pnpm' | 'yarn', string>();
   const builtModeMap = new Map<'npm' | 'pnpm' | 'yarn', 'PRD' | 'STATIC'>();
   const startApp = async (
@@ -465,9 +435,7 @@ export const prepareStandaloneSetup = (fixtureName: string) => {
       if (!standaloneDir) {
         throw new Error('standaloneDir is not set');
       }
-      return packageManager !== 'pnpm'
-        ? standaloneDir
-        : join(standaloneDir, packageDir);
+      return packageManager !== 'pnpm' ? standaloneDir : join(standaloneDir, packageDir);
     };
     let standaloneDir = standaloneDirMap.get(packageManager);
     if (!standaloneDir) {
@@ -493,14 +461,10 @@ export const prepareStandaloneSetup = (fixtureName: string) => {
       console.timeEnd(packLabel);
       const wakuPackageTgz = join(standaloneDir, `waku-${version}.tgz`);
       const rootPkg = JSON.parse(
-        readFileSync(
-          fileURLToPath(new URL('../package.json', import.meta.url)),
-          'utf8',
-        ),
+        readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
       );
       const pnpmOverrides: Record<string, string> = {
-        vite: createRequire(join(wakuDir, 'package.json'))('vite/package.json')
-          .version as string,
+        vite: createRequire(join(wakuDir, 'package.json'))('vite/package.json').version as string,
         ...(await readPnpmWorkspaceOverrides()),
         waku: `file:${wakuPackageTgz}`,
       };
@@ -526,11 +490,7 @@ export const prepareStandaloneSetup = (fixtureName: string) => {
               }
               case 'pnpm': {
                 // pnpm 11 reads overrides from pnpm-workspace.yaml, not package.json.
-                writePnpmWorkspaceFile(
-                  standaloneDir,
-                  pnpmOverrides,
-                  pkg.workspaces,
-                );
+                writePnpmWorkspaceFile(standaloneDir, pnpmOverrides, pkg.workspaces);
                 break;
               }
               case 'yarn': {
@@ -624,16 +584,11 @@ export async function createFetchResponseReader(page: Page) {
     const fetchFn = window.fetch;
     window.fetch = (...args) => {
       const input = args[0];
-      const url = new URL(
-        input instanceof Request ? input.url : input,
-        window.location.href,
-      ).href;
+      const url = new URL(input instanceof Request ? input.url : input, window.location.href).href;
       const responsePromise = fetchFn(...args);
       bodiesByUrl.set(
         url,
-        responsePromise
-          .then((response) => response.clone().text())
-          .catch(() => undefined),
+        responsePromise.then((response) => response.clone().text()).catch(() => undefined),
       );
       return responsePromise;
     };
@@ -650,11 +605,7 @@ export async function createFetchResponseReader(page: Page) {
 
 // In WebKit + react@experimental, locator-based assertions can hang while
 // Playwright waits for navigation to settle. This polls DOM text directly.
-export const waitForSelectorText = async (
-  page: Page,
-  selector: string,
-  text: string,
-) => {
+export const waitForSelectorText = async (page: Page, selector: string, text: string) => {
   await expect
     .poll(
       async () =>

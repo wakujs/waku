@@ -42,18 +42,14 @@ describe('route href construction', () => {
     const menu = unstable_createRouteHref({
       path: '/caf\u00e9 menu/\u00e9[item]',
     });
-    expect(menu({ params: { item: 'a b' } })).toBe(
-      '/caf%C3%A9%20menu/%C3%A9a%20b',
-    );
+    expect(menu({ params: { item: 'a b' } })).toBe('/caf%C3%A9%20menu/%C3%A9a%20b');
   });
 
   test('spells params like the static paths they reach', () => {
     const author = unstable_createRouteHref({ path: '/authors/@[name]' });
     expect(author({ params: { name: 'a@b+c' } })).toBe('/authors/@a@b+c');
     expect(author({ params: { name: 'a\\b' } })).toBe('/authors/@a%5Cb');
-    expect(docs({ params: { path: ['a:b', 'caf\u00e9'] } })).toBe(
-      '/docs/a:b/caf%C3%A9',
-    );
+    expect(docs({ params: { path: ['a:b', 'caf\u00e9'] } })).toBe('/docs/a:b/caf%C3%A9');
   });
 
   test('fills a prefixed slug', () => {
@@ -82,15 +78,13 @@ describe('route href construction', () => {
   test('uses an exact path literally', () => {
     expect(exact()).toBe('/exact/[slug]');
     expect(exact({ hash: 'top' })).toBe('/exact/[slug]#top');
-    expect(
-      unstable_createRouteHref({ path: '/v[...rest]', exactPath: true })(),
-    ).toBe('/v[...rest]');
+    expect(unstable_createRouteHref({ path: '/v[...rest]', exactPath: true })()).toBe(
+      '/v[...rest]',
+    );
   });
 
   test('serializes search via the supplied codec', () => {
-    expect(searchPage({ search: { tab: 'x', page: 2 } })).toBe(
-      '/href-search?tab=x&page=2',
-    );
+    expect(searchPage({ search: { tab: 'x', page: 2 } })).toBe('/href-search?tab=x&page=2');
   });
 
   test('throws when search is passed without a codec', () => {
@@ -140,10 +134,8 @@ describe('route href factory types', () => {
       // @ts-expect-error a path that may not be exact needs its params
       maybeExact(false)();
       maybeExact(false)({ params: { slug: 'a' } });
-      const fromOptions = (options: {
-        path: '/posts/[slug]';
-        exactPath?: true;
-      }) => unstable_createRouteHref(options);
+      const fromOptions = (options: { path: '/posts/[slug]'; exactPath?: true }) =>
+        unstable_createRouteHref(options);
       // @ts-expect-error an optional exactPath may be absent
       fromOptions({ path: '/posts/[slug]' })();
       const notExact = unstable_createRouteHref({

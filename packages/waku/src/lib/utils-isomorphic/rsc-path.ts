@@ -44,10 +44,7 @@ export function decodeRscPath(encoded: string) {
 export function formatRscUrl(rscPath: string, baseUrl: string | URL): URL {
   const url = new URL(baseUrl);
   url.pathname = addBase(
-    '/' +
-      (import.meta.env?.WAKU_CONFIG_RSC_BASE ?? 'RSC') +
-      '/' +
-      encodeRscPath(rscPath),
+    '/' + (import.meta.env?.WAKU_CONFIG_RSC_BASE ?? 'RSC') + '/' + encodeRscPath(rscPath),
     import.meta.env?.WAKU_CONFIG_BASE_PATH ?? '/',
   );
   return url;

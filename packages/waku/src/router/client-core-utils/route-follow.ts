@@ -1,19 +1,8 @@
-import {
-  type RouteProps,
-  pathnameToRoutePath,
-} from '../isomorphic-utils/route-path.js';
+import { type RouteProps, pathnameToRoutePath } from '../isomorphic-utils/route-path.js';
 import type { RouteIntentData } from '../isomorphic-utils/router-protocol.js';
-import {
-  getRouteFromElements,
-  has404FromElements,
-} from '../isomorphic-utils/router-protocol.js';
+import { getRouteFromElements, has404FromElements } from '../isomorphic-utils/router-protocol.js';
 import type { RouteIntentOutcome } from './observe-route-intent.js';
-import {
-  getRouteUrl,
-  isSameRscRoute,
-  parseRedirectUrl,
-  redactCredentials,
-} from './route-url.js';
+import { getRouteUrl, isSameRscRoute, parseRedirectUrl, redactCredentials } from './route-url.js';
 
 /** Bound on one navigation's redirect and custom-404 follow chain. */
 export const MAX_FOLLOWS_PER_NAVIGATION = 20;
@@ -48,10 +37,7 @@ export function getRouteIntentDecision(
     return;
   }
   const intent = JSON.parse(outcome.value) as RouteIntentData;
-  if (
-    intent.status === 404 &&
-    getRouteFromElements(elements)?.path === '/404'
-  ) {
+  if (intent.status === 404 && getRouteFromElements(elements)?.path === '/404') {
     return;
   }
   const decision = decideRouteIntent(intent, requested, {
@@ -89,9 +75,7 @@ export function decideRouteIntent(
     if (!parsed) {
       return {
         type: 'stop',
-        error: new Error(
-          `cannot follow a redirect to ${redactCredentials(location)}`,
-        ),
+        error: new Error(`cannot follow a redirect to ${redactCredentials(location)}`),
       };
     }
     if (!location.startsWith('/') || parsed.origin !== window.location.origin) {

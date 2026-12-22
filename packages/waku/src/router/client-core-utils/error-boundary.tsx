@@ -4,11 +4,7 @@ import { unstable_hasRenderCancellationDigest as hasRenderCancellationDigest } f
 import { RouterHostContext } from './host.js';
 
 export function isNotFoundError(error: unknown) {
-  return (
-    error instanceof Error &&
-    error.cause instanceof Response &&
-    error.cause.status === 404
-  );
+  return error instanceof Error && error.cause instanceof Response && error.cause.status === 404;
 }
 
 const renderError = (message: string, notFound: boolean) => {

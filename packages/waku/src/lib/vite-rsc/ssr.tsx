@@ -10,10 +10,7 @@ import htmlShell from 'virtual:vite-rsc-waku/html-shell';
 import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
 // Layering rule: src/lib must not import src modules outside src/lib.
 // Exception: SSR must share Minimal's slot context and payload adoption.
-import {
-  INTERNAL_ServerRoot,
-  INTERNAL_adoptElements,
-} from '../../minimal/client-runtime.js';
+import { INTERNAL_ServerRoot, INTERNAL_adoptElements } from '../../minimal/client-runtime.js';
 import { hasRenderCancellationDigest } from '../utils-isomorphic/render-cancellation.js';
 import { batchReadableStream } from '../utils-isomorphic/stream.js';
 import {
@@ -22,9 +19,7 @@ import {
   getBootstrapPreamble,
 } from '../utils-server/ssr.js';
 
-const createFromReadableStream = <T,>(
-  stream: ReadableStream<Uint8Array>,
-): Promise<T> => {
+const createFromReadableStream = <T,>(stream: ReadableStream<Uint8Array>): Promise<T> => {
   // DEV: hold the stream ~5s so React's late debug-channel chunks settle before close. https://github.com/wakujs/waku/pull/2154
   return createFromReadableStreamBase<T>(
     import.meta.env.DEV
@@ -57,11 +52,7 @@ type RscHtmlPayload = ReactNode;
 // These utilities are used by `rsc` environment through
 // `import.meta.viteRsc.loadModule` API.
 
-export const renderHtmlStream: RenderHtmlStream = async (
-  rscStream,
-  rscHtmlStream,
-  options,
-) => {
+export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStream, options) => {
   const [stream1, stream2] = rscStream.tee();
 
   let elementsPromise: Promise<RscElementsPayload>;
@@ -74,9 +65,9 @@ export const renderHtmlStream: RenderHtmlStream = async (
     // https://github.com/facebook/react/pull/31799#discussion_r1886166075
     if (!elementsPromise) {
       // Promise.resolve: the Flight thenable's then() returns nothing.
-      elementsPromise = Promise.resolve(
-        createFromReadableStream<RscElementsPayload>(stream1),
-      ).then(INTERNAL_adoptElements);
+      elementsPromise = Promise.resolve(createFromReadableStream<RscElementsPayload>(stream1)).then(
+        INTERNAL_adoptElements,
+      );
       // Avoid unhandledRejection if no Slot reads the payload; use() still gets the error.
       elementsPromise.catch(() => {});
     }
@@ -89,8 +80,7 @@ export const renderHtmlStream: RenderHtmlStream = async (
   };
 
   // render html
-  const bootstrapScriptContent =
-    createBootstrapScriptContent(getClientEntryUrl());
+  const bootstrapScriptContent = createBootstrapScriptContent(getClientEntryUrl());
   let htmlStream: Awaited<ReturnType<typeof renderToReadableStream>>;
   let status: number | undefined;
   try {
@@ -128,10 +118,7 @@ export const renderHtmlStream: RenderHtmlStream = async (
     });
   }
   let responseStream: ReadableStream<Uint8Array> = htmlStream.pipeThrough(
-    injectRSCPayload(
-      batchReadableStream(stream2),
-      options.nonce ? { nonce: options.nonce } : {},
-    ),
+    injectRSCPayload(batchReadableStream(stream2), options.nonce ? { nonce: options.nonce } : {}),
   );
   if (htmlTransform) {
     responseStream = responseStream.pipeThrough(htmlTransform());
@@ -140,8 +127,6 @@ export const renderHtmlStream: RenderHtmlStream = async (
   return { stream: responseStream, status };
 };
 
-export async function renderHtmlFallback(
-  options?: Parameters<typeof createHtmlFallback>[2],
-) {
+export async function renderHtmlFallback(options?: Parameters<typeof createHtmlFallback>[2]) {
   return createHtmlFallback(htmlShell, getClientEntryUrl(), options);
 }

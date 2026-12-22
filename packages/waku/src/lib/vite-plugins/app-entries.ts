@@ -1,9 +1,6 @@
 import type { Plugin } from 'vite';
 import { SRC_CLIENT_ENTRY, SRC_SERVER_ENTRY } from '../constants.js';
-import {
-  getManagedClientEntry,
-  getManagedServerEntry,
-} from '../utils-build/managed.js';
+import { getManagedClientEntry, getManagedServerEntry } from '../utils-build/managed.js';
 
 export function appEntriesPlugin({ srcDir }: { srcDir: string }): Plugin {
   return {
@@ -14,19 +11,11 @@ export function appEntriesPlugin({ srcDir }: { srcDir: string }): Plugin {
         return '\0' + source;
       }
       if (source === 'virtual:vite-rsc-waku/server-entry-inner') {
-        const resolved = await this.resolve(
-          `/${srcDir}/${SRC_SERVER_ENTRY}`,
-          undefined,
-          options,
-        );
+        const resolved = await this.resolve(`/${srcDir}/${SRC_SERVER_ENTRY}`, undefined, options);
         return resolved ? resolved : '\0' + source;
       }
       if (source === 'virtual:vite-rsc-waku/client-entry') {
-        const resolved = await this.resolve(
-          `/${srcDir}/${SRC_CLIENT_ENTRY}`,
-          undefined,
-          options,
-        );
+        const resolved = await this.resolve(`/${srcDir}/${SRC_CLIENT_ENTRY}`, undefined, options);
         return resolved ? resolved : '\0' + source;
       }
     },

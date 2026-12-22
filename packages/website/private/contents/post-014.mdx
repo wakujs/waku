@@ -39,9 +39,7 @@ If you use the fs-router (by not having a `server-entry.tsx` file) and want to u
 import { fsRouter } from 'waku';
 import adapter from 'waku/adapters/cloudflare';
 
-export default adapter(
-  fsRouter(import.meta.glob('./**/*.{tsx,ts}', { base: './pages' })),
-);
+export default adapter(fsRouter(import.meta.glob('./**/*.{tsx,ts}', { base: './pages' })));
 ```
 
 Alternatively, if you are fine with the default fs-router behavior and don't need adapter options, you can configure the custom adapter in `waku.config.ts`:

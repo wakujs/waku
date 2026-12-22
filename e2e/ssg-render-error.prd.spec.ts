@@ -5,12 +5,8 @@ import { expect } from '@playwright/test';
 import { test } from './utils.js';
 
 const execAsync = promisify(exec);
-const waku = fileURLToPath(
-  new URL('../packages/waku/dist/cli.js', import.meta.url),
-);
-const fixtureDir = fileURLToPath(
-  new URL('./fixtures/ssg-render-error', import.meta.url),
-);
+const waku = fileURLToPath(new URL('../packages/waku/dist/cli.js', import.meta.url));
+const fixtureDir = fileURLToPath(new URL('./fixtures/ssg-render-error', import.meta.url));
 
 test('build fails when static pages throw during prerendering', async () => {
   const error = await execAsync(`node ${waku} build`, { cwd: fixtureDir }).then(
@@ -28,8 +24,6 @@ test('build fails when static pages throw during prerendering', async () => {
   expect(aggregate).toContain('Unexpected error in a client component');
   // a server component throwing inside Suspense reaches the build from the
   // payload, where react keeps its message out of a production build
-  expect(aggregate).toContain(
-    'An error occurred in the Server Components render',
-  );
+  expect(aggregate).toContain('An error occurred in the Server Components render');
   expect(log).toContain('Unexpected error inside Suspense');
 });

@@ -58,11 +58,7 @@ export const GET = async () => {
       slug: string;
       date: string;
     };
-    const [year, month, day] = frontmatter.date.split('/').map(Number) as [
-      number,
-      number,
-      number,
-    ];
+    const [year, month, day] = frontmatter.date.split('/').map(Number) as [number, number, number];
     items.push({
       title: frontmatter.title,
       link: `https://waku.gg/blog/${frontmatter.slug}`,

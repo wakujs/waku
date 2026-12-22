@@ -1,28 +1,12 @@
 // @vitest-environment happy-dom
 
-import {
-  StrictMode,
-  act,
-  createContext,
-  use,
-  useContext,
-  useState,
-} from 'react';
+import { StrictMode, act, createContext, use, useContext, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { preloadModule } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { expectType } from 'ts-expect';
 import type { TypeEqual } from 'ts-expect';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ETAGS_ID, IMMUTABLE_ETAG } from '../src/lib/utils-isomorphic/etags.js';
 import type { Etags } from '../src/lib/utils-isomorphic/etags.js';
 import {
@@ -44,10 +28,7 @@ import {
 } from '../src/minimal/client.js';
 import { unstable_createRouteHref } from '../src/router/base-types.js';
 import { getRouterCacheForTest } from '../src/router/client-core-utils/caches.js';
-import {
-  RouterHostContext,
-  useRouterHost,
-} from '../src/router/client-core-utils/host.js';
+import { RouterHostContext, useRouterHost } from '../src/router/client-core-utils/host.js';
 import type { RouterHost } from '../src/router/client-core-utils/host.js';
 import { PREFETCH_LIMIT_FOR_TEST } from '../src/router/client-core-utils/prefetch-cache.js';
 import {
@@ -85,8 +66,7 @@ const postsSearchCodec = {
   parse: (query: string) => ({
     tab: new URLSearchParams(query).get('tab') ?? '',
   }),
-  serialize: (search: { tab: string }) =>
-    new URLSearchParams({ tab: search.tab }).toString(),
+  serialize: (search: { tab: string }) => new URLSearchParams({ tab: search.tab }).toString(),
 } as const;
 
 const post = unstable_createRouteHref({
@@ -107,11 +87,8 @@ type IntersectionObserverMockInstance = IntersectionObserver & {
 // client.
 const testHoisted = vi.hoisted(() => ({
   elements: {} as Record<string, unknown>,
-  inner: null as
-    ((...args: unknown[]) => Promise<Record<string, unknown>>) | null,
-  prefetch: vi.fn(
-    async (..._args: unknown[]): Promise<Record<string, unknown>> => ({}),
-  ),
+  inner: null as ((...args: unknown[]) => Promise<Record<string, unknown>>) | null,
+  prefetch: vi.fn(async (..._args: unknown[]): Promise<Record<string, unknown>> => ({})),
   mergeTypes: [] as Array<'sync' | 'async' | 'swr'>,
   instantMerges: [] as Array<{
     pin: (key: string | symbol) => boolean;
@@ -127,9 +104,7 @@ const testHoisted = vi.hoisted(() => ({
   // the RSC enhancers the mocked Roots registered, newest Root last
   enhancerCount: null as unknown as () => number,
   clearEnhancers: null as unknown as () => void,
-  emitActionElements: null as unknown as (
-    elements: Record<string, unknown>,
-  ) => Promise<unknown>,
+  emitActionElements: null as unknown as (elements: Record<string, unknown>) => Promise<unknown>,
 }));
 
 const createDeferred = <T,>() => {
@@ -164,8 +139,7 @@ const withRouteMeta = (
     return data;
   }
   const routePath = decodeRoutePath(rscPath);
-  const query =
-    rscParams instanceof URLSearchParams ? (rscParams.get('query') ?? '') : '';
+  const query = rscParams instanceof URLSearchParams ? (rscParams.get('query') ?? '') : '';
   // Inject only the route metadata; the route slot itself comes from the
   // initial elements or the configured response.
   return { ...data, [ROUTE_ID]: [routePath, query] };
@@ -174,9 +148,7 @@ const withRouteMeta = (
 // Per-root elements state, wired to each mocked Root through context so a
 // refetch or merge targets the Root that made it (see the factory).
 type RootStore = {
-  applyCustom: (
-    update: (prev: Promise<ElementsMap>) => Promise<ElementsMap>,
-  ) => void;
+  applyCustom: (update: (prev: Promise<ElementsMap>) => Promise<ElementsMap>) => void;
   applySync: (data: Record<string, unknown>) => void;
   applyAsync: (data: Promise<Record<string, unknown>>) => void;
   applySwr: (
@@ -198,9 +170,7 @@ const prefetchRsc = testHoisted.prefetch as unknown as MockedRefetch;
 
 const currentFetch = () => testHoisted.fetchRsc;
 const routerCache = () =>
-  getRouterCacheForTest(
-    currentFetch() as unknown as Parameters<typeof getRouterCacheForTest>[0],
-  );
+  getRouterCacheForTest(currentFetch() as unknown as Parameters<typeof getRouterCacheForTest>[0]);
 const slices = () => routerCache().slices;
 
 // Install a test-provided refetch as the shared inner mock the mocked Roots
@@ -259,9 +229,9 @@ vi.mock('react-server-dom-webpack/client', () => ({
 }));
 
 vi.mock('../src/minimal/client-runtime.js', async () => {
-  const actual = await vi.importActual<
-    typeof import('../src/minimal/client-runtime.js')
-  >('../src/minimal/client-runtime.js');
+  const actual = await vi.importActual<typeof import('../src/minimal/client-runtime.js')>(
+    '../src/minimal/client-runtime.js',
+  );
   const React = await vi.importActual<typeof import('react')>('react');
   const { adoptElements } = await vi.importActual<
     typeof import('../src/minimal/client-utils/element-etags.js')
@@ -275,10 +245,7 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
 
   // A merge result is cached per (prev, data), so React rebasing the updater
   // re-runs it idempotently.
-  const chainMergeCache = new WeakMap<
-    object,
-    WeakMap<object, Promise<Record<string, unknown>>>
-  >();
+  const chainMergeCache = new WeakMap<object, WeakMap<object, Promise<Record<string, unknown>>>>();
   const chainMerge = (
     prev: Promise<Record<string, unknown>>,
     data: Record<string, unknown> | Promise<Record<string, unknown>>,
@@ -297,18 +264,13 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
       result =
         prevValue && !('then' in data)
           ? makeThenable(actual.combineElements(prevValue, data))
-          : Promise.all([prev, data]).then(([a, b]) =>
-              actual.combineElements(a, b),
-            );
+          : Promise.all([prev, data]).then(([a, b]) => actual.combineElements(a, b));
       byData.set(data, result);
     }
     return result;
   };
 
-  const chainSwrCache = new WeakMap<
-    object,
-    WeakMap<object, Promise<Record<string, unknown>>>
-  >();
+  const chainSwrCache = new WeakMap<object, WeakMap<object, Promise<Record<string, unknown>>>>();
   const chainSwr = (
     prev: Promise<Record<string, unknown>>,
     result: Record<string, unknown>,
@@ -324,8 +286,7 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
     if (!merged) {
       merged = Promise.resolve(prev).then((prevRes) =>
         actual.combineElements(prevRes, result, {
-          filter: (key) =>
-            !(key in prevRes) || (!!overlay && key in overlay) || !pin(key),
+          filter: (key) => !(key in prevRes) || (!!overlay && key in overlay) || !pin(key),
         }),
       );
       byResult.set(result, merged);
@@ -337,10 +298,7 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
   // or merge from within a Root targets that Root's elements state.
   const StoreContext = React.createContext<RootStore | null>(null);
 
-  const StatefulRoot = (props: {
-    children?: ReactNode;
-    rscEnhancers?: readonly Enhance[];
-  }) => {
+  const StatefulRoot = (props: { children?: ReactNode; rscEnhancers?: readonly Enhance[] }) => {
     const [pipeline] = React.useState(() => [...(props.rscEnhancers ?? [])]);
     React.useLayoutEffect(() => {
       pipelines.push(pipeline);
@@ -358,18 +316,15 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
         ...testHoisted.elements,
       });
     }
-    const [elements, setElements] = React.useState<
-      Promise<Record<string, unknown>>
-    >(() => makeThenable(valueRef.current!));
+    const [elements, setElements] = React.useState<Promise<Record<string, unknown>>>(() =>
+      makeThenable(valueRef.current!),
+    );
     const storeRef = React.useRef<RootStore>(undefined);
     if (!storeRef.current) {
       storeRef.current = {
         applyCustom: (update) => {
           testHoisted.onMerge?.();
-          const results = new WeakMap<
-            Promise<ElementsMap>,
-            Promise<ElementsMap>
-          >();
+          const results = new WeakMap<Promise<ElementsMap>, Promise<ElementsMap>>();
           setElements((prev) => {
             let result = results.get(prev);
             if (!result) {
@@ -416,10 +371,7 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
   const noopMergeElements = async (
     data: Record<string, unknown> | Promise<Record<string, unknown>>,
   ) => data;
-  const mergeByStore = new WeakMap<
-    object,
-    ReturnType<typeof actual.useMergeElements>
-  >();
+  const mergeByStore = new WeakMap<object, ReturnType<typeof actual.useMergeElements>>();
   const useMockMergeElements = () => {
     const store = React.use(StoreContext);
     let fn = store && mergeByStore.get(store);
@@ -427,9 +379,7 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
       fn = (data, merge) => {
         const dataPromise = Promise.resolve(data);
         if (merge) {
-          testHoisted.mergeTypes.push(
-            data instanceof Promise || 'then' in data ? 'async' : 'sync',
-          );
+          testHoisted.mergeTypes.push(data instanceof Promise || 'then' in data ? 'async' : 'sync');
           store?.applyCustom((prev) =>
             merge(
               prev,
@@ -482,9 +432,7 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
     return new Promise<T>((resolve, reject) => {
       const abort = () => reject(signal.reason);
       signal.addEventListener('abort', abort, { once: true });
-      promise
-        .then(resolve, reject)
-        .finally(() => signal.removeEventListener('abort', abort));
+      promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
     });
   };
 
@@ -504,14 +452,13 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
           ? [rscParams]
           : [rscParams, options];
     const requested = Promise.resolve(
-      (!options?.signal && rscPath.startsWith('R/')
-        ? testHoisted.prefetch
-        : testHoisted.inner!)(rscPath, ...rest),
+      (!options?.signal && rscPath.startsWith('R/') ? testHoisted.prefetch : testHoisted.inner!)(
+        rscPath,
+        ...rest,
+      ),
     );
     const data = rejectOnAbort(requested, options?.signal);
-    return data.then((result) =>
-      adoptElements(withRouteMeta(result, rscPath, rscParams)),
-    );
+    return data.then((result) => adoptElements(withRouteMeta(result, rscPath, rscParams)));
   };
   testHoisted.newFetchRsc = () => {
     testHoisted.fetchRsc = vi.fn(fetchRscImpl);
@@ -544,8 +491,7 @@ vi.mock('../src/minimal/client-runtime.js', async () => {
       React.createElement(StatefulRoot, props),
     ),
     useMergeElements: () => useMockMergeElements() ?? noopMergeElements,
-    useFetchRsc: () =>
-      testHoisted.fetchRsc as unknown as ReturnType<typeof actual.useFetchRsc>,
+    useFetchRsc: () => testHoisted.fetchRsc as unknown as ReturnType<typeof actual.useFetchRsc>,
   };
 });
 
@@ -596,10 +542,7 @@ const flush = async () => {
 // flushing a fixed number of times makes a test depend on how fast the machine
 // schedules; wait for the state the assertion is about instead
 
-const renderRouter = async (
-  props: Parameters<typeof Router>[0],
-  elements: ElementsMap,
-) => {
+const renderRouter = async (props: Parameters<typeof Router>[0], elements: ElementsMap) => {
   testHoisted.elements = elements;
   return renderApp(<Router {...(props || {})} />);
 };
@@ -616,10 +559,7 @@ const renderRouterInStrictMode = async (
   );
 };
 
-const renderWithMinimalRoot = (
-  element: ReactElement,
-  elements: ElementsMap,
-) => {
+const renderWithMinimalRoot = (element: ReactElement, elements: ElementsMap) => {
   testHoisted.elements = elements;
   return renderApp(<Root initialRscPath="">{element}</Root>);
 };
@@ -654,9 +594,7 @@ beforeEach(() => {
   testHoisted.clearEnhancers();
   testHoisted.newFetchRsc();
 
-  const IntersectionObserverMock = vi.fn(function (
-    callback: IntersectionObserverCallback,
-  ) {
+  const IntersectionObserverMock = vi.fn(function (callback: IntersectionObserverCallback) {
     const observe = vi.fn<(target: Element) => void>();
     const disconnect = vi.fn();
     const unobserve = vi.fn<(target: Element) => void>();
@@ -696,9 +634,7 @@ describe('router navigation method path typing', () => {
     type PrefetchArg = Parameters<RouterApi['prefetch']>[0];
     type PushArg = Parameters<RouterApi['push']>[0];
     expectType<TypeEqual<PrefetchArg, PushArg>>(true);
-    expectType<TypeEqual<PrefetchArg, Parameters<RouterApi['replace']>[0]>>(
-      true,
-    );
+    expectType<TypeEqual<PrefetchArg, Parameters<RouterApi['replace']>[0]>>(true);
 
     // Type-level assertions; the closure is never invoked.
     const assertTypes = (router: RouterApi) => {
@@ -791,8 +727,7 @@ describe('router/client utilities', () => {
         },
       },
     };
-    let setSearch:
-      ReturnType<typeof useSetSearch<string, { tab: string }>> | undefined;
+    let setSearch: ReturnType<typeof useSetSearch<string, { tab: string }>> | undefined;
     const Probe = () => {
       setSearch = useSetSearch(descriptor);
       return null;
@@ -813,9 +748,7 @@ describe('router/client utilities', () => {
   });
 
   test('parses route path/query/hash and canonicalizes path from pathname', () => {
-    const route = unstable_parseRoute(
-      new URL('http://localhost/foo/index.html?count=2#hash'),
-    );
+    const route = unstable_parseRoute(new URL('http://localhost/foo/index.html?count=2#hash'));
     expect(route).toEqual({
       path: '/foo',
       query: 'count=2',
@@ -838,9 +771,7 @@ describe('router/client utilities', () => {
   });
 
   test('ErrorBoundary renders fallback for Error and non-Error values', async () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const ThrowError = () => {
       throw new Error('boom');
     };
@@ -856,15 +787,11 @@ describe('router/client utilities', () => {
           <ThrowError />
         </ErrorBoundary>,
       );
-      expect(first.container.textContent).toContain(
-        'Caught an unexpected error',
-      );
+      expect(first.container.textContent).toContain('Caught an unexpected error');
       expect(first.container.textContent).toContain('Error: boom');
       // The fallback renders its own document, so it carries these itself.
       expect(document.head.querySelector('meta[charset]')).not.toBeNull();
-      expect(
-        document.head.querySelector('meta[name="viewport"]'),
-      ).not.toBeNull();
+      expect(document.head.querySelector('meta[name="viewport"]')).not.toBeNull();
       first.unmount();
 
       const second = await renderApp(
@@ -882,21 +809,13 @@ describe('router/client utilities', () => {
 
 describe('useRouter + Link with context', () => {
   const PrefetchOnViewToggleLink = () => {
-    const [prefetchOnView, setPrefetchOnView] = useState<
-      Record<string, never> | undefined
-    >(undefined);
+    const [prefetchOnView, setPrefetchOnView] = useState<Record<string, never> | undefined>(
+      undefined,
+    );
     return (
       <>
-        <button
-          data-testid="enable-prefetch-on-view"
-          onClick={() => setPrefetchOnView({})}
-        />
-        <Link
-          to="/next"
-          {...(prefetchOnView
-            ? { unstable_prefetchOnView: prefetchOnView }
-            : {})}
-        >
+        <button data-testid="enable-prefetch-on-view" onClick={() => setPrefetchOnView({})} />
+        <Link to="/next" {...(prefetchOnView ? { unstable_prefetchOnView: prefetchOnView } : {})}>
           next
         </Link>
       </>
@@ -908,9 +827,7 @@ describe('useRouter + Link with context', () => {
       useRouter();
       return null;
     };
-    await expect(renderApp(<UseRouterComponent />)).rejects.toThrow(
-      'Missing Router',
-    );
+    await expect(renderApp(<UseRouterComponent />)).rejects.toThrow('Missing Router');
   });
 
   test('push/replace/reload/back/forward/prefetch call expected router actions', async () => {
@@ -984,13 +901,11 @@ describe('useRouter + Link with context', () => {
       },
     );
     const firstUrl = (
-      (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+      (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as { url?: URL } | undefined
     )?.url;
     expect(firstUrl?.href).toContain('/start?query=1');
     const secondUrl = (
-      (changeRoute.mock.calls[1] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+      (changeRoute.mock.calls[1] as unknown[] | undefined)?.[1] as { url?: URL } | undefined
     )?.url;
     expect(secondUrl?.href).toContain('/start?query=2');
     expect(pushStateSpy).not.toHaveBeenCalled();
@@ -1069,8 +984,7 @@ describe('useRouter + Link with context', () => {
       expect.objectContaining({ history: 'replace', url: expect.any(URL) }),
     );
     const pushedUrl = (
-      (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+      (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as { url?: URL } | undefined
     )?.url;
     expect(pushedUrl?.href).toContain('/posts/a%20b%2Fc?tab=comments#top');
 
@@ -1186,8 +1100,7 @@ describe('useRouter + Link with context', () => {
     const capture = {
       params: undefined as unknown,
       search: undefined as unknown,
-      setSearch: undefined as
-        ReturnType<typeof useSetSearch<string, { tab: string }>> | undefined,
+      setSearch: undefined as ReturnType<typeof useSetSearch<string, { tab: string }>> | undefined,
     };
     const Probe = () => {
       capture.params = useParams({ from: exactRoute.path, exactPath: true });
@@ -1198,9 +1111,7 @@ describe('useRouter + Link with context', () => {
     const navigate = vi.fn(async () => {});
     const renderAt = (path: string) =>
       renderApp(
-        <RouterHostContext
-          value={{ route: { path, query: 'tab=a', hash: '' }, navigate }}
-        >
+        <RouterHostContext value={{ route: { path, query: 'tab=a', hash: '' }, navigate }}>
           <Probe />
         </RouterHostContext>,
       );
@@ -1237,9 +1148,7 @@ describe('useRouter + Link with context', () => {
       }
       const options: { exactPath?: true } = {};
       const _maybeParams = useParams({ from: '/posts/[slug]', ...options });
-      expectType<TypeEqual<typeof _maybeParams, {} | { slug: string } | null>>(
-        true,
-      );
+      expectType<TypeEqual<typeof _maybeParams, {} | { slug: string } | null>>(true);
       return null;
     };
     expect(typeof TypeProbe).toBe('function');
@@ -1247,9 +1156,7 @@ describe('useRouter + Link with context', () => {
 
   test('useParams re-renders when the route path changes', async () => {
     const capture = { params: undefined as unknown };
-    let setRoute:
-      | ((route: { path: string; query: string; hash: string }) => void)
-      | undefined;
+    let setRoute: ((route: { path: string; query: string; hash: string }) => void) | undefined;
 
     const Probe = () => {
       capture.params = useParams({ from: '/posts/[slug]' });
@@ -1419,8 +1326,7 @@ describe('useRouter + Link with context', () => {
       }),
     );
     const firstUrl = (
-      (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+      (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as { url?: URL } | undefined
     )?.url;
     expect(firstUrl?.href).toContain('/next');
 
@@ -1581,15 +1487,9 @@ describe('useRouter + Link with context', () => {
     const secondTargetClick = click();
     const downloadClick = click();
     const secondDownloadClick = click();
-    view.container
-      .querySelector('[data-testid="target-link"]')
-      ?.dispatchEvent(targetClick);
-    view.container
-      .querySelector('[data-testid="target-link"]')
-      ?.dispatchEvent(secondTargetClick);
-    view.container
-      .querySelector('[data-testid="download-link"]')
-      ?.dispatchEvent(downloadClick);
+    view.container.querySelector('[data-testid="target-link"]')?.dispatchEvent(targetClick);
+    view.container.querySelector('[data-testid="target-link"]')?.dispatchEvent(secondTargetClick);
+    view.container.querySelector('[data-testid="download-link"]')?.dispatchEvent(downloadClick);
     view.container
       .querySelector('[data-testid="download-link"]')
       ?.dispatchEvent(secondDownloadClick);
@@ -1618,9 +1518,7 @@ describe('useRouter + Link with context', () => {
     const prefetchRoute = spyPrefetchRoute();
     const preload = vi.fn();
     (globalThis as Record<string, unknown>).__WAKU_ROUTER_PREFETCH__ = preload;
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const view = await renderApp(
       <ErrorBoundary>
@@ -1641,9 +1539,7 @@ describe('useRouter + Link with context', () => {
       </ErrorBoundary>,
     );
     try {
-      const link = view.container.querySelector(
-        '[data-testid="external-link"]',
-      )!;
+      const link = view.container.querySelector('[data-testid="external-link"]')!;
       link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       const click = new MouseEvent('click', {
         bubbles: true,
@@ -1746,9 +1642,7 @@ describe('useRouter + Link with context', () => {
     };
     expect(ctor.mock?.calls.length ?? 0).toBe(0);
 
-    const enableButton = view.container.querySelector(
-      '[data-testid="enable-prefetch-on-view"]',
-    );
+    const enableButton = view.container.querySelector('[data-testid="enable-prefetch-on-view"]');
     if (!(enableButton instanceof HTMLButtonElement)) {
       throw new Error('expected enable button');
     }
@@ -1837,16 +1731,8 @@ describe('Slice', () => {
   test('lazy slice fetches once, dedupes, and clears the request on completion', async () => {
     const view = await renderWithMinimalRoot(
       <>
-        <Slice
-          id="slice-1"
-          lazy
-          fallback={<div data-testid="fallback-1">loading 1</div>}
-        />
-        <Slice
-          id="slice-1"
-          lazy
-          fallback={<div data-testid="fallback-2">loading 2</div>}
-        />
+        <Slice id="slice-1" lazy fallback={<div data-testid="fallback-1">loading 1</div>} />
+        <Slice id="slice-1" lazy fallback={<div data-testid="fallback-2">loading 2</div>} />
       </>,
       {},
     );
@@ -1871,20 +1757,12 @@ describe('Slice', () => {
       <>
         <div data-testid="root-a">
           <Root initialRscPath="">
-            <Slice
-              id="slice-1"
-              lazy
-              fallback={<div data-testid="fallback-a">fallback-a</div>}
-            />
+            <Slice id="slice-1" lazy fallback={<div data-testid="fallback-a">fallback-a</div>} />
           </Root>
         </div>
         <div data-testid="root-b">
           <Root initialRscPath="">
-            <Slice
-              id="slice-1"
-              lazy
-              fallback={<div data-testid="fallback-b">fallback-b</div>}
-            />
+            <Slice id="slice-1" lazy fallback={<div data-testid="fallback-b">fallback-b</div>} />
           </Root>
         </div>
       </>,
@@ -1902,12 +1780,12 @@ describe('Slice', () => {
       });
     });
 
-    expect(
-      view.container.querySelector('[data-testid="root-a"]')?.textContent,
-    ).toContain('slice-content');
-    expect(
-      view.container.querySelector('[data-testid="root-b"]')?.textContent,
-    ).toContain('slice-content');
+    expect(view.container.querySelector('[data-testid="root-a"]')?.textContent).toContain(
+      'slice-content',
+    );
+    expect(view.container.querySelector('[data-testid="root-b"]')?.textContent).toContain(
+      'slice-content',
+    );
     expect(slices().getInFlightSliceCount()).toBe(0);
 
     view.unmount();
@@ -1915,9 +1793,7 @@ describe('Slice', () => {
 
   test('replace slice fetch is shared across independent callers; both merges receive the result', async () => {
     const pending = createDeferred<Record<string, unknown>>();
-    const refetch = installRefetch(
-      vi.fn<RefetchInner>(async () => pending.promise),
-    );
+    const refetch = installRefetch(vi.fn<RefetchInner>(async () => pending.promise));
     const mergeA = vi.fn(async (data: Record<string, unknown>) => data);
     const mergeB = vi.fn(async (data: Record<string, unknown>) => data);
 
@@ -1938,9 +1814,7 @@ describe('Slice', () => {
 
     await act(async () => {
       pending.resolve({
-        [unstable_getSliceSlotId('slice-1')]: (
-          <div data-testid="slice-body">slice-content</div>
-        ),
+        [unstable_getSliceSlotId('slice-1')]: <div data-testid="slice-body">slice-content</div>,
       });
     });
 
@@ -2039,10 +1913,7 @@ describe('Slice', () => {
       {},
     );
 
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'Failed to fetch slice:',
-      expect.any(Error),
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('Failed to fetch slice:', expect.any(Error));
     // a failed fetch releases the id too, so a retry is possible
     expect(slices().getInFlightSliceCount()).toBe(0);
 
@@ -2051,9 +1922,7 @@ describe('Slice', () => {
 
   test('reloads when a slice comes from a different build', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const reloadSpy = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reloadSpy = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     const refetch = vi.fn<RefetchInner>(async () => ({}));
     refetch.mockRejectedValueOnce(createBuildIdMismatchForTest());
     installRefetch(refetch);
@@ -2075,9 +1944,7 @@ describe('Slice', () => {
 
   test('logs a slice from a different build after reloading once', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const reloadSpy = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reloadSpy = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     const refetch = vi.fn<RefetchInner>(async () => {
       throw createBuildIdMismatchForTest();
     });
@@ -2094,10 +1961,7 @@ describe('Slice', () => {
       );
 
       expect(reloadSpy).toHaveBeenCalledOnce();
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Failed to fetch slice:',
-        expect.any(Error),
-      );
+      expect(consoleSpy).toHaveBeenCalledWith('Failed to fetch slice:', expect.any(Error));
 
       second.unmount();
     } finally {
@@ -2140,14 +2004,12 @@ describe('Router integration', () => {
     );
     const href = window.location.href;
     try {
-      await expect(
-        capture.router!.push('https://user:pw@other.example/start'),
-      ).rejects.toThrow(
+      await expect(capture.router!.push('https://user:pw@other.example/start')).rejects.toThrow(
         'cannot navigate to another origin: https://other.example/start',
       );
-      await expect(
-        capture.router!.replace('//other.example/start'),
-      ).rejects.toThrow('cannot navigate to another origin');
+      await expect(capture.router!.replace('//other.example/start')).rejects.toThrow(
+        'cannot navigate to another origin',
+      );
       expect(refetch).not.toHaveBeenCalled();
       expect(window.location.href).toBe(href);
     } finally {
@@ -2166,13 +2028,8 @@ describe('Router integration', () => {
       startElements(<Probe />),
     );
     try {
-      for (const to of [
-        'https://other.example/start',
-        '//other.example/start',
-      ]) {
-        await expect(capture.router!.push(to)).rejects.toThrow(
-          'cannot navigate to another origin',
-        );
+      for (const to of ['https://other.example/start', '//other.example/start']) {
+        await expect(capture.router!.push(to)).rejects.toThrow('cannot navigate to another origin');
       }
       expect(refetch).not.toHaveBeenCalled();
       expect(window.location.pathname).toBe('/app/start');
@@ -2210,9 +2067,7 @@ describe('Router integration', () => {
       return null;
     };
     const refetch = installRefetch(vi.fn<RefetchInner>(async () => ({})));
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     testHoisted.elements = startElements(<Probe />);
     const view = await renderApp(
       <ErrorBoundary>
@@ -2260,11 +2115,9 @@ describe('Router integration', () => {
       elements,
     );
 
-    const rootProps = vi.mocked(Root).mock.calls[0]?.[0] as
-      Parameters<typeof Root>[0] | undefined;
+    const rootProps = vi.mocked(Root).mock.calls[0]?.[0] as Parameters<typeof Root>[0] | undefined;
     expect(rootProps?.initialRscPath).toBe(unstable_encodeRoutePath('/start'));
-    const initialParams = rootProps?.initialRscParams as
-      URLSearchParams | undefined;
+    const initialParams = rootProps?.initialRscParams as URLSearchParams | undefined;
     expect(initialParams).toBeDefined();
     expect(initialParams!.get('query')).toBe('a=1');
     expect(capture.router?.hash).toBe('#hash');
@@ -2314,9 +2167,7 @@ describe('Router integration', () => {
       { initialRoute: { path: '/start', query: 'a=1', hash: '' } },
       elements,
     );
-    expect(vi.mocked(Root).mock.calls.at(-1)?.[0].initialRscParams).not.toBe(
-      params[0],
-    );
+    expect(vi.mocked(Root).mock.calls.at(-1)?.[0].initialRscParams).not.toBe(params[0]);
     view.unmount();
     nextView.unmount();
   });
@@ -2506,11 +2357,7 @@ describe('Router integration', () => {
     const Probe = makeProbe(capture);
     const Immutable = () => {
       const elements = use(useElementsPromise());
-      return (
-        <i data-testid="immutable">
-          {String(isImmutableElement(elements, startSlot))}
-        </i>
-      );
+      return <i data-testid="immutable">{String(isImmutableElement(elements, startSlot))}</i>;
     };
     const view = await renderRouter(
       { initialRoute: { path: '/start', query: '', hash: '' } },
@@ -2573,9 +2420,7 @@ describe('Router integration', () => {
     await flush();
 
     expect(capture.router?.path).toBe('/404');
-    expect(window.location.pathname + window.location.search).toBe(
-      '/start?a=1',
-    );
+    expect(window.location.pathname + window.location.search).toBe('/start?a=1');
 
     view.unmount();
   });
@@ -2790,9 +2635,7 @@ describe('Router integration', () => {
     });
 
     expect(refetch).toHaveBeenCalledTimes(1);
-    expect(refetch.mock.calls[0]?.[0]).toBe(
-      unstable_encodeRoutePath('/posts/hello'),
-    );
+    expect(refetch.mock.calls[0]?.[0]).toBe(unstable_encodeRoutePath('/posts/hello'));
     expect(capture.router.path).toBe('/posts/hello');
     expect(capture.router.query).toBe('tab=comments');
 
@@ -3023,9 +2866,7 @@ describe('Router integration', () => {
         }),
     );
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const view = await renderRouter(
       { initialRoute: { path: '/start', query: '', hash: '' } },
       {
@@ -3067,9 +2908,7 @@ describe('Router integration', () => {
     const Probe = makeProbe(capture);
     const refetch = vi.fn<RefetchInner>(async () => ({}));
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const view = await renderRouter(
       { initialRoute: { path: '/start', query: '', hash: '' } },
       {
@@ -3115,15 +2954,10 @@ describe('Router integration', () => {
       const fetchRsc = useFetchRsc();
       const mergeElements = useMergeElements();
       return (
-        <button
-          data-testid="merge-late"
-          onClick={() => void mergeElements(fetchRsc('late'))}
-        />
+        <button data-testid="merge-late" onClick={() => void mergeElements(fetchRsc('late'))} />
       );
     };
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const view = await renderRouter(
       { initialRoute: { path: '/start', query: '', hash: '' } },
       {
@@ -3161,9 +2995,7 @@ describe('Router integration', () => {
 
       refetch.mockResolvedValueOnce({ late: <div id="target">target</div> });
       await act(async () => {
-        view.container
-          .querySelector<HTMLButtonElement>('[data-testid="merge-late"]')
-          ?.click();
+        view.container.querySelector<HTMLButtonElement>('[data-testid="merge-late"]')?.click();
         await flush();
       });
 
@@ -3192,9 +3024,7 @@ describe('Router integration', () => {
         }),
     );
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const view = await renderRouter(
       { initialRoute: { path: '/start', query: '', hash: '' } },
       {
@@ -3244,9 +3074,7 @@ describe('Router integration', () => {
     const Probe = makeProbe(capture);
     const refetch = vi.fn<RefetchInner>(async () => ({}));
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const restoreScrollY = stubScrollY(100);
     const getBoundingClientRectSpy = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -3294,9 +3122,7 @@ describe('Router integration', () => {
     const Probe = makeProbe(capture);
     const refetch = vi.fn<RefetchInner>(async () => ({}));
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const restoreScrollY = stubScrollY(100);
     const getBoundingClientRectSpy = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -3345,9 +3171,7 @@ describe('Router integration', () => {
   test('a hash target can be an old style name anchor', async () => {
     const capture = { router: null as RouterApi | null };
     const Probe = makeProbe(capture);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const restoreScrollY = stubScrollY(100);
     const getBoundingClientRectSpy = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -3395,9 +3219,7 @@ describe('Router integration', () => {
     const Probe = makeProbe(capture);
     const refetch = vi.fn<RefetchInner>(async () => ({}));
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const restoreScrollY = stubScrollY(100);
     const getBoundingClientRectSpy = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -3622,8 +3444,7 @@ describe('Router integration', () => {
     // is how `URL.hash` (and therefore `route.hash`) represents a non-ASCII
     // fragment. Use the encoded form explicitly so the test reproduces the bug
     // regardless of how the test environment's URL parser encodes the fragment.
-    const encodedHash =
-      '%E6%97%A5%E6%9C%AC%E8%AA%9E%E8%A6%8B%E5%87%BA%E3%81%97';
+    const encodedHash = '%E6%97%A5%E6%9C%AC%E8%AA%9E%E8%A6%8B%E5%87%BA%E3%81%97';
     const decodedId = '日本語見出し';
     const hashTarget = document.createElement('div');
     hashTarget.id = decodedId;
@@ -3812,9 +3633,7 @@ describe('Router integration', () => {
     };
 
     testHoisted.elements = elements;
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const view = await renderApp(
       <ErrorBoundary>
         <Router initialRoute={{ path: '/start', query: '', hash: '' }} />
@@ -3826,17 +3645,13 @@ describe('Router integration', () => {
       }
 
       await act(async () => {
-        await expect(capture.router!.push('/next')).rejects.toThrow(
-          'refetch failed',
-        );
+        await expect(capture.router!.push('/next')).rejects.toThrow('refetch failed');
         await flush();
       });
       expect(historyPushSpy).toHaveBeenCalledTimes(1);
       expect(window.location.pathname).toBe('/next');
       expect(capture.router.path).toBe('/next');
-      expect(view.container.textContent).toContain(
-        'Caught an unexpected error',
-      );
+      expect(view.container.textContent).toContain('Caught an unexpected error');
     } finally {
       consoleErrorSpy.mockRestore();
       view.unmount();
@@ -3910,12 +3725,8 @@ describe('Router integration', () => {
           <Children />
         </>
       ),
-      [unstable_getRouteSlotId('/start')]: (
-        <div data-testid="page-start">start</div>
-      ),
-      [unstable_getRouteSlotId('/other')]: (
-        <div data-testid="page-other">other</div>
-      ),
+      [unstable_getRouteSlotId('/start')]: <div data-testid="page-start">start</div>,
+      [unstable_getRouteSlotId('/other')]: <div data-testid="page-other">other</div>,
     };
 
     const view = await renderApp(
@@ -3941,9 +3752,9 @@ describe('Router integration', () => {
     });
     await flush();
 
-    expect(
-      view.container.querySelector('[data-testid="root-a"]')?.textContent,
-    ).toContain('static-content');
+    expect(view.container.querySelector('[data-testid="root-a"]')?.textContent).toContain(
+      'static-content',
+    );
     const callsAfterA = refetch.mock.calls.length;
     expect(callsAfterA).toBeGreaterThan(0);
 
@@ -3952,9 +3763,9 @@ describe('Router integration', () => {
     });
     await flush();
 
-    expect(
-      view.container.querySelector('[data-testid="root-b"]')?.textContent,
-    ).toContain('static-content');
+    expect(view.container.querySelector('[data-testid="root-b"]')?.textContent).toContain(
+      'static-content',
+    );
     expect(refetch.mock.calls.length).toBeGreaterThan(callsAfterA);
 
     view.unmount();
@@ -3995,12 +3806,8 @@ describe('Router integration', () => {
           <Children />
         </>
       ),
-      [unstable_getRouteSlotId('/start')]: (
-        <div data-testid="page-start">start</div>
-      ),
-      [unstable_getRouteSlotId('/other')]: (
-        <div data-testid="page-other">other</div>
-      ),
+      [unstable_getRouteSlotId('/start')]: <div data-testid="page-start">start</div>,
+      [unstable_getRouteSlotId('/other')]: <div data-testid="page-other">other</div>,
     };
 
     const view = await renderApp(
@@ -4023,16 +3830,14 @@ describe('Router integration', () => {
     });
     await flush();
 
-    expect(
-      view.container.querySelector('[data-testid="root-a"]')?.textContent,
-    ).toContain('static-content');
+    expect(view.container.querySelector('[data-testid="root-a"]')?.textContent).toContain(
+      'static-content',
+    );
     // B has never loaded /static, so the shared set must not skip this
     expect(prefetchRsc).not.toHaveBeenCalled();
     captureB.router!.prefetch('/static');
     expect(prefetchRsc).toHaveBeenCalled();
-    expect(prefetchRsc.mock.calls[0]?.[0]).toBe(
-      unstable_encodeRoutePath('/static'),
-    );
+    expect(prefetchRsc.mock.calls[0]?.[0]).toBe(unstable_encodeRoutePath('/static'));
 
     view.unmount();
   });
@@ -4040,8 +3845,7 @@ describe('Router integration', () => {
   test('prefetch ignores a __WAKU_ROUTER_PREFETCH__ that is not a function', async () => {
     const capture = { router: null as RouterApi | null };
     const Probe = makeProbe(capture);
-    (globalThis as Record<string, unknown>).__WAKU_ROUTER_PREFETCH__ =
-      document.createElement('a');
+    (globalThis as Record<string, unknown>).__WAKU_ROUTER_PREFETCH__ = document.createElement('a');
 
     const view = await renderRouter(
       {
@@ -4069,13 +3873,10 @@ describe('Router integration', () => {
       [IS_STATIC_ID]: true,
     };
 
-    const prefetchHook = vi.fn(
-      (path: string, callback: (id: string) => void) => {
-        callback(`/assets/${path}.js`);
-      },
-    );
-    (globalThis as Record<string, unknown>).__WAKU_ROUTER_PREFETCH__ =
-      prefetchHook;
+    const prefetchHook = vi.fn((path: string, callback: (id: string) => void) => {
+      callback(`/assets/${path}.js`);
+    });
+    (globalThis as Record<string, unknown>).__WAKU_ROUTER_PREFETCH__ = prefetchHook;
 
     const view = await renderRouter(
       {
@@ -4093,9 +3894,7 @@ describe('Router integration', () => {
 
     capture.router.prefetch('/next?x=1');
     expect(prefetchRsc).toHaveBeenCalledTimes(1);
-    expect(prefetchRsc.mock.calls[0]?.[0]).toBe(
-      unstable_encodeRoutePath('/next'),
-    );
+    expect(prefetchRsc.mock.calls[0]?.[0]).toBe(unstable_encodeRoutePath('/next'));
     const params = prefetchRsc.mock.calls[0]?.[1] as URLSearchParams;
     expect(params.get('query')).toBe('x=1');
     expect(prefetchHook).toHaveBeenCalledWith('/next', expect.any(Function));
@@ -4126,9 +3925,7 @@ describe('Router integration', () => {
         [IS_STATIC_ID]: false,
       },
     );
-    const reloadSpy = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reloadSpy = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     try {
       await act(async () => {
         capture.router!.prefetch('/next');
@@ -4164,9 +3961,7 @@ describe('Router integration', () => {
         [IS_STATIC_ID]: false,
       },
     );
-    const reloadSpy = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reloadSpy = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     try {
       capture.router!.prefetch('/next');
       const navigation = capture.router!.push('/next');
@@ -4202,9 +3997,7 @@ describe('Router integration', () => {
         [IS_STATIC_ID]: false,
       },
     );
-    const reloadSpy = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reloadSpy = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     try {
       await act(async () => {
         await capture.router!.push('/next');
@@ -4244,9 +4037,7 @@ describe('Router integration', () => {
         throw new Error('anchor not rendered');
       }
       await act(async () => {
-        anchor.dispatchEvent(
-          new MouseEvent('mouseover', { bubbles: true, cancelable: true }),
-        );
+        anchor.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true }));
       });
       expect(errors).toEqual([]);
       expect(prefetchRsc).not.toHaveBeenCalled();
@@ -4397,8 +4188,8 @@ describe('Router integration', () => {
 
       expect(has('not-pending')).toBe(true);
 
-      const link = Array.from(view.container.querySelectorAll('a')).find(
-        (anchor) => anchor.textContent?.includes('Go to two'),
+      const link = Array.from(view.container.querySelectorAll('a')).find((anchor) =>
+        anchor.textContent?.includes('Go to two'),
       ) as HTMLAnchorElement | undefined;
       if (!link) {
         throw new Error('expected link');
@@ -4470,8 +4261,8 @@ describe('Router integration', () => {
 
       expect(has('not-pending')).toBe(true);
 
-      const link = Array.from(view.container.querySelectorAll('a')).find(
-        (anchor) => anchor.textContent?.includes('Jump'),
+      const link = Array.from(view.container.querySelectorAll('a')).find((anchor) =>
+        anchor.textContent?.includes('Jump'),
       ) as HTMLAnchorElement | undefined;
       if (!link) {
         throw new Error('expected link');
@@ -4763,9 +4554,7 @@ describe('Router integration', () => {
     const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {
       return;
     });
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     testHoisted.elements = {
       ...instantNavElements(),
       [ROUTE_ID]: ['/start', 'a=1'],
@@ -4815,9 +4604,7 @@ describe('Router integration', () => {
       expect(historyPushSpy).toHaveBeenCalledTimes(1);
       expect(historyReplaceSpy).not.toHaveBeenCalled();
       expect(scrollToSpy).not.toHaveBeenCalled();
-      expect(view.container.textContent).toContain(
-        'Caught an unexpected error',
-      );
+      expect(view.container.textContent).toContain('Caught an unexpected error');
 
       refetch.mockResolvedValueOnce({
         [ROUTE_ID]: ['/start', 'b=2'],
@@ -4902,9 +4689,7 @@ describe('Router integration', () => {
       capture.router = useRouter() as unknown as RouterApi;
       return null;
     };
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     testHoisted.elements = {
       ...instantNavElements(),
       [ROUTE_ID]: ['/start', 'a=1'],
@@ -5424,9 +5209,7 @@ describe('Router integration', () => {
   test('mode once retries after a failed prefetch', async () => {
     prefetchRsc
       .mockImplementationOnce(() => Promise.reject(new Error('network')))
-      .mockReturnValueOnce(
-        resolvedThenable({ [ROUTE_ID]: ['/next', ''], [IS_STATIC_ID]: false }),
-      );
+      .mockReturnValueOnce(resolvedThenable({ [ROUTE_ID]: ['/next', ''], [IS_STATIC_ID]: false }));
 
     const capture = { router: null as RouterApi | null };
     const Probe = makeProbe(capture);
@@ -5558,8 +5341,7 @@ describe('Router integration', () => {
     expect(collectEtags(refetchBase)).toEqual({
       [freshSlotId]: IMMUTABLE_ETAG,
     });
-    const swrBase =
-      testHoisted.instantMerges.find((merge) => merge.base)?.base ?? {};
+    const swrBase = testHoisted.instantMerges.find((merge) => merge.base)?.base ?? {};
     expect(collectEtags(swrBase)).toEqual({ [freshSlotId]: IMMUTABLE_ETAG });
 
     dateNow.mockRestore();
@@ -5629,9 +5411,7 @@ describe('Router integration', () => {
     );
     expect(capture.router?.path).toBe('/intercepted');
     expect(capture.router?.query).toBe('from=interceptor');
-    expect(window.location.pathname + window.location.search).toBe(
-      '/intercepted?from=interceptor',
-    );
+    expect(window.location.pathname + window.location.search).toBe('/intercepted?from=interceptor');
     expect(window.history.length).toBe(historyLength);
 
     view.unmount();
@@ -5658,9 +5438,7 @@ describe('Router integration', () => {
       await flush();
     });
 
-    expect(window.location.pathname + window.location.search).toBe(
-      '/start/?q=hello%20world',
-    );
+    expect(window.location.pathname + window.location.search).toBe('/start/?q=hello%20world');
     expect(getRefetchMock()).toHaveBeenCalledTimes(1);
 
     view.unmount();
@@ -5693,9 +5471,7 @@ describe('Router integration', () => {
         await flush();
       });
 
-      expect(window.location.pathname + window.location.search).toBe(
-        '/start/?q=hello%20world',
-      );
+      expect(window.location.pathname + window.location.search).toBe('/start/?q=hello%20world');
       expect(capture.router?.query).toBe('q=hello+world');
       // query-only popstate must not scroll (#1959)
       expect(scrollToSpy).not.toHaveBeenCalled();
@@ -5713,9 +5489,7 @@ describe('Router integration', () => {
       [IS_STATIC_ID]: false,
     }));
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const elements = {
       [unstable_getRouteSlotId('/start')]: <Probe />,
       [unstable_getRouteSlotId('/z')]: <Probe />,
@@ -5901,9 +5675,7 @@ describe('Router integration', () => {
           signal?.addEventListener(
             'abort',
             () => {
-              reject(
-                Object.assign(new Error('Aborted'), { name: 'AbortError' }),
-              );
+              reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
             },
             { once: true },
           );
@@ -5911,19 +5683,10 @@ describe('Router integration', () => {
       }
       return Promise.resolve(new Response(null, { status: 200 }));
     });
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(fetchSpy as typeof fetch);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(fetchSpy as typeof fetch);
     const refetch = vi.fn(
-      async (
-        _rscPath: string,
-        _rscParams?: unknown,
-        options?: { signal?: AbortSignal },
-      ) => {
-        await fetch(
-          'http://localhost/rsc',
-          options?.signal ? { signal: options.signal } : {},
-        );
+      async (_rscPath: string, _rscParams?: unknown, options?: { signal?: AbortSignal }) => {
+        await fetch('http://localhost/rsc', options?.signal ? { signal: options.signal } : {});
         return {};
       },
     );
@@ -5978,9 +5741,7 @@ describe('Router integration', () => {
         }),
     );
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 
     const capture = { router: null as RouterApi | null };
     const Probe = makeProbe(capture);
@@ -6056,9 +5817,7 @@ describe('Router integration', () => {
       expect(window.location.pathname).toBe('/streamed');
       // the second reconcile must replace the entry it already pushed
       expect(historyPushSpy).toHaveBeenCalledTimes(1);
-      expect(String(historyReplaceSpy.mock.lastCall?.[2])).toContain(
-        '/streamed',
-      );
+      expect(String(historyReplaceSpy.mock.lastCall?.[2])).toContain('/streamed');
     } finally {
       historyReplaceSpy.mockRestore();
       historyPushSpy.mockRestore();
@@ -6157,10 +5916,7 @@ describe('Router integration', () => {
 
     const streamedPushes = historyPushSpy.mock.calls.filter((call) => {
       const target = call[2];
-      const url =
-        target instanceof URL
-          ? target
-          : new URL(String(target), window.location.origin);
+      const url = target instanceof URL ? target : new URL(String(target), window.location.origin);
       return url.pathname === '/streamed';
     });
     expect(streamedPushes).toHaveLength(1);
@@ -6187,12 +5943,8 @@ describe('Router integration', () => {
       [ROUTE_ID]: ['/list', ''],
       [IS_STATIC_ID]: false,
     };
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    const view = await renderApp(
-      <Router initialRoute={{ path: '/list', query: '', hash: '' }} />,
-    );
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const view = await renderApp(<Router initialRoute={{ path: '/list', query: '', hash: '' }} />);
     try {
       await act(async () => {
         await capture.router!.push('/detail?id=5').catch(() => {});
@@ -6235,12 +5987,8 @@ describe('Router integration', () => {
       [ROUTE_ID]: ['/list', ''],
       [IS_STATIC_ID]: false,
     };
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    const view = await renderApp(
-      <Router initialRoute={{ path: '/list', query: '', hash: '' }} />,
-    );
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const view = await renderApp(<Router initialRoute={{ path: '/list', query: '', hash: '' }} />);
     try {
       await act(async () => {
         await navCapture.router!.push('/detail?id=5').catch(() => {});
@@ -6277,9 +6025,7 @@ describe('Router integration', () => {
         }),
     );
     installRefetch(refetch);
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const restoreScrollY = stubScrollY(100);
     const getBoundingClientRectSpy = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -6352,9 +6098,7 @@ describe('Router integration', () => {
         />
       );
     };
-    const scrollToSpy = vi
-      .spyOn(window, 'scrollTo')
-      .mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const pushSpy = vi.spyOn(window.history, 'pushState');
     const view = await renderRouter(
       { initialRoute: { path: '/start', query: '', hash: '' } },
@@ -6386,9 +6130,7 @@ describe('Router integration', () => {
       // a state it has already applied
       refetch.mockResolvedValueOnce({ 'sidebar:/': <div>fresh</div> });
       await act(async () => {
-        view.container
-          .querySelector<HTMLButtonElement>('[data-testid="merge-sidebar"]')
-          ?.click();
+        view.container.querySelector<HTMLButtonElement>('[data-testid="merge-sidebar"]')?.click();
         await flush();
       });
       expect(scrollToSpy).toHaveBeenCalledTimes(1);
@@ -6401,9 +6143,7 @@ describe('Router integration', () => {
   });
 
   test('a network error stays an error instead of leaving the app', async () => {
-    const replaceLocationSpy = vi
-      .spyOn(window.location, 'replace')
-      .mockImplementation(() => {});
+    const replaceLocationSpy = vi.spyOn(window.location, 'replace').mockImplementation(() => {});
     const capture = { router: null as RouterApi | null };
     const Probe = makeProbe(capture);
     const refetch = vi.fn<RefetchInner>(async () => ({}));
@@ -6416,9 +6156,7 @@ describe('Router integration', () => {
       [ROUTE_ID]: ['/start', ''],
       [IS_STATIC_ID]: false,
     };
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const view = await renderApp(
       <ErrorBoundary>
         <Router initialRoute={{ path: '/start', query: '', hash: '' }} />
@@ -6429,15 +6167,11 @@ describe('Router integration', () => {
         throw new Error('router not initialized');
       }
       await act(async () => {
-        await expect(capture.router!.push('/protected')).rejects.toThrow(
-          'Failed to fetch',
-        );
+        await expect(capture.router!.push('/protected')).rejects.toThrow('Failed to fetch');
         await flush();
       });
       expect(replaceLocationSpy).not.toHaveBeenCalled();
-      expect(view.container.textContent).toContain(
-        'Caught an unexpected error',
-      );
+      expect(view.container.textContent).toContain('Caught an unexpected error');
     } finally {
       consoleErrorSpy.mockRestore();
       replaceLocationSpy.mockRestore();
@@ -6494,8 +6228,8 @@ describe('Router integration', () => {
       expect(has('not-pending')).toBe(true);
       expect(has('pending')).toBe(false);
 
-      const link = Array.from(view.container.querySelectorAll('a')).find(
-        (anchor) => anchor.textContent?.includes('Go to two'),
+      const link = Array.from(view.container.querySelectorAll('a')).find((anchor) =>
+        anchor.textContent?.includes('Go to two'),
       ) as HTMLAnchorElement | undefined;
       if (!link) {
         throw new Error('expected link');
@@ -6632,12 +6366,8 @@ describe('Router integration', () => {
       [ROUTE_ID]: ['/start', ''],
       [IS_STATIC_ID]: false,
     };
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    const view = await renderApp(
-      <Router initialRoute={{ path: '/start', query: '', hash: '' }} />,
-    );
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const view = await renderApp(<Router initialRoute={{ path: '/start', query: '', hash: '' }} />);
     try {
       await act(async () => {
         view.container.querySelector('a')?.click();
@@ -6655,9 +6385,7 @@ describe('Router integration', () => {
       });
 
       expect(view.container.textContent).toContain('other page');
-      expect(view.container.textContent).not.toContain(
-        'Caught an unexpected error',
-      );
+      expect(view.container.textContent).not.toContain('Caught an unexpected error');
     } finally {
       consoleErrorSpy.mockRestore();
       view.unmount();
@@ -6684,17 +6412,13 @@ describe('INTERNAL_ServerRouter', () => {
 
     const view = await renderApp(
       <INTERNAL_ServerRoot elementsPromise={elementsPromise}>
-        <INTERNAL_ServerRouter
-          route={{ path: '/server', query: '', hash: '' }}
-        />
+        <INTERNAL_ServerRouter route={{ path: '/server', query: '', hash: '' }} />
       </INTERNAL_ServerRoot>,
     );
 
     expect(view.container.textContent).toContain('/server');
     expect(capture.router?.path).toBe('/server');
-    await expect(capture.router!.push('/next')).rejects.toThrow(
-      'changeRoute is not in the server',
-    );
+    await expect(capture.router!.push('/next')).rejects.toThrow('changeRoute is not in the server');
     expect(() => capture.router!.prefetch('/next')).not.toThrow();
 
     view.unmount();

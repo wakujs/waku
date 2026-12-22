@@ -47,18 +47,14 @@ const getSecret = () => {
   if (!secret) {
     const value = getEnv('SESSION_SECRET');
     if (!value || value.length < 32) {
-      throw new Error(
-        'SESSION_SECRET must be set to at least 32 random characters.',
-      );
+      throw new Error('SESSION_SECRET must be set to at least 32 random characters.');
     }
     secret = new TextEncoder().encode(value);
   }
   return secret;
 };
 
-export const verifySessionToken = async (
-  token: string | undefined,
-): Promise<Session | null> => {
+export const verifySessionToken = async (token: string | undefined): Promise<Session | null> => {
   if (!token) {
     return null;
   }
@@ -149,25 +145,17 @@ import {
 } from 'waku/router/server';
 import { verifySessionToken } from '../lib/session';
 
-const isProtected = (path: string) =>
-  path === '/dashboard' || path.startsWith('/dashboard/');
+const isProtected = (path: string) => path === '/dashboard' || path.startsWith('/dashboard/');
 
 const auth = (): MiddlewareHandler => async (c, next) => {
   const route = parseRouterRequest(c.req.raw);
-  if (
-    route &&
-    route.type !== 'slice' &&
-    route.path !== undefined &&
-    isProtected(route.path)
-  ) {
+  if (route && route.type !== 'slice' && route.path !== undefined && isProtected(route.path)) {
     // Middleware runs before the router, so it reads the cookie from Hono.
     const cookies = cookie.parseCookie(c.req.header('cookie') ?? '');
     const session = await verifySessionToken(cookies.session);
     if (!session) {
       // Pass the requested route along so that signing in can return to it.
-      const callbackUrl = route.query
-        ? `${route.path}?${route.query}`
-        : route.path;
+      const callbackUrl = route.query ? `${route.path}?${route.query}` : route.path;
       const location = formatRouterRequest(
         c.req.raw,
         '/login',
@@ -264,17 +252,14 @@ type CookieJar = { setCookies: string[] };
 
 const storage = new AsyncLocalStorage<CookieJar>();
 
-export const runWithCookieJar = <T>(fn: () => Promise<T>) =>
-  storage.run({ setCookies: [] }, fn);
+export const runWithCookieJar = <T>(fn: () => Promise<T>) => storage.run({ setCookies: [] }, fn);
 
 export const getCookieJar = () => storage.getStore();
 
 export const queueSetCookie = (value: string) => {
   const jar = storage.getStore();
   if (!jar) {
-    throw new Error(
-      'No cookie jar in scope. Is the cookies middleware registered?',
-    );
+    throw new Error('No cookie jar in scope. Is the cookies middleware registered?');
   }
   jar.setCookies.push(value);
 };
@@ -348,10 +333,7 @@ import { requestRedirect } from 'waku/router/server';
 import { signIn } from './session';
 import { verifyPassword } from './users';
 
-export async function authenticate(
-  prevState: string | undefined,
-  formData: FormData,
-) {
+export async function authenticate(prevState: string | undefined, formData: FormData) {
   const user = await verifyPassword(
     String(formData.get('email')),
     String(formData.get('password')),
@@ -455,11 +437,7 @@ import { auth } from '../../lib/session';
 
 export default async function AccountMenu() {
   const session = await auth();
-  return session ? (
-    <a href="/account">Account</a>
-  ) : (
-    <a href="/login">Sign in</a>
-  );
+  return session ? <a href="/account">Account</a> : <a href="/login">Sign in</a>;
 }
 
 export const getConfig = async () => {

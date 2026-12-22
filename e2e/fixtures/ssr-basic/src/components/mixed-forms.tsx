@@ -40,11 +40,7 @@ export const MixedForms = () => (
         </button>
       </form>
       <StatefulForm action={submitStateful} />
-      <StatefulForm
-        action={submitPermalink}
-        idPrefix="permalink"
-        permalink="/mixed-forms"
-      />
+      <StatefulForm action={submitPermalink} idPrefix="permalink" permalink="/mixed-forms" />
       <form method="post" encType="multipart/form-data">
         <input name="plain-field" defaultValue="plain-value" />
         <button type="submit" data-testid="plain-submit">

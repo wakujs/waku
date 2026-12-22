@@ -7,10 +7,7 @@ import {
   getSettledRoute,
   resolveServerRedirect,
 } from '../src/router/client-utils/router-state.js';
-import {
-  IS_STATIC_ID,
-  ROUTE_ID,
-} from '../src/router/isomorphic-utils/router-protocol.js';
+import { IS_STATIC_ID, ROUTE_ID } from '../src/router/isomorphic-utils/router-protocol.js';
 
 beforeEach(() => {
   vi.stubEnv('WAKU_CONFIG_BASE_PATH', '/');
@@ -27,16 +24,12 @@ const withRouterState = (
 
 describe('createRouterState', () => {
   test('captures the url, the requested route and the intents', () => {
-    const routerState = createRouterState(
-      route('/a', 'x=1'),
-      urlOf('/a?x=1#top'),
-      {
-        history: 'push',
-        scroll: true,
-        pathChanged: true,
-        follows: 2,
-      },
-    );
+    const routerState = createRouterState(route('/a', 'x=1'), urlOf('/a?x=1#top'), {
+      history: 'push',
+      scroll: true,
+      pathChanged: true,
+      follows: 2,
+    });
     expect(routerState.href).toBe(urlOf('/a?x=1#top').href);
     expect(routerState.requested).toEqual(['/a', 'x=1']);
     expect(routerState.history).toBe('push');
@@ -98,16 +91,12 @@ describe('resolveServerRedirect', () => {
     expect(attemptedUrl.pathname).toBe('//other.example/x');
     const { url } = resolveServerRedirect(
       { [ROUTE_ID]: ['//other.example/x', 'a=1'] },
-      createRouterState(
-        route('//other.example/x', 'a=1', '#top'),
-        attemptedUrl,
-        {
-          history: 'push',
-          scroll: false,
-          pathChanged: true,
-          follows: 0,
-        },
-      ),
+      createRouterState(route('//other.example/x', 'a=1', '#top'), attemptedUrl, {
+        history: 'push',
+        scroll: false,
+        pathChanged: true,
+        follows: 0,
+      }),
       '/f',
     );
 
@@ -115,22 +104,14 @@ describe('resolveServerRedirect', () => {
   });
 
   test('path from the elements, query and hash from the routerState url', () => {
-    const routerState = createRouterState(
-      route('/a', 'x=1'),
-      urlOf('/a?x=1#top'),
-      {
-        history: 'replace',
-        scroll: false,
-        pathChanged: false,
-        follows: 0,
-      },
-    );
+    const routerState = createRouterState(route('/a', 'x=1'), urlOf('/a?x=1#top'), {
+      history: 'replace',
+      scroll: false,
+      pathChanged: false,
+      follows: 0,
+    });
     const elements = { [ROUTE_ID]: ['/a', 'x=1'] };
-    const { route: resolvedRoute, url } = resolveServerRedirect(
-      elements,
-      routerState,
-      '/f',
-    );
+    const { route: resolvedRoute, url } = resolveServerRedirect(elements, routerState, '/f');
     expect(resolvedRoute).toEqual(route('/a', 'x=1', '#top'));
     expect(url.pathname).toBe('/a');
   });
@@ -143,11 +124,7 @@ describe('resolveServerRedirect', () => {
       follows: 0,
     });
     const elements = { [ROUTE_ID]: ['/a', ''], [IS_STATIC_ID]: true };
-    const { route: resolvedRoute, url } = resolveServerRedirect(
-      elements,
-      routerState,
-      '/f',
-    );
+    const { route: resolvedRoute, url } = resolveServerRedirect(elements, routerState, '/f');
     expect(resolvedRoute.query).toBe('x=1');
     expect(url.search).toBe('?x=1');
   });
@@ -160,11 +137,7 @@ describe('resolveServerRedirect', () => {
       follows: 0,
     });
     const elements = { [ROUTE_ID]: ['/b', 'y=2'] };
-    const { route: resolvedRoute, url } = resolveServerRedirect(
-      elements,
-      routerState,
-      '/f',
-    );
+    const { route: resolvedRoute, url } = resolveServerRedirect(elements, routerState, '/f');
     expect(resolvedRoute).toEqual(route('/b', 'y=2'));
     expect(url.pathname).toBe('/b');
     expect(url.search).toBe('?y=2');
@@ -188,22 +161,14 @@ describe('resolveServerRedirect', () => {
   });
 
   test('a server redirect to the 404 route keeps the requested url', () => {
-    const routerState = createRouterState(
-      route('/missing'),
-      urlOf('/missing'),
-      {
-        history: 'replace',
-        scroll: false,
-        pathChanged: true,
-        follows: 0,
-      },
-    );
+    const routerState = createRouterState(route('/missing'), urlOf('/missing'), {
+      history: 'replace',
+      scroll: false,
+      pathChanged: true,
+      follows: 0,
+    });
     const elements = { [ROUTE_ID]: ['/404', ''] };
-    const { route: resolvedRoute, url } = resolveServerRedirect(
-      elements,
-      routerState,
-      '/f',
-    );
+    const { route: resolvedRoute, url } = resolveServerRedirect(elements, routerState, '/f');
     expect(resolvedRoute.path).toBe('/404');
     expect(url.pathname).toBe('/missing');
   });
@@ -223,10 +188,7 @@ describe('getSettledRoute', () => {
       pathChanged: true,
       follows: 0,
     });
-    const elements = withRouterState(
-      { [ROUTE_ID]: ['/b', 'y=2'] },
-      routerState,
-    );
+    const elements = withRouterState({ [ROUTE_ID]: ['/b', 'y=2'] }, routerState);
     expect(getSettledRoute(elements, fallback)).toEqual(route('/b', 'y=2'));
   });
 
@@ -245,26 +207,19 @@ describe('getSettledRoute', () => {
 
     expect(getSettledRoute(elements, fallback)).toEqual(settledRoute);
     expect(
-      getSettledRoute(
-        withRouterState({}, { ...routerState, failedFrom: settledRoute }),
-        fallback,
-      ),
+      getSettledRoute(withRouterState({}, { ...routerState, failedFrom: settledRoute }), fallback),
     ).toEqual(settledRoute);
   });
 
   test.each([route('/instant', 'q=2'), route('/a', 'x=2')])(
     'a failed navigation uses the retained route $path?$query',
     (retained) => {
-      const routerState = createRouterState(
-        route('/failed'),
-        urlOf('/failed'),
-        {
-          history: null,
-          scroll: false,
-          pathChanged: false,
-          follows: 0,
-        },
-      );
+      const routerState = createRouterState(route('/failed'), urlOf('/failed'), {
+        history: null,
+        scroll: false,
+        pathChanged: false,
+        follows: 0,
+      });
       const elements = withRouterState(
         { [ROUTE_ID]: [retained.path, retained.query] },
         { ...routerState, failedFrom: route('/a', 'x=1', '#old') },

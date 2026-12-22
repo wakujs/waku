@@ -18,9 +18,7 @@ const rootRoute = createRootRoute({
         <Link to="/">Home</Link>
         <Link to="/about">About</Link>
       </nav>
-      <p data-testid="tanstack-devtools-type">
-        {typeof TanStackRouterDevtools}
-      </p>
+      <p data-testid="tanstack-devtools-type">{typeof TanStackRouterDevtools}</p>
       <Outlet />
     </>
   ),

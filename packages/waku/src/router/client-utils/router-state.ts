@@ -34,18 +34,14 @@ export const serverRedirectEnhancer: Unstable_RscEnhancer =
       return result;
     }
     if (
-      redirectedUrl.pathname !==
-      formatRscUrl(encodeRoutePath(route.path), redirectedUrl).pathname
+      redirectedUrl.pathname !== formatRscUrl(encodeRoutePath(route.path), redirectedUrl).pathname
     ) {
       return result;
     }
     return {
       ...result,
       elements: combineElements(result.elements, {
-        [ROUTE_ID]: [
-          route.path,
-          redirectedUrl.searchParams.get('query') ?? '',
-        ] satisfies RouteData,
+        [ROUTE_ID]: [route.path, redirectedUrl.searchParams.get('query') ?? ''] satisfies RouteData,
       }),
     };
   };
@@ -75,16 +71,14 @@ export function createInstantRouterState(
 export function getRouterState(
   elements: Record<string | symbol, unknown>,
 ): RouterState | undefined {
-  const state = elements[ROUTER_STATE_ID] as
-    RouterState | InstantRouterState | undefined;
+  const state = elements[ROUTER_STATE_ID] as RouterState | InstantRouterState | undefined;
   return state && 'state' in state ? state.state : state;
 }
 
 export function getInstantSlotIds(
   elements: Record<string | symbol, unknown>,
 ): ReadonlySet<string> | undefined {
-  const state = elements[ROUTER_STATE_ID] as
-    RouterState | InstantRouterState | undefined;
+  const state = elements[ROUTER_STATE_ID] as RouterState | InstantRouterState | undefined;
   return state && 'state' in state ? state.slotIds : undefined;
 }
 
@@ -127,8 +121,7 @@ export function resolveServerRedirect(
   const redirect =
     serverRoute &&
     (serverRoute.path !== routerState.requested[0] ||
-      (!isStaticFromElements(elements) &&
-        serverRoute.query !== routerState.requested[1]))
+      (!isStaticFromElements(elements) && serverRoute.query !== routerState.requested[1]))
       ? serverRoute
       : undefined;
   if (redirect && redirect.path !== '/404') {
