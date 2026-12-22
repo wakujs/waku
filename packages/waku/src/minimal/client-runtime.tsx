@@ -14,15 +14,9 @@ import type { ReactNode } from 'react';
 import RSDWClient from 'react-server-dom-webpack/client';
 import { consumeInitialRscEntry } from '../lib/utils-client/initial-rsc.js';
 import { setupDebugChannel } from '../lib/utils-client/react-debug-channel.js';
-import {
-  ETAGS_HEADER,
-  serializeClientEtags,
-} from '../lib/utils-isomorphic/etags.js';
+import { ETAGS_HEADER, serializeClientEtags } from '../lib/utils-isomorphic/etags.js';
 import type { Etags } from '../lib/utils-isomorphic/etags.js';
-import {
-  encodeRscPath,
-  encodeServerFunctionId,
-} from '../lib/utils-isomorphic/rsc-path.js';
+import { encodeRscPath, encodeServerFunctionId } from '../lib/utils-isomorphic/rsc-path.js';
 import { CancelRenderBoundary } from './client-utils/cancel-render.js';
 import {
   adoptElements,
@@ -30,15 +24,8 @@ import {
   combineElements,
   isImmutableElement,
 } from './client-utils/element-etags.js';
-import {
-  getInitialRscEntry,
-  releaseInitialRscEntry,
-} from './client-utils/initial-rsc-store.js';
-import {
-  getDefaultRootStore,
-  publishEtags,
-  registerRootStore,
-} from './client-utils/root-store.js';
+import { getInitialRscEntry, releaseInitialRscEntry } from './client-utils/initial-rsc-store.js';
+import { getDefaultRootStore, publishEtags, registerRootStore } from './client-utils/root-store.js';
 import type {
   FetchRsc,
   FetchRscOptions,
@@ -46,18 +33,14 @@ import type {
   RootStore,
   RscEnhancer,
 } from './client-utils/root-store.js';
-import {
-  registerRootReload,
-  registerRootRscReloadListener,
-} from './client-utils/rsc-reload.js';
+import { registerRootReload, registerRootRscReloadListener } from './client-utils/rsc-reload.js';
 import type { RegisterRscReloadListener } from './client-utils/rsc-reload.js';
 
 export { hasRenderCancellationDigest } from '../lib/utils-isomorphic/render-cancellation.js';
 export { formatRscUrl } from '../lib/utils-isomorphic/rsc-path.js';
 export { combineElements, isImmutableElement };
 
-const { createFromFetch, encodeReply, createTemporaryReferenceSet } =
-  RSDWClient;
+const { createFromFetch, encodeReply, createTemporaryReferenceSet } = RSDWClient;
 
 const META_GENERATOR = <meta name="generator" content="Waku" />;
 
@@ -65,9 +48,7 @@ const BASE_RSC_PATH = `${import.meta.env?.WAKU_CONFIG_BASE_PATH ?? '/'}${
   import.meta.env?.WAKU_CONFIG_RSC_BASE ?? 'RSC'
 }/`;
 
-const checkStatus = async (
-  responsePromise: Promise<Response>,
-): Promise<Response> => {
+const checkStatus = async (responsePromise: Promise<Response>): Promise<Response> => {
   const response = await responsePromise;
   if (!response.ok) {
     throw new Error((await response.text()) || response.statusText, {
@@ -83,8 +64,7 @@ type Elements = Readonly<Record<string | symbol, unknown>>;
 const mergeElementsPromise = (
   a: Promise<Elements>,
   b: Promise<Elements> | Elements,
-): Promise<Elements> =>
-  Promise.all([a, b]).then(([a, b]) => combineElements(a, b));
+): Promise<Elements> => Promise.all([a, b]).then(([a, b]) => combineElements(a, b));
 
 type FetchRscElementsOptions = {
   type?: 'rsc' | 'call';
@@ -124,9 +104,7 @@ const requestRsc = async (
 const decodeRsc = (
   responsePromise: Promise<Response>,
   temporaryReferences: ReturnType<typeof createTemporaryReferenceSet>,
-  debugChannel:
-    | ReturnType<typeof setupDebugChannel>['debugChannel']
-    | undefined,
+  debugChannel: ReturnType<typeof setupDebugChannel>['debugChannel'] | undefined,
 ): Promise<Elements> =>
   Promise.resolve(
     createFromFetch<Elements>(checkStatus(responsePromise), {
@@ -156,8 +134,7 @@ export function shouldReloadForBuildIdMismatch(
   if (!(error instanceof Error && error.cause === buildIdMismatch)) {
     return false;
   }
-  const key =
-    'waku:build-id-mismatch-reload:' + (import.meta.env?.WAKU_BUILD_ID ?? '');
+  const key = 'waku:build-id-mismatch-reload:' + (import.meta.env?.WAKU_BUILD_ID ?? '');
   try {
     const reloaded = sessionStorage.getItem(key) !== null;
     sessionStorage.setItem(key, '');
@@ -197,11 +174,7 @@ const fetchRscElements = (
   options: FetchRscElementsOptions,
   rscEnhancers: readonly RscEnhancer[] = EMPTY_RSC_ENHANCERS,
 ): ReturnType<RequestRsc> => {
-  let request: RequestRsc = (
-    path,
-    params,
-    { type, fetch: transport, signal },
-  ) => {
+  let request: RequestRsc = (path, params, { type, fetch: transport, signal }) => {
     const initial = options.initial;
     const debug =
       import.meta.hot && type !== 'call'
@@ -211,19 +184,10 @@ const fetchRscElements = (
     const temporaryReferences = createTemporaryReferenceSet();
     const responsePromise = initial
       ? initial.response
-      : requestRsc(
-          fetchFn,
-          path,
-          params,
-          temporaryReferences,
-          signal,
-          options.etags,
-        );
-    const elements = decodeRsc(
-      responsePromise,
-      temporaryReferences,
-      debug?.debugChannel,
-    ).then(checkBuildId);
+      : requestRsc(fetchFn, path, params, temporaryReferences, signal, options.etags);
+    const elements = decodeRsc(responsePromise, temporaryReferences, debug?.debugChannel).then(
+      checkBuildId,
+    );
     return elements.then((data) =>
       type === 'call'
         ? { elements: adoptElements(data), value: data._value }
@@ -308,10 +272,7 @@ const createEmptyElements = () => ({});
 
 type MergeElements = (
   elements: Elements | Promise<Elements>,
-  merge?: (
-    previous: Promise<Elements>,
-    incoming: Promise<Elements>,
-  ) => Promise<Elements>,
+  merge?: (previous: Promise<Elements>, incoming: Promise<Elements>) => Promise<Elements>,
 ) => Promise<Elements>;
 
 const RootStoreContext = createContext<RootStore | null | undefined>(undefined);
@@ -407,12 +368,8 @@ export function Root({
   rscEnhancers?: readonly RscEnhancer[];
   children: ReactNode;
 }) {
-  const [initialInput] = useState(
-    () => [initialRscPath || '', initialRscParams] as const,
-  );
-  const [initialElements] = useState(() =>
-    getInitialRsc(...initialInput, rscEnhancers),
-  );
+  const [initialInput] = useState(() => [initialRscPath || '', initialRscParams] as const);
+  const [initialElements] = useState(() => getInitialRsc(...initialInput, rscEnhancers));
   const [elements, setElements] = useState(initialElements);
   const [store] = useState(() => {
     const store: RootStore = {
@@ -429,8 +386,7 @@ export function Root({
       },
       etags: {},
       rscEnhancers: [...rscEnhancers],
-      fetchRsc: (rscPath, rscParams, options) =>
-        fetchRsc(rscPath, rscParams, options, store),
+      fetchRsc: (rscPath, rscParams, options) => fetchRsc(rscPath, rscParams, options, store),
     };
     return store;
   });

@@ -43,9 +43,7 @@ export const MultipleRootAction = ({ name }: { name: RootName }) => {
   return (
     <>
       <button onClick={() => updateContent()}>Update content</button>
-      <button onClick={() => setOwnsHmr(true)}>
-        {ownsHmr ? 'Owns HMR' : 'Own HMR'}
-      </button>
+      <button onClick={() => setOwnsHmr(true)}>{ownsHmr ? 'Owns HMR' : 'Own HMR'}</button>
     </>
   );
 };

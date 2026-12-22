@@ -50,14 +50,11 @@ const redirects: Record<string, string> = {
 const redirectsMiddleware = (): MiddlewareHandler => async (c, next) => {
   // Reads the browser route and the RSC payload request the same way.
   const parsed = parseRouterRequest(c.req.raw);
-  const destination =
-    parsed?.type === 'route' ? redirects[parsed.path] : undefined;
+  const destination = parsed?.type === 'route' ? redirects[parsed.path] : undefined;
   // Rebuilds the same kind of url, so client-side navigation gets a payload
   // and a direct visit gets the page. `null` means this request cannot be
   // rewritten without losing state, so leave it alone.
-  const location = destination
-    ? formatRouterRequest(c.req.raw, destination)
-    : null;
+  const location = destination ? formatRouterRequest(c.req.raw, destination) : null;
   if (location) {
     // A path-only location keeps the scheme the browser used behind a proxy.
     c.res = new Response(null, {

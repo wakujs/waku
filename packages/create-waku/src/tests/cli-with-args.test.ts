@@ -4,25 +4,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Options, SyncOptions } from 'execa';
 import { execa, execaSync } from 'execa';
-import {
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  onTestFailed,
-  onTestFinished,
-  test,
-} from 'vitest';
+import { afterEach, beforeAll, describe, expect, onTestFailed, onTestFinished, test } from 'vitest';
 
 const CLI_PATH = path.join(import.meta.dirname, '../../dist/index.js');
 
 const projectName = 'test-waku-app';
 const genPath = path.join(import.meta.dirname, projectName);
-const genPathWithSubfolder = path.join(
-  import.meta.dirname,
-  '.test',
-  projectName,
-);
+const genPathWithSubfolder = path.join(import.meta.dirname, '.test', projectName);
 
 const printErrors = (command: string, stdout: any, stderr: any) => {
   console.error('======= command');
@@ -46,15 +34,9 @@ const runAsync = <Opts extends Options>(args: string[], options?: Opts) => {
   const childProcess = execa('node', [CLI_PATH, ...args], options);
   const stdoutLines: string[] = [];
   const stderrLines: string[] = [];
-  childProcess.stdout?.on('data', (chunk) =>
-    stdoutLines.push(chunk.toString()),
-  );
-  childProcess.stderr?.on('data', (chunk) =>
-    stderrLines.push(chunk.toString()),
-  );
-  onTestFailed(() =>
-    printErrors(command, stdoutLines.join('\n'), stderrLines.join('\n')),
-  );
+  childProcess.stdout?.on('data', (chunk) => stdoutLines.push(chunk.toString()));
+  childProcess.stderr?.on('data', (chunk) => stderrLines.push(chunk.toString()));
+  onTestFailed(() => printErrors(command, stdoutLines.join('\n'), stderrLines.join('\n')));
   return childProcess;
 };
 
@@ -108,10 +90,7 @@ const templateChooseCases = (() => {
     const dependencies = readDependencies(filePath);
     // filter templates so that only unique dependency combinations are tested
     for (const seen of seenDependencies) {
-      if (
-        dependencies.length === seen.size &&
-        dependencies.every((item) => seen.has(item))
-      ) {
+      if (dependencies.length === seen.size && dependencies.every((item) => seen.has(item))) {
         return;
       }
     }
@@ -153,9 +132,7 @@ describe('create-waku CLI with args', () => {
     const { stdout } = run(['--project-name', projectName], {
       cwd: import.meta.dirname,
     });
-    expect(stdout).toContain(
-      `${projectName} is not empty. Remove existing files and continue?`,
-    );
+    expect(stdout).toContain(`${projectName} is not empty. Remove existing files and continue?`);
   });
 
   test('keeps existing files when overwriting is declined', async () => {
@@ -170,9 +147,7 @@ describe('create-waku CLI with args', () => {
     expect(stdout).toContain('Operation cancelled');
     expect(stdout).not.toContain('Setting up project...');
     expect(exitCode).toBe(0);
-    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe(
-      '{ "foo": "bar" }',
-    );
+    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe('{ "foo": "bar" }');
   });
 
   test('keeps existing files when the overwrite prompt gets a bare Enter', async () => {
@@ -185,9 +160,7 @@ describe('create-waku CLI with args', () => {
     cmd.stdin.end();
     const { stdout } = await cmd;
     expect(stdout).toContain('Operation cancelled');
-    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe(
-      '{ "foo": "bar" }',
-    );
+    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe('{ "foo": "bar" }');
   });
 
   test('keeps the git repository when overwriting is confirmed', async () => {
@@ -220,17 +193,15 @@ describe('create-waku CLI with args', () => {
 
   test('rejects a whitespace-only project name without touching cwd', () => {
     createNonEmptyDir();
-    const { stdout, exitCode } = run(
-      ['--project-name', ' ', '--skip-install'],
-      { cwd: genPath, reject: false },
-    );
+    const { stdout, exitCode } = run(['--project-name', ' ', '--skip-install'], {
+      cwd: genPath,
+      reject: false,
+    });
     expect(stdout).toContain('Project name must not be empty');
     expect(stdout).not.toContain('Setting up project...');
     expect(exitCode).toBe(1);
     expect(fs.readdirSync(genPath)).toEqual(['package.json']);
-    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe(
-      '{ "foo": "bar" }',
-    );
+    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe('{ "foo": "bar" }');
   });
 
   test('rejects an empty project name without touching cwd', () => {
@@ -243,9 +214,7 @@ describe('create-waku CLI with args', () => {
     expect(stdout).not.toContain('Setting up project...');
     expect(exitCode).toBe(1);
     expect(fs.readdirSync(genPath)).toEqual(['package.json']);
-    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe(
-      '{ "foo": "bar" }',
-    );
+    expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe('{ "foo": "bar" }');
   });
 
   test('asks to overwrite non-empty target directory with subfolder', () => {
@@ -275,10 +244,9 @@ describe('create-waku CLI with args', () => {
   });
 
   test('accepts template option from command line', () => {
-    const { stdout } = run(
-      ['--project-name', projectName, '--template', '01_basic'],
-      { cwd: import.meta.dirname },
-    );
+    const { stdout } = run(['--project-name', projectName, '--template', '01_basic'], {
+      cwd: import.meta.dirname,
+    });
     expect(stdout).toContain('Setting up project...');
   }, 10000);
 
@@ -290,9 +258,7 @@ describe('create-waku CLI with args', () => {
         extendEnv: false,
         env: { PATH: process.env.PATH, npm_config_user_agent: manager },
       });
-      const pkg = JSON.parse(
-        fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
-      );
+      const pkg = JSON.parse(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'));
       expect(pkg.packageExtensions).toHaveProperty(
         'react-server-dom-webpack.peerDependenciesMeta.webpack.optional',
         true,
@@ -309,9 +275,7 @@ describe('create-waku CLI with args', () => {
         extendEnv: false,
         env: { PATH: process.env.PATH, npm_config_user_agent: manager },
       });
-      const pkg = JSON.parse(
-        fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'),
-      );
+      const pkg = JSON.parse(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8'));
       expect(pkg).not.toHaveProperty('packageExtensions');
       expect(result.stderr).toContain('webpack will be installed');
     },
@@ -337,10 +301,7 @@ describe('create-waku CLI with args', () => {
       extendEnv: false,
       env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
     });
-    const config = fs.readFileSync(
-      path.join(cwd, projectName, 'pnpm-workspace.yaml'),
-      'utf8',
-    );
+    const config = fs.readFileSync(path.join(cwd, projectName, 'pnpm-workspace.yaml'), 'utf8');
     expect(config).toContain(`packageExtensions:
   "react-server-dom-webpack@*":
     peerDependenciesMeta:
@@ -373,19 +334,12 @@ describe('create-waku CLI with args', () => {
       path.join(root, 'monorepo', 'pnpm-workspace.yaml'),
       "packages:\n  - 'apps/*'\n",
     );
-    fs.symlinkSync(
-      path.join(root, 'monorepo', 'apps'),
-      path.join(root, 'linked-apps'),
-      'junction',
-    );
-    const cmd = runAsync(
-      ['--project-name', `linked-apps/${projectName}`, '--skip-install'],
-      {
-        cwd: root,
-        extendEnv: false,
-        env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
-      },
-    );
+    fs.symlinkSync(path.join(root, 'monorepo', 'apps'), path.join(root, 'linked-apps'), 'junction');
+    const cmd = runAsync(['--project-name', `linked-apps/${projectName}`, '--skip-install'], {
+      cwd: root,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
+    });
     cmd.stdin.write(`${projectName}\r`);
     cmd.stdin.end();
     await cmd;
@@ -402,9 +356,7 @@ describe('create-waku CLI with args', () => {
       extendEnv: false,
       env: { PATH: process.env.PATH, npm_config_user_agent: 'pnpm/10.5.0' },
     });
-    expect(
-      fs.existsSync(path.join(cwd, projectName, 'pnpm-workspace.yaml')),
-    ).toBe(true);
+    expect(fs.existsSync(path.join(cwd, projectName, 'pnpm-workspace.yaml'))).toBe(true);
   });
 
   test('rejects an unknown template with a helpful message', () => {
@@ -444,10 +396,11 @@ describe('create-waku CLI with args', () => {
   );
 
   test('shows installation instructions after setup', () => {
-    const { stdout } = run(
-      ['--project-name', projectName, '--template', '01_basic'],
-      { cwd: import.meta.dirname, timeout: 30000, reject: false },
-    );
+    const { stdout } = run(['--project-name', projectName, '--template', '01_basic'], {
+      cwd: import.meta.dirname,
+      timeout: 30000,
+      reject: false,
+    });
 
     expect(stdout).toContain('Installing dependencies by running');
   }, 10000);
@@ -460,23 +413,18 @@ describe('create-waku CLI with args', () => {
   });
 
   test('starts installation process after template selection', () => {
-    const { stdout } = run(
-      ['--project-name', projectName, '--template', '01_basic'],
-      { cwd: import.meta.dirname, timeout: 30000, reject: false },
-    );
+    const { stdout } = run(['--project-name', projectName, '--template', '01_basic'], {
+      cwd: import.meta.dirname,
+      timeout: 30000,
+      reject: false,
+    });
     expect(stdout).toContain('Setting up project...');
     expect(stdout).toContain('Installing dependencies by running');
   }, 10000);
 
   test('shows completion message with instructions', () => {
     const { stdout } = run(
-      [
-        '--project-name',
-        projectName,
-        '--template',
-        '01_basic',
-        '--skip-install',
-      ],
+      ['--project-name', projectName, '--template', '01_basic', '--skip-install'],
       { cwd: import.meta.dirname, reject: false },
     );
 
@@ -493,13 +441,10 @@ describe('create-waku CLI with args', () => {
     'interactively choosing template #$index: $name',
     // this tests the --choose option is used when picking a template
     async ({ dependencies, index }: TemplateCaseArgs) => {
-      const cmd = runAsync(
-        ['--project-name', projectName, '--choose', '--skip-install'],
-        {
-          cwd: import.meta.dirname,
-          reject: false,
-        },
-      );
+      const cmd = runAsync(['--project-name', projectName, '--choose', '--skip-install'], {
+        cwd: import.meta.dirname,
+        reject: false,
+      });
       // We input 'j' (vimspeak for down) x times depending on the template's index
       // \r\n simulates enter
       const keyStrokes = new Array(index).fill('j').join('');

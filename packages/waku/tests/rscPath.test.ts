@@ -5,10 +5,7 @@ import {
   encodeRscPath,
   encodeServerFunctionId,
 } from '../src/lib/utils-isomorphic/rsc-path.js';
-import {
-  isRoutePath,
-  pathnameToRoutePath,
-} from '../src/router/isomorphic-utils/route-path.js';
+import { isRoutePath, pathnameToRoutePath } from '../src/router/isomorphic-utils/route-path.js';
 import {
   decodeRoutePath,
   decodeSliceId,
@@ -42,15 +39,7 @@ describe('encodeRscPath', () => {
   });
 
   test('throws for an rscPath that a URL path does not keep', () => {
-    for (const rscPath of [
-      'a?b',
-      'a#b',
-      'a\\b',
-      'a\nb',
-      '../a',
-      'a/./b',
-      '%2e%2e/a',
-    ]) {
+    for (const rscPath of ['a?b', 'a#b', 'a\\b', 'a\nb', '../a', 'a/./b', '%2e%2e/a']) {
       expect(() => encodeRscPath(rscPath), rscPath).toThrow('Invalid rscPath');
     }
   });
@@ -196,15 +185,11 @@ describe('encodeSliceId', () => {
   test('encodes a slice id', () => {
     expect(encodeSliceId('sidebar')).toBe('S/sidebar');
     expect(encodeSliceId('tooltip/a..b')).toBe('S/tooltip/a..b');
-    expect(encodeSliceId('tooltip/caf\u00e9 1')).toBe(
-      'S/tooltip/caf%C3%A9%201',
-    );
+    expect(encodeSliceId('tooltip/caf\u00e9 1')).toBe('S/tooltip/caf%C3%A9%201');
   });
 
   test('decodes only the spelling encodeSliceId produces', () => {
-    expect(decodeSliceId('S/tooltip/caf%C3%A9%201')).toBe(
-      'tooltip/caf\u00e9 1',
-    );
+    expect(decodeSliceId('S/tooltip/caf%C3%A9%201')).toBe('tooltip/caf\u00e9 1');
     expect(decodeSliceId('S/%73ecret')).toBe(null);
     expect(decodeSliceId('S/tooltip/caf%c3%a9')).toBe(null);
     expect(decodeSliceId('S/a%2Fb')).toBe(null);
@@ -238,24 +223,13 @@ describe('encodeSliceId', () => {
 describe('encodeRequestedRoutePath', () => {
   test('encodes a route path as encodeRoutePath does', () => {
     for (const routePath of ['/', '/foo', '/foo/bar', '/_root']) {
-      expect(encodeRequestedRoutePath(routePath), routePath).toBe(
-        encodeRoutePath(routePath),
-      );
+      expect(encodeRequestedRoutePath(routePath), routePath).toBe(encodeRoutePath(routePath));
     }
   });
 
   test('encodes any other path into an input that parseRoutePath rejects', () => {
-    for (const pathname of [
-      '/foo/',
-      '/foo/index.html',
-      '/_root/',
-      '/__foo/',
-      '/index.html',
-    ]) {
-      expect(
-        parseRoutePath(encodeRequestedRoutePath(pathname)),
-        pathname,
-      ).toBeNull();
+    for (const pathname of ['/foo/', '/foo/index.html', '/_root/', '/__foo/', '/index.html']) {
+      expect(parseRoutePath(encodeRequestedRoutePath(pathname)), pathname).toBeNull();
     }
   });
 

@@ -69,10 +69,7 @@ export type LoadOptions = {
   follows?: number;
 };
 
-export function rejectOnAbort<T>(
-  promise: Promise<T>,
-  signal: AbortSignal | undefined,
-): Promise<T> {
+export function rejectOnAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
   if (!signal) {
     return promise;
   }
@@ -83,9 +80,7 @@ export function rejectOnAbort<T>(
     } else {
       signal.addEventListener('abort', abort, { once: true });
     }
-    promise
-      .then(resolve, reject)
-      .finally(() => signal.removeEventListener('abort', abort));
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
   });
 }
 
@@ -114,10 +109,7 @@ export async function load(
       return { type: 'aborted' };
     }
     try {
-      const elements = await rejectOnAbort(
-        fetchRoute(attempt, opts.signal),
-        opts.signal,
-      );
+      const elements = await rejectOnAbort(fetchRoute(attempt, opts.signal), opts.signal);
       if (opts.signal.aborted) {
         return { type: 'aborted' };
       }
@@ -127,21 +119,13 @@ export async function load(
       if (elements === undefined) {
         return { type: 'reused', ...attempt };
       }
-      const pending = elements[INTENT_ID] as
-        | PromiseLike<string | undefined>
-        | null
-        | undefined;
+      const pending = elements[INTENT_ID] as PromiseLike<string | undefined> | null | undefined;
       if (pending) {
         const outcome = await getRouteIntentOutcome(pending);
         if (opts.signal.aborted) {
           return { type: 'aborted' };
         }
-        const decision = getRouteIntentDecision(
-          outcome,
-          elements,
-          attempt,
-          opts.has404,
-        );
+        const decision = getRouteIntentDecision(outcome, elements, attempt, opts.has404);
         if (decision?.type === 'follow') {
           return run({
             route: decision.target,
@@ -170,9 +154,7 @@ export async function load(
         return { type: 'aborted' };
       }
       const decision =
-        error instanceof Error &&
-        error.cause instanceof Response &&
-        error.cause.status === 404
+        error instanceof Error && error.cause instanceof Response && error.cause.status === 404
           ? decideRouteIntent({ status: 404 }, attempt, {
               has404: opts.has404,
               maxFollows: MAX_FOLLOWS_PER_NAVIGATION,

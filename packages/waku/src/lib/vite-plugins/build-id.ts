@@ -14,9 +14,7 @@ export function buildIdPlugin(): Plugin {
       }
       return {
         define: {
-          [KEY]: JSON.stringify(
-            env.command === 'serve' ? DEV_BUILD_ID : buildId,
-          ),
+          [KEY]: JSON.stringify(env.command === 'serve' ? DEV_BUILD_ID : buildId),
         },
       };
     },

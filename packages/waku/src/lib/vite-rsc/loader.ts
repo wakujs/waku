@@ -18,9 +18,7 @@ export function loadDotEnv() {
 export async function loadConfig(): Promise<Required<Config>> {
   let config: Config | undefined;
   if (existsSync('waku.config.ts') || existsSync('waku.config.js')) {
-    const imported = await vite.runnerImport<{ default: Config }>(
-      '/waku.config',
-    );
+    const imported = await vite.runnerImport<{ default: Config }>('/waku.config');
     config = imported.module.default;
   }
   return resolveConfig(config);

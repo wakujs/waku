@@ -3,12 +3,7 @@
 import { requestRedirect, requestRefresh } from 'waku/router/server';
 import { incrementRerenderOrderCount } from './rerender-order-store.js';
 
-const PAGES = [
-  '/nested/foo',
-  '/nested/bar',
-  '/nested/aaa',
-  '/nested/bbb',
-] as const;
+const PAGES = ['/nested/foo', '/nested/bar', '/nested/aaa', '/nested/bbb'] as const;
 
 export const jump = async () => {
   const page = PAGES[Math.floor(Math.random() * PAGES.length)]!;

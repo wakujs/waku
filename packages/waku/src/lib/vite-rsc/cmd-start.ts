@@ -12,13 +12,9 @@ export async function runStart(flags: { host?: string; port?: string }) {
   const host = flags.host;
   const configuredPort = flags.port ?? process.env.PORT;
   const port =
-    configuredPort === undefined
-      ? await getFreePort(8080)
-      : parseInt(configuredPort, 10);
+    configuredPort === undefined ? await getFreePort(8080) : parseInt(configuredPort, 10);
   const distDir = config?.distDir ?? 'dist';
-  const serveFileUrl = pathToFileURL(
-    path.resolve(distDir, 'serve-node.js'),
-  ).href;
+  const serveFileUrl = pathToFileURL(path.resolve(distDir, 'serve-node.js')).href;
   if (host) {
     process.env.HOST = host;
   } else {

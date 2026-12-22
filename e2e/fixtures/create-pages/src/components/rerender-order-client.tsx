@@ -25,9 +25,7 @@ const gateFetch =
       return response;
     }
     const lines = (await response.text()).split('\n');
-    const gateAfter = lines.findIndex((line) =>
-      line.includes('rerender-order-count'),
-    );
+    const gateAfter = lines.findIndex((line) => line.includes('rerender-order-count'));
     const held = lines.splice(gateAfter + 1);
     let controller!: ReadableStreamDefaultController<Uint8Array>;
     const stream = new ReadableStream<Uint8Array>({
@@ -72,10 +70,7 @@ export const RerenderOrderTrigger = () => {
   return null;
 };
 
-export class RerenderOrderBoundary extends Component<
-  { children: ReactNode },
-  { error: unknown }
-> {
+export class RerenderOrderBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
   state = { error: null as unknown };
   static getDerivedStateFromError(error: unknown) {
     return { error };

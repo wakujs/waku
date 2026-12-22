@@ -45,19 +45,14 @@ export default createServerEntryAdapter(
               !isRangeNotSatisfiable &&
               immutableFiles.has(c.req.path.slice(config.basePath.length))
             ) {
-              c.res.headers.set(
-                'cache-control',
-                'public, immutable, max-age=31536000',
-              );
+              c.res.headers.set('cache-control', 'public, immutable, max-age=31536000');
             }
           },
         }),
       );
     }
     if (bodyLimitOptions !== false) {
-      app.use(
-        bodyLimit(bodyLimitOptions ?? { maxSize: DEFAULT_BODY_LIMIT_MAX_SIZE }),
-      );
+      app.use(bodyLimit(bodyLimitOptions ?? { maxSize: DEFAULT_BODY_LIMIT_MAX_SIZE }));
     }
     for (const middlewareFn of middlewareFns) {
       app.use(middlewareFn({ app }));

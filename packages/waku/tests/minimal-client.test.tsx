@@ -1,31 +1,11 @@
 // @vitest-environment happy-dom
 
-import {
-  Component,
-  StrictMode,
-  Suspense,
-  act,
-  use,
-  useEffect,
-  useState,
-} from 'react';
+import { Component, StrictMode, Suspense, act, use, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
-import {
-  callServerRsc,
-  createBuildIdMismatchForTest,
-} from '../src/minimal/client-runtime.js';
+import { callServerRsc, createBuildIdMismatchForTest } from '../src/minimal/client-runtime.js';
 import {
   clearInitialRscEntries,
   getInitialRscEntry,
@@ -44,10 +24,7 @@ import {
   useMergeElements_UNSTABLE,
 } from '../src/minimal/client.js';
 
-type CallServer = (
-  serverFunctionId: string,
-  args: unknown[],
-) => Promise<unknown>;
+type CallServer = (serverFunctionId: string, args: unknown[]) => Promise<unknown>;
 
 const mocks = vi.hoisted(() => ({
   createFromFetch:
@@ -57,8 +34,7 @@ const mocks = vi.hoisted(() => ({
         options?: { callServer?: CallServer },
       ) => Promise<Record<string, unknown>>
     >(),
-  encodeReply:
-    vi.fn<(value: unknown) => Promise<string | URLSearchParams | FormData>>(),
+  encodeReply: vi.fn<(value: unknown) => Promise<string | URLSearchParams | FormData>>(),
   createTemporaryReferenceSet: vi.fn<() => Map<string, unknown>>(),
 }));
 
@@ -81,14 +57,12 @@ const resolvedThenable = <T,>(value: T): Promise<T> =>
 const useRefetch = () => {
   const fetchRsc = useFetchRsc_UNSTABLE();
   const mergeElements = useMergeElements_UNSTABLE();
-  return (rscPath: string, rscParams?: unknown) =>
-    mergeElements(fetchRsc(rscPath, rscParams));
+  return (rscPath: string, rscParams?: unknown) => mergeElements(fetchRsc(rscPath, rscParams));
 };
 
 type Refetch = ReturnType<typeof useRefetch>;
 
-const stubFetch = () =>
-  vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
+const stubFetch = () => vi.stubGlobal('fetch', async () => new Response('{}', { status: 200 }));
 
 let fetchRsc: ReturnType<typeof useFetchRsc_UNSTABLE>;
 
@@ -222,9 +196,7 @@ describe('minimal/client fetch', () => {
         );
       });
       await act(async () => {
-        await merge(
-          Promise.resolve({ main: <Cancelled />, sibling: 'updated sibling' }),
-        );
+        await merge(Promise.resolve({ main: <Cancelled />, sibling: 'updated sibling' }));
       });
       expect(container.textContent).toBe('original:0updated sibling');
       await act(async () => {
@@ -269,10 +241,7 @@ describe('minimal/client fetch', () => {
         }, [fn]);
         return null;
       };
-      class AppBoundary extends Component<
-        { children: ReactNode },
-        { failed: boolean }
-      > {
+      class AppBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
         state = { failed: false };
         static getDerivedStateFromError() {
           return { failed: true };
@@ -428,14 +397,9 @@ describe('minimal/client fetch', () => {
     const Broken = () => {
       throw failure;
     };
-    mocks.createFromFetch.mockReturnValue(
-      resolvedThenable({ main: <Broken /> }),
-    );
+    mocks.createFromFetch.mockReturnValue(resolvedThenable({ main: <Broken /> }));
     stubFetch();
-    class AppBoundary extends Component<
-      { children: ReactNode },
-      { failed: boolean }
-    > {
+    class AppBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
       state = { failed: false };
       static getDerivedStateFromError(error: unknown) {
         expect(error).toBe(failure);
@@ -465,9 +429,7 @@ describe('minimal/client fetch', () => {
 
   test('a fetch returns the decoded elements', async () => {
     // Minimal only fetches + decodes and hands the promise back to the caller.
-    const fetchMock = vi.fn<typeof fetch>(
-      async () => new Response('prefetched'),
-    );
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('prefetched'));
     vi.stubGlobal('fetch', fetchMock);
     const rscParams = new URLSearchParams({ query: 'x=1' });
 
@@ -491,9 +453,7 @@ describe('minimal/client fetch', () => {
   });
 
   test('Root releases its initial fetch after committing', async () => {
-    mocks.createFromFetch.mockReturnValue(
-      resolvedThenable({ _value: null, App: 'app' }),
-    );
+    mocks.createFromFetch.mockReturnValue(resolvedThenable({ _value: null, App: 'app' }));
     stubFetch();
     const rscParams = { value: 1 };
     const render = async () => {
@@ -524,9 +484,7 @@ describe('minimal/client fetch', () => {
   test('bounds uncommitted initial fetches', () => {
     const first = getInitialRscEntry('0', undefined, () => Promise.resolve({}));
     for (let index = 1; index <= 32; index += 1) {
-      void getInitialRscEntry(String(index), undefined, () =>
-        Promise.resolve({}),
-      );
+      void getInitialRscEntry(String(index), undefined, () => Promise.resolve({}));
     }
     const create = vi.fn(() => Promise.resolve({}));
 
@@ -535,14 +493,9 @@ describe('minimal/client fetch', () => {
   });
 
   test('a Root that suspended on its initial fetch gets the rejection, not another fetch', async () => {
-    mocks.createFromFetch.mockImplementation(() =>
-      Promise.reject(new Error('failed')),
-    );
+    mocks.createFromFetch.mockImplementation(() => Promise.reject(new Error('failed')));
     stubFetch();
-    class Catch extends Component<
-      { children: ReactNode },
-      { error?: unknown }
-    > {
+    class Catch extends Component<{ children: ReactNode }, { error?: unknown }> {
       constructor(props: { children: ReactNode }) {
         super(props);
         this.state = {};
@@ -551,9 +504,7 @@ describe('minimal/client fetch', () => {
         return { error };
       }
       render() {
-        return 'error' in this.state
-          ? String(this.state.error)
-          : this.props.children;
+        return 'error' in this.state ? String(this.state.error) : this.props.children;
       }
     }
 
@@ -662,18 +613,14 @@ describe('minimal/client transport failures', () => {
     const fetchFn = vi.fn();
     vi.stubGlobal('fetch', fetchFn);
 
-    await expect(fetchRsc('../uploads/avatar')).rejects.toThrow(
-      'Invalid rscPath',
-    );
+    await expect(fetchRsc('../uploads/avatar')).rejects.toThrow('Invalid rscPath');
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
   test('a refused rscPath rejects the response, which closes the dev debug channel', async () => {
     await fetchRsc('../uploads/avatar').catch(() => {});
 
-    await expect(mocks.createFromFetch.mock.calls[0]?.[0]).rejects.toThrow(
-      'Invalid rscPath',
-    );
+    await expect(mocks.createFromFetch.mock.calls[0]?.[0]).rejects.toThrow('Invalid rscPath');
   });
 
   test('a network error passes through unchanged', async () => {
@@ -687,9 +634,7 @@ describe('minimal/client transport failures', () => {
   });
 
   test('any other failure passes through untouched', async () => {
-    vi.stubGlobal('fetch', () =>
-      Promise.reject(new DOMException('Aborted', 'AbortError')),
-    );
+    vi.stubGlobal('fetch', () => Promise.reject(new DOMException('Aborted', 'AbortError')));
     const aborted = await fetchRsc('R/next.txt').catch((e: unknown) => e);
 
     expect((aborted as Error).name).toBe('AbortError');
@@ -927,9 +872,7 @@ describe('minimal/client build id mismatch', () => {
       _buildId: 'build-2',
     });
     stubFetch();
-    const reload = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     const root = createRoot(document.createElement('div'));
     try {
       await act(async () => {
@@ -955,9 +898,7 @@ describe('minimal/client build id mismatch', () => {
       _buildId: 'build-2',
     });
     stubFetch();
-    const reload = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     try {
       void callServerRsc('file#action', []);
       await wait();
@@ -975,15 +916,11 @@ describe('minimal/client build id mismatch', () => {
       _buildId: 'build-0',
     });
     stubFetch();
-    const reload = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     try {
       void callServerRsc('file#action', []);
       await wait();
-      const error = await callServerRsc('file#action', []).catch(
-        (e: unknown) => e,
-      );
+      const error = await callServerRsc('file#action', []).catch((e: unknown) => e);
 
       expect(reload).toHaveBeenCalledOnce();
       expect(error).toEqual(createBuildIdMismatchForTest());
@@ -1030,9 +967,7 @@ describe('minimal/client build id mismatch', () => {
         throw new Error('sessionStorage is disabled');
       },
     });
-    const reload = vi
-      .spyOn(window.location, 'reload')
-      .mockImplementation(() => {});
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     try {
       void callServerRsc('file#action', []);
       await wait();
@@ -1130,9 +1065,7 @@ describe('minimal/client refetch scenarios', () => {
 
     await act(async () => {
       mocks.createFromFetch.mockReturnValueOnce(first.promise);
-      mocks.createFromFetch.mockReturnValueOnce(
-        Promise.reject(new Error('offline')),
-      );
+      mocks.createFromFetch.mockReturnValueOnce(Promise.reject(new Error('offline')));
       void view.refetch()('R/first.txt');
       void view.refetch()('R/second.txt');
     });
@@ -1221,21 +1154,16 @@ describe('minimal/client refetch scenarios', () => {
   });
 
   test('hold on omit: keeps a slot a had when b omits it', async () => {
-    const view = await mount(
-      { _value: null, kept: 'K1', changed: 'C1' },
-      () => (
-        <Suspense fallback={null}>
-          <Slot id="kept" />
-          <Slot id="changed" />
-        </Suspense>
-      ),
-    );
+    const view = await mount({ _value: null, kept: 'K1', changed: 'C1' }, () => (
+      <Suspense fallback={null}>
+        <Slot id="kept" />
+        <Slot id="changed" />
+      </Suspense>
+    ));
     expect(view.container.textContent).toBe('K1C1');
 
     // b omits `kept` and refreshes `changed`.
-    mocks.createFromFetch.mockReturnValueOnce(
-      resolvedThenable({ changed: 'C2' }),
-    );
+    mocks.createFromFetch.mockReturnValueOnce(resolvedThenable({ changed: 'C2' }));
     await act(async () => {
       await view.refetch()('R/next.txt');
     });

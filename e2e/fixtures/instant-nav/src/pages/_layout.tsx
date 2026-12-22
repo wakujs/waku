@@ -47,11 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           slow
         </Link>
         {' | '}
-        <Link
-          to="/hover"
-          unstable_prefetchOnEnter={{ ttl: 600 }}
-          data-testid="link-hover"
-        >
+        <Link to="/hover" unstable_prefetchOnEnter={{ ttl: 600 }} data-testid="link-hover">
           hover
         </Link>
         {' | '}
@@ -62,9 +58,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <MinimalRefetch />
       </nav>
       <main>
-        <Suspense fallback={<div data-testid="page-skeleton">loading...</div>}>
-          {children}
-        </Suspense>
+        <Suspense fallback={<div data-testid="page-skeleton">loading...</div>}>{children}</Suspense>
       </main>
     </div>
   );

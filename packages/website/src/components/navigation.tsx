@@ -20,9 +20,7 @@ export const Navigation = ({ isHome }: NavigationProps) => {
   return (
     <nav
       className={cx(
-        isMenuOpen
-          ? 'pointer-events-auto opacity-100'
-          : 'pointer-events-none opacity-0',
+        isMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
         'xl:pointer-events-auto! xl:z-9999 fixed inset-0 z-90 flex shrink-0 flex-col overflow-clip border-gray-800 bg-gray-950 transition-opacity duration-300 ease-in-out xl:bottom-auto xl:left-0 xl:right-auto xl:top-0 xl:h-screen xl:border-r xl:opacity-100',
       )}
     >
@@ -168,10 +166,7 @@ export const MenuLink = ({ link }: LinkProps) => {
         )}
       >
         {link.icon && (
-          <Icon
-            icon={link.icon}
-            className="size-5 shrink-0 fill-current object-contain"
-          />
+          <Icon icon={link.icon} className="size-5 shrink-0 fill-current object-contain" />
         )}
         <span className="text-sm font-bold">{link.label}</span>
       </Element>

@@ -32,9 +32,7 @@ const dryRunList = [
   },
 ];
 
-const waku = fileURLToPath(
-  new URL('../packages/waku/dist/cli.js', import.meta.url),
-);
+const waku = fileURLToPath(new URL('../packages/waku/dist/cli.js', import.meta.url));
 
 const STATIC_NODE_MODULE_IMPORT_RE =
   /(?:^|[;\n])\s*import(?:\s+[\w*\s{},]+?\s+from)?\s*['"]node:module['"]/m;
@@ -74,12 +72,9 @@ const assertCloudflareBuildOutput = (dir: string) => {
     configPath?: string;
   };
   expect(deployJson.configPath).toBe('../../dist/server/wrangler.json');
-  expect(
-    directoryContainsPattern(
-      join(dir, 'dist', 'server'),
-      STATIC_NODE_MODULE_IMPORT_RE,
-    ),
-  ).toBe(false);
+  expect(directoryContainsPattern(join(dir, 'dist', 'server'), STATIC_NODE_MODULE_IMPORT_RE)).toBe(
+    false,
+  );
 };
 
 const assertServeExport = (file: string, name: string) => (dir: string) => {
@@ -137,9 +132,7 @@ const linkNodeModules = (srcDir: string, destDir: string) => {
 };
 
 const ensureServerEntryWithAdapter = (file: string, adapter: string) => {
-  const content = existsSync(file)
-    ? readFileSync(file, 'utf-8')
-    : getManagedServerEntry('src');
+  const content = existsSync(file) ? readFileSync(file, 'utf-8') : getManagedServerEntry('src');
   const replaced = content.replace(
     /import adapter from 'waku\/adapters\/default';/,
     `import adapter from 'waku/adapters/${adapter}';`,
@@ -154,11 +147,7 @@ test.describe.configure({ mode: 'parallel' });
 
 test.describe(`multi platform builds`, () => {
   for (const { cwd, project } of dryRunList) {
-    for (const {
-      adapter,
-      clearDirOrFile,
-      assertBuildOutput,
-    } of buildPlatformTarget) {
+    for (const { adapter, clearDirOrFile, assertBuildOutput } of buildPlatformTarget) {
       test(`build ${project} with ${adapter} should not throw error`, async () => {
         const temp = makeTempDir(project);
         const serverEntryFile = join(temp, 'src', 'waku.server.tsx');

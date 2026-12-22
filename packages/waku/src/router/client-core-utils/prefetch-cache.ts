@@ -20,9 +20,7 @@ export type PrefetchEntry = {
 
 type PrefetchCache = Map<string, PrefetchEntry>;
 
-type PrefetchedElementsEntry =
-  | { pending: number; elements: null }
-  | { elements: Elements };
+type PrefetchedElementsEntry = { pending: number; elements: null } | { elements: Elements };
 
 type PrefetchedElementsCache = Map<string, PrefetchedElementsEntry>;
 
@@ -31,8 +29,7 @@ export const PREFETCH_TTL_FOR_TEST = PREFETCH_TTL;
 const PREFETCH_LIMIT = 100;
 export const PREFETCH_LIMIT_FOR_TEST = PREFETCH_LIMIT;
 
-const getPrefetchCacheKey = (rscPath: string, query: string): string =>
-  rscPath + '\0' + query;
+const getPrefetchCacheKey = (rscPath: string, query: string): string => rscPath + '\0' + query;
 
 const getPrefetch = (
   prefetchCache: PrefetchCache,
@@ -47,11 +44,7 @@ const getPrefetch = (
   return entry;
 };
 
-const setPrefetch = (
-  prefetchCache: PrefetchCache,
-  key: string,
-  entry: PrefetchEntry,
-): void => {
+const setPrefetch = (prefetchCache: PrefetchCache, key: string, entry: PrefetchEntry): void => {
   while (prefetchCache.size >= PREFETCH_LIMIT) {
     const oldest = prefetchCache.keys().next().value;
     if (oldest === undefined) {
@@ -143,22 +136,10 @@ export function createPrefetchManager(): PrefetchManager {
   let prefetchedElementsCache: PrefetchedElementsCache = new Map();
   return {
     prefetch: (rscPath, query, fetchElements, options) =>
-      startPrefetch(
-        prefetchCache,
-        prefetchedElementsCache,
-        rscPath,
-        query,
-        fetchElements,
-        options,
-      ),
+      startPrefetch(prefetchCache, prefetchedElementsCache, rscPath, query, fetchElements, options),
     get: (rscPath, query) =>
-      getPrefetch(
-        prefetchCache,
-        getPrefetchCacheKey(rscPath, query),
-        Date.now(),
-      ),
-    getElements: (rscPath) =>
-      getPrefetchedElements(prefetchedElementsCache, rscPath),
+      getPrefetch(prefetchCache, getPrefetchCacheKey(rscPath, query), Date.now()),
+    getElements: (rscPath) => getPrefetchedElements(prefetchedElementsCache, rscPath),
     expire: (keep) => {
       for (const [key, entry] of prefetchCache) {
         if (!(entry.resolved && keep(entry.rscPath, entry.resolved))) {
@@ -194,19 +175,14 @@ const startPrefetch = (
   }
   const base = getPrefetchedElements(prefetchedElementsCache, rscPath);
   const response = fetchElements(base);
-  const promise = base
-    ? response.then((elements) => combineElements(base, elements))
-    : response;
+  const promise = base ? response.then((elements) => combineElements(base, elements)) : response;
   const entry: PrefetchEntry = {
     promise,
     expiresAt: now + (options?.ttl ?? PREFETCH_TTL),
     rscPath,
   };
   setPrefetch(prefetchCache, key, entry);
-  const reservation = reservePrefetchedElements(
-    prefetchedElementsCache,
-    rscPath,
-  );
+  const reservation = reservePrefetchedElements(prefetchedElementsCache, rscPath);
   promise.then(
     (resolved) => {
       entry.resolved = resolved;

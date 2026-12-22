@@ -52,10 +52,7 @@ export function Counter({ increase, ping, wrap }: CounterProps) {
       >
         wrap
       </button>
-      <button
-        data-testid="show-server-data"
-        onClick={() => setShowServerData(true)}
-      >
+      <button data-testid="show-server-data" onClick={() => setShowServerData(true)}>
         Show Server Data
       </button>
       {showServerData && <Suspense fallback="Loading...">{getData()}</Suspense>}

@@ -1,6 +1,4 @@
-export function getRouterPrefetchCode(
-  moduleIdsByPrefetchRegExp: Record<string, string[]>,
-) {
+export function getRouterPrefetchCode(moduleIdsByPrefetchRegExp: Record<string, string[]>) {
   const indexByModuleId = new Map<string, number>();
   const indexesByRegExp: Record<string, number[]> = {};
   for (const [regExp, moduleIds] of Object.entries(moduleIdsByPrefetchRegExp)) {

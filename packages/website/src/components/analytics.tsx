@@ -9,10 +9,7 @@ export const Analytics = () => {
 
   return (
     <>
-      <script
-        async={true}
-        src={`https://www.googletagmanager.com/gtag/js?id=${trackingId}`}
-      />
+      <script async={true} src={`https://www.googletagmanager.com/gtag/js?id=${trackingId}`} />
       <script
         dangerouslySetInnerHTML={{
           __html: `window.dataLayer = window.dataLayer || [];

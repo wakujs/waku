@@ -22,12 +22,8 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
         base: config.basePath,
         define: {
           'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
-          'import.meta.env.WAKU_CONFIG_BASE_PATH': JSON.stringify(
-            config.basePath,
-          ),
-          'import.meta.env.WAKU_CONFIG_RSC_BASE': JSON.stringify(
-            config.rscBase,
-          ),
+          'import.meta.env.WAKU_CONFIG_BASE_PATH': JSON.stringify(config.basePath),
+          'import.meta.env.WAKU_CONFIG_RSC_BASE': JSON.stringify(config.rscBase),
           // CLI has loaded dotenv already at this point
           ...Object.fromEntries(
             Object.entries(process.env).flatMap(([k, v]) =>
@@ -47,10 +43,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
             build: {
               rolldownOptions: {
                 input: {
-                  index: path.join(
-                    __dirname,
-                    '../vite-entries/entry.browser.js',
-                  ),
+                  index: path.join(__dirname, '../vite-entries/entry.browser.js'),
                 },
               },
             },
@@ -75,10 +68,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
             build: {
               rolldownOptions: {
                 input: {
-                  index: path.join(
-                    __dirname,
-                    '../vite-entries/entry.server.js',
-                  ),
+                  index: path.join(__dirname, '../vite-entries/entry.server.js'),
                 },
               },
             },
@@ -102,13 +92,14 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
       // ⇓
       // include: ["waku > @vitejs/plugin-rsc/vendor/xxx", "waku > @vitejs/plugin-rsc > yyy"]
       if (environmentConfig.optimizeDeps?.include) {
-        environmentConfig.optimizeDeps.include =
-          environmentConfig.optimizeDeps.include.map((name) => {
+        environmentConfig.optimizeDeps.include = environmentConfig.optimizeDeps.include.map(
+          (name) => {
             if (name.startsWith('@vitejs/plugin-rsc')) {
               name = `${PKG_NAME} > ${name}`;
             }
             return name;
-          });
+          },
+        );
       }
 
       environmentConfig.build ??= {};
@@ -140,9 +131,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
     async configureServer(server) {
       const { getRequestListener } = await import('@hono/node-server');
       const environment = server.environments.rsc! as RunnableDevEnvironment;
-      const entryId = (
-        environment.config.build.rolldownOptions.input as { index: string }
-      ).index;
+      const entryId = (environment.config.build.rolldownOptions.input as { index: string }).index;
       return () => {
         server.middlewares.use(async (req, res, next) => {
           try {

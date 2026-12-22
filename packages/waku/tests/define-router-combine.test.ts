@@ -20,9 +20,7 @@ const makeStream = () =>
     },
   });
 
-const makeUtils = (
-  loadBuildMetadata: (key: string) => Promise<string | undefined> = vi.fn(),
-) => ({
+const makeUtils = (loadBuildMetadata: (key: string) => Promise<string | undefined> = vi.fn()) => ({
   renderRsc: vi.fn(async (_elements: Record<string, unknown>) => makeStream()),
   renderHtml: vi.fn(async () => new Response('ok')),
   renderHtmlFallback: vi.fn(),
@@ -39,11 +37,7 @@ const makeBuildUtils = () => ({
   unstable_registerPrunableFile: vi.fn(),
 });
 
-const requestRoute = async (
-  router: Handlers,
-  path: string,
-  utils = makeUtils(),
-) => {
+const requestRoute = async (router: Handlers, path: string, utils = makeUtils()) => {
   const res = await router.handleRequest(
     {
       type: 'rsc',
@@ -153,11 +147,7 @@ describe('combineRouters', () => {
     const loadBuildMetadata = async (key: string) => buildMetadata.get(key);
 
     for (const path of ['/company', '/about']) {
-      const elements = await requestRoute(
-        runtimeRouter,
-        path,
-        makeUtils(loadBuildMetadata),
-      );
+      const elements = await requestRoute(runtimeRouter, path, makeUtils(loadBuildMetadata));
       expect(elements?.ROUTE).toEqual([path, '']);
     }
   });

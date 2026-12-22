@@ -38,12 +38,8 @@ const GuideItem = ({ guide }: { guide: GuideItemProps }) => (
       className="bg-gray-950/90 group flex h-full flex-col rounded-xl border border-gray-800 p-4 transition-colors duration-300 ease-in-out hover:border-secondary sm:p-6"
     >
       <GuideTags tags={guide.tags} />
-      <h3 className="font-headline text-xl leading-tight sm:text-2xl">
-        {guide.title}
-      </h3>
-      <p className="mt-2 text-sm font-normal leading-snug text-white/60">
-        {guide.description}
-      </p>
+      <h3 className="font-headline text-xl leading-tight sm:text-2xl">{guide.title}</h3>
+      <p className="mt-2 text-sm font-normal leading-snug text-white/60">{guide.description}</p>
     </Link>
   </li>
 );
@@ -52,9 +48,7 @@ export const GuideList = ({ sections }: { sections: GuideSectionProps[] }) => (
   <div className="-mx-4 flex flex-col gap-12 sm:-mx-6 lg:-mx-12">
     {sections.map((section) => (
       <section key={section.category}>
-        <h2 className="font-label mb-4 text-sm font-bold text-secondary">
-          {section.category}
-        </h2>
+        <h2 className="font-label mb-4 text-sm font-bold text-secondary">{section.category}</h2>
         <ul className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
           {section.guides.map((guide) => (
             <GuideItem key={guide.slug} guide={guide} />

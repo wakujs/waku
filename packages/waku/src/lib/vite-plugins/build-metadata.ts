@@ -2,11 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type Plugin, type Rollup, normalizePath } from 'vite';
-import {
-  BUILD_METADATA_FILE,
-  DIST_SERVER,
-  IMMUTABLE_FILES_METADATA,
-} from '../constants.js';
+import { BUILD_METADATA_FILE, DIST_SERVER, IMMUTABLE_FILES_METADATA } from '../constants.js';
 import { joinPath } from '../utils-isomorphic/path.js';
 
 const forceRelativePath = (s: string) => (s.startsWith('.') ? s : './' + s);
@@ -38,9 +34,7 @@ export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
       if (code.includes(virtualModule)) {
         assert.equal(this.environment.name, 'rsc');
         const replacement = forceRelativePath(
-          normalizePath(
-            path.relative(path.join(chunk.fileName, '..'), BUILD_METADATA_FILE),
-          ),
+          normalizePath(path.relative(path.join(chunk.fileName, '..'), BUILD_METADATA_FILE)),
         );
         return code.replaceAll(virtualModule, () => replacement);
       }
@@ -50,10 +44,7 @@ export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
         rscBundle = bundle;
       } else if (this.environment.name === 'client') {
         immutableFiles = Object.values(bundle)
-          .filter(
-            (output) =>
-              output.immutable || rscBundle?.[output.fileName]?.immutable,
-          )
+          .filter((output) => output.immutable || rscBundle?.[output.fileName]?.immutable)
           .map((output) => output.fileName);
       }
     },
@@ -61,12 +52,7 @@ export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
       async handler(builder) {
         const viteConfig = builder.config;
         const rootDir = viteConfig.root;
-        const buildMetadataFile = joinPath(
-          rootDir,
-          distDir,
-          DIST_SERVER,
-          BUILD_METADATA_FILE,
-        );
+        const buildMetadataFile = joinPath(rootDir, distDir, DIST_SERVER, BUILD_METADATA_FILE);
         await writeFile(
           buildMetadataFile,
           `export const buildMetadata = new Map(${JSON.stringify([

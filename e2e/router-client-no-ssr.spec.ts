@@ -32,9 +32,7 @@ test.describe('router-client-no-ssr', () => {
 
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
     expect(rscRequests).toHaveLength(1);
-    expect(rscRequests[0]!.headers()['x-bootstrap-enhancer']).toBe(
-      'configured',
-    );
+    expect(rscRequests[0]!.headers()['x-bootstrap-enhancer']).toBe('configured');
   });
 
   for (const [container, query] of [
@@ -62,9 +60,7 @@ test.describe('router-client-no-ssr', () => {
 
       await page.goto(`http://localhost:${port}/missing${query}`);
 
-      await expect(
-        page.getByRole('heading', { name: 'Not Found' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Not Found' })).toBeVisible();
       await expect(page).toHaveURL(`http://localhost:${port}/missing${query}`);
       expect(rscRequests).toHaveLength(1);
       expect(errors).toEqual([]);

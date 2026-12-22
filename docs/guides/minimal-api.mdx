@@ -131,20 +131,12 @@ const handlers: Handlers = {
       return renderRsc({ App: <App name={input.rscPath || 'Waku'} /> });
     }
     if (input.type === 'http' && input.pathname === '/') {
-      return renderHtml(
-        await renderRsc({ App: <App name="Waku" /> }),
-        <Slot id="App" />,
-      );
+      return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />);
     }
     return null;
   },
 
-  handleBuild: async ({
-    renderRsc,
-    renderHtml,
-    rscPathToFileName,
-    generateFile,
-  }) => {
+  handleBuild: async ({ renderRsc, renderHtml, rscPathToFileName, generateFile }) => {
     const rscPath = '';
     const stream = await renderRsc({ App: <App name="Waku" /> });
     const [rscStream, htmlStream] = stream.tee();
@@ -162,10 +154,7 @@ export default adapter(handlers);
 ```tsx
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import {
-  Root_UNSTABLE as Root,
-  Slot_UNSTABLE as Slot,
-} from 'waku/minimal/client';
+import { Root_UNSTABLE as Root, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 
 const rootElement = (
   <StrictMode>
@@ -304,11 +293,9 @@ if (input.type === 'http' && input.pathname === '/') {
       await handlePost(result.formData);
     }
   }
-  return renderHtml(
-    await renderRsc({ App: <App name="Waku" /> }),
-    <Slot id="App" />,
-    { formState },
-  );
+  return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />, {
+    formState,
+  });
 }
 ```
 
@@ -316,10 +303,7 @@ if (input.type === 'http' && input.pathname === '/') {
 
 ```tsx
 if (input.type === 'http' && input.pathname === '/') {
-  return renderHtml(
-    await renderRsc({ App: <App name="Waku" /> }),
-    <Slot id="App" />,
-  );
+  return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />);
 }
 
 if (input.type === 'http' && input.pathname === '/api/hello') {
@@ -564,10 +548,7 @@ A standard bootstrap looks like this:
 ```tsx
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import {
-  Root_UNSTABLE as Root,
-  Slot_UNSTABLE as Slot,
-} from 'waku/minimal/client';
+import { Root_UNSTABLE as Root, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 
 const rootElement = (
   <StrictMode>
@@ -668,8 +649,7 @@ const useRefetch = () => {
   const fetchRsc = useFetchRsc();
   const mergeElements = useMergeElements();
   return useCallback(
-    (rscPath: string, rscParams?: unknown) =>
-      mergeElements(fetchRsc(rscPath, rscParams)),
+    (rscPath: string, rscParams?: unknown) => mergeElements(fetchRsc(rscPath, rscParams)),
     [fetchRsc, mergeElements],
   );
 };
@@ -747,9 +727,7 @@ merge or for React to render the update. To apply client entries only on success
 transform the response before merging:
 
 ```tsx
-mergeElements(
-  response.then((received) => combineElements(received, clientElements)),
-);
+mergeElements(response.then((received) => combineElements(received, clientElements)));
 ```
 
 Use `combineElements` when retaining server entries so their etags follow their
@@ -777,10 +755,7 @@ Configure the array in your [client entry](https://github.com/wakujs/waku/blob/m
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
-import {
-  Root_UNSTABLE as Root,
-  Slot_UNSTABLE as Slot,
-} from 'waku/minimal/client';
+import { Root_UNSTABLE as Root, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 import type { Unstable_RscEnhancer } from 'waku/minimal/client';
 
 const createLocaleEnhancer =
@@ -791,8 +766,7 @@ const createLocaleEnhancer =
       ...options,
       fetch: (input, init) => {
         const headers = new Headers(
-          init?.headers ??
-            (input instanceof Request ? input.headers : undefined),
+          init?.headers ?? (input instanceof Request ? input.headers : undefined),
         );
         headers.set('accept-language', getLocale());
         return options.fetch(input, { ...init, headers });
@@ -869,10 +843,7 @@ export default adapter({
       return renderRsc({ App: <App name={input.rscPath || 'Waku'} /> });
     }
     if (input.type === 'http' && input.pathname === '/') {
-      return renderHtml(
-        await renderRsc({ App: <App name="Waku" /> }),
-        <Slot id="App" />,
-      );
+      return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />);
     }
     return null;
   },
@@ -909,11 +880,9 @@ Server actions often return HTML rather than a bare RSC payload so that the same
 if (input.type === 'http' && input.pathname === '/') {
   const result = input.tryAction ? await input.tryAction() : undefined;
   const formState = result?.action ? result.formState : undefined;
-  return renderHtml(
-    await renderRsc({ App: <App name="Waku" /> }),
-    <Slot id="App" />,
-    { formState },
-  );
+  return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />, {
+    formState,
+  });
 }
 ```
 

@@ -11,9 +11,7 @@ export type Etags = Record<string, Etag>;
 export function isValidEtag(value: unknown): value is Etag {
   return (
     value === IMMUTABLE_ETAG ||
-    (typeof value === 'string' &&
-      value !== '' &&
-      /^[\x20-\x7e\xa0-\xff]+$/.test(value))
+    (typeof value === 'string' && value !== '' && /^[\x20-\x7e\xa0-\xff]+$/.test(value))
   );
 }
 

@@ -38,10 +38,7 @@ import {
   isMetaKey,
   isStaticFromElements,
 } from '../isomorphic-utils/router-protocol.js';
-import {
-  canPaintInstantOverlay,
-  useStartInstantPaint,
-} from './instant-navigation.js';
+import { canPaintInstantOverlay, useStartInstantPaint } from './instant-navigation.js';
 import { dispatchChangeRoute } from './router-context.js';
 import type { ChangeRoute, ChangeRouteOptions } from './router-context.js';
 import {
@@ -164,10 +161,7 @@ export function useNavigation(
     const originalState = routerState.originalState ?? routerState;
     const applied = appliedRef.current?.state === originalState;
     if (!applied || appliedRef.current?.href !== destinationHref) {
-      commitHistory(
-        new URL(destinationHref),
-        applied ? 'replace' : routerState.history,
-      );
+      commitHistory(new URL(destinationHref), applied ? 'replace' : routerState.history);
     }
     appliedRef.current = { state: originalState, href: destinationHref };
     if (applied || !routerState.scroll) {
@@ -209,8 +203,7 @@ export function useNavigation(
       }
       const elements = getElements();
       const settledRoute =
-        getRouterState(elements)?.failedFrom ??
-        resolveSettledRoute(elements, initialRoute);
+        getRouterState(elements)?.failedFrom ?? resolveSettledRoute(elements, initialRoute);
       const retainedElements = requestRef.current?.base;
       const base = retainedElements ?? elements;
       let responseFallback: Elements | undefined;
@@ -226,15 +219,11 @@ export function useNavigation(
             responseFallback && represented
               ? combineElements(prev, responseFallback, {
                   filter: (key) =>
-                    typeof key === 'string' &&
-                    !represented.has(key) &&
-                    !Object.hasOwn(prev, key),
+                    typeof key === 'string' && !represented.has(key) && !Object.hasOwn(prev, key),
                 })
               : prev;
           const cachedElements =
-            slotId && responseFallback && slotId in responseFallback
-              ? responseFallback
-              : base;
+            slotId && responseFallback && slotId in responseFallback ? responseFallback : base;
           if (slotId && !(slotId in available) && slotId in cachedElements) {
             available = combineElements(available, cachedElements, {
               filter: (key) => key === slotId,
@@ -250,23 +239,14 @@ export function useNavigation(
         options.adopt !== undefined ||
         (options.refetch ??
           (!isSameRscRoute(nextRoute, settledRoute) ||
-            !isSameRscRoute(
-              nextRoute,
-              getRouteFromElements(base) ?? settledRoute,
-            )));
+            !isSameRscRoute(nextRoute, getRouteFromElements(base) ?? settledRoute)));
       const canReuseStatic =
-        options.adopt === undefined &&
-        cache.canReuseStaticRoute(nextRoute, base);
+        options.adopt === undefined && cache.canReuseStaticRoute(nextRoute, base);
       if (
         options.pendingTransition &&
         shouldRefetch &&
         !canReuseStatic &&
-        !canPaintInstantOverlay(
-          cache,
-          options.follows ?? 0,
-          nextRoute,
-          getElements(),
-        )
+        !canPaintInstantOverlay(cache, options.follows ?? 0, nextRoute, getElements())
       ) {
         const schedule = options.pendingTransition;
         return new Promise<void>((resolve, reject) => {
@@ -302,16 +282,13 @@ export function useNavigation(
       if (import.meta.hot) {
         registerRscReloadListener(() => {}, { replace: true });
       }
-      const routeUrl = options.url
-        ? withDocumentAuthority(options.url)
-        : getRouteUrl(nextRoute);
+      const routeUrl = options.url ? withDocumentAuthority(options.url) : getRouteUrl(nextRoute);
       const initialAttempt: NavigationAttempt = {
         route: nextRoute,
         url: routeUrl,
         follows: options.follows ?? 0,
       };
-      const requestedPathChanged =
-        initialAttempt.route.path !== settledRoute.path;
+      const requestedPathChanged = initialAttempt.route.path !== settledRoute.path;
       const createStateForAttempt = (
         attempt: NavigationAttempt,
         history: HistoryIntent,
@@ -319,28 +296,21 @@ export function useNavigation(
         createRouterState(attempt.route, attempt.url, {
           history,
           scroll: options.shouldScroll,
-          pathChanged:
-            requestedPathChanged || attempt.route.path !== settledRoute.path,
+          pathChanged: requestedPathChanged || attempt.route.path !== settledRoute.path,
           follows: attempt.follows,
         });
-      const initialState = createStateForAttempt(
-        initialAttempt,
-        options.history,
-      );
+      const initialState = createStateForAttempt(initialAttempt, options.history);
       if (canReuseStatic || !shouldRefetch) {
         const routePatch = {
           [ROUTE_ID]: [nextRoute.path, nextRoute.query],
-          [INTENT_ID]: isSameRscRoute(nextRoute, settledRoute)
-            ? getElements()[INTENT_ID]
-            : null,
+          [INTENT_ID]: isSameRscRoute(nextRoute, settledRoute) ? getElements()[INTENT_ID] : null,
           ...(canReuseStatic ? { [IS_STATIC_ID]: true } : {}),
         };
         request.queuedState = initialState;
         const patch = combineElements(routePatch, {
           [ROUTER_STATE_ID]: initialState,
         });
-        request.base =
-          options.refetch === false ? patch : combineElements(base, patch);
+        request.base = options.refetch === false ? patch : combineElements(base, patch);
         void mergeElements(patch, mergeWithCachedRoute);
         return;
       }
@@ -348,9 +318,7 @@ export function useNavigation(
       const instantResponse = options.instant
         ? startInstantPaint(initialAttempt, initialState, controller.signal)
         : undefined;
-      const instantBase = instantResponse
-        ? cache.getPrefetchedElements(nextRoute)
-        : undefined;
+      const instantBase = instantResponse ? cache.getPrefetchedElements(nextRoute) : undefined;
       const loadPatch = async (): Promise<Elements> => {
         const adopt = options.adopt ?? instantResponse;
         const outcome = await cache.load(nextRoute, {
@@ -370,8 +338,7 @@ export function useNavigation(
           return {};
         }
         const historyIntent =
-          outcome.follows > initialFollows &&
-          (instantResponse || options.history === null)
+          outcome.follows > initialFollows && (instantResponse || options.history === null)
             ? 'replace'
             : options.history;
         if (outcome.type === 'leave') {
@@ -427,17 +394,14 @@ export function useNavigation(
           throw error;
         }
         const adopted =
-          outcome.type === 'loaded' &&
-          !!instantResponse &&
-          outcome.follows === initialFollows;
+          outcome.type === 'loaded' && !!instantResponse && outcome.follows === initialFollows;
         const responsePatch =
           outcome.type === 'reused'
             ? {
                 [ROUTE_ID]: [outcome.route.path, outcome.route.query],
                 [INTENT_ID]: null,
                 [IS_STATIC_ID]:
-                  cache.canReuseStaticRoute(outcome.route, base) ||
-                  isStaticFromElements(base),
+                  cache.canReuseStaticRoute(outcome.route, base) || isStaticFromElements(base),
               }
             : outcome.elements;
         const destination = resolveServerRedirect(
@@ -470,23 +434,17 @@ export function useNavigation(
             ? combineElements(instantBase, responsePatch)
             : responsePatch;
           return combineElements({}, patch, {
-            filter: (key) =>
-              key === ROUTER_STATE_ID ||
-              (typeof key === 'string' && isMetaKey(key)),
+            filter: (key) => key === ROUTER_STATE_ID || (typeof key === 'string' && isMetaKey(key)),
           });
         }
         const responseRoute = getRouteFromElements(patch);
         if (
           responseRoute &&
-          !isSameRscRoute(
-            responseRoute,
-            instantResponse ? initialAttempt.route : settledRoute,
-          )
+          !isSameRscRoute(responseRoute, instantResponse ? initialAttempt.route : settledRoute)
         ) {
           const slotId = getRouteSlotId(responseRoute.path);
           const routePatch = combineElements({}, patch, {
-            filter: (key) =>
-              typeof key === 'string' && (key === slotId || isMetaKey(key)),
+            filter: (key) => typeof key === 'string' && (key === slotId || isMetaKey(key)),
           });
           startTransition(() => {
             void mergeElements(routePatch, mergeWithCachedRoute);
@@ -547,8 +505,7 @@ export function useNavigation(
       const current = getSettledRoute();
       const sameRoute =
         current.path === nextRoute.path &&
-        (isStaticFromElements(responseElements) ||
-          current.query === nextRoute.query);
+        (isStaticFromElements(responseElements) || current.query === nextRoute.query);
       const is404 = nextRoute.path === '/404';
       await dispatchChangeRoute(changeRoute, sameRoute ? current : nextRoute, {
         adopt: Promise.resolve(responseElements),
@@ -574,10 +531,7 @@ export function useNavigation(
       }
       startTransition(() => {
         changeRoute(nextRoute, {
-          shouldScroll: shouldScrollForRouteChange(
-            nextRoute,
-            getSettledRoute(),
-          ),
+          shouldScroll: shouldScrollForRouteChange(nextRoute, getSettledRoute()),
           history: 'replace',
           // keep the url the browser moved to; an interceptor rewrite replaces it
           url: isSameRoute(nextRoute, popped)

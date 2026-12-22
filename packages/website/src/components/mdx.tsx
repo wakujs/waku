@@ -71,9 +71,7 @@ export const components = {
       'text-white/80 underline decoration-white/60 decoration-1 transition-colors duration-300 ease-in-out hover:text-white';
 
     // Docs also read on GitHub link to waku.gg with absolute URLs
-    const to = href?.startsWith('https://waku.gg/')
-      ? href.slice('https://waku.gg'.length)
-      : href;
+    const to = href?.startsWith('https://waku.gg/') ? href.slice('https://waku.gg'.length) : href;
 
     if (to?.startsWith('/')) {
       return (
@@ -92,13 +90,7 @@ export const components = {
     }
 
     return (
-      <a
-        href={href}
-        className={classNames}
-        target="_blank"
-        rel="noreferrer"
-        {...rest}
-      >
+      <a href={href} className={classNames} target="_blank" rel="noreferrer" {...rest}>
         {children}
       </a>
     );
@@ -206,9 +198,7 @@ export const components = {
               Note
             </div>
           </div>
-          <div className="*:text-sm! *:text-white/60! last:*:mb-0! sm:*:text-base!">
-            {children}
-          </div>
+          <div className="*:text-sm! *:text-white/60! last:*:mb-0! sm:*:text-base!">{children}</div>
         </blockquote>
       </div>
     );

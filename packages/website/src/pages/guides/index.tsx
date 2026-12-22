@@ -10,10 +10,7 @@ export default async function GuidesIndexPage() {
 
   return (
     <Page>
-      <Meta
-        title="Waku guides"
-        description="The guides for working with Waku."
-      />
+      <Meta title="Waku guides" description="The guides for working with Waku." />
       <PostListContainer>
         <GuideList sections={guideSections} />
       </PostListContainer>

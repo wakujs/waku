@@ -22,9 +22,7 @@ describe('fsRouter', () => {
   it.each(['./pages/about.tsx', '../pages/about.tsx', '/pages/about.tsx'])(
     'serves a page from the glob key %s',
     async (key) => {
-      const renderRsc = vi.fn(async (_elements: Record<string, unknown>) =>
-        makeStream(),
-      );
+      const renderRsc = vi.fn(async (_elements: Record<string, unknown>) => makeStream());
       const router = fsRouter({
         [key]: async () => ({
           default: About,
@@ -54,9 +52,7 @@ describe('fsRouter', () => {
 
 describe('fsRouter params', () => {
   it('passes a [path] param in params, next to the path prop', async () => {
-    const renderRsc = vi.fn(async (_elements: Record<string, unknown>) =>
-      makeStream(),
-    );
+    const renderRsc = vi.fn(async (_elements: Record<string, unknown>) => makeStream());
     const router = fsRouter({
       './pages/[path].tsx': async () => ({
         default: About,

@@ -50,10 +50,7 @@ test('serves the static build only for the token in the worker env', async () =>
   ]) {
     expect((await request(headers)).status, JSON.stringify(headers)).toBe(404);
   }
-  expect(
-    (await entry.fetch(new Request(buildPath), {})).status,
-    'no token in env',
-  ).toBe(404);
+  expect((await entry.fetch(new Request(buildPath), {})).status, 'no token in env').toBe(404);
   expect(handleBuild).not.toHaveBeenCalled();
 
   const response = await request({ [tokenHeader]: 'token' });

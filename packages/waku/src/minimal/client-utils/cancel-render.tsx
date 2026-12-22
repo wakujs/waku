@@ -27,9 +27,7 @@ class CancellationBoundary extends Component<
     { children }: { children: ReactNode },
     state: { element: ReactNode },
   ) {
-    return children === state.element
-      ? null
-      : { element: children, failure: undefined };
+    return children === state.element ? null : { element: children, failure: undefined };
   }
 
   static getDerivedStateFromError(error: unknown) {

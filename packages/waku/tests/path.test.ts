@@ -10,9 +10,7 @@ import {
 import { addBase } from '../src/router/isomorphic-utils/route-path.js';
 
 function matchPath(path: string, input: string) {
-  return new RegExp(pathSpecToRegExpSource(parsePathWithSlug(path))).test(
-    input,
-  );
+  return new RegExp(pathSpecToRegExpSource(parsePathWithSlug(path))).test(input);
 }
 
 describe('pathSpecToRegExpSource', () => {
@@ -85,9 +83,7 @@ describe('parsePathWithSlug', () => {
   });
 
   test('parses prefixed slug u-[id]', () => {
-    expect(parsePathWithSlug('/u-[id]')).toEqual([
-      { type: 'group', name: 'id', prefix: 'u-' },
-    ]);
+    expect(parsePathWithSlug('/u-[id]')).toEqual([{ type: 'group', name: 'id', prefix: 'u-' }]);
   });
 
   test('parses suffixed slug [id]-profile', () => {
@@ -282,9 +278,7 @@ describe('addBase', () => {
     expect(addBase('/x', '/app/')).toBe('/app/x');
     expect(addBase('/x', '/')).toBe('/x');
     expect(addBase('//other.example/x', '/app/')).toBe('//other.example/x');
-    expect(addBase('https://other.example/x', '/app/')).toBe(
-      'https://other.example/x',
-    );
+    expect(addBase('https://other.example/x', '/app/')).toBe('https://other.example/x');
   });
 });
 
@@ -296,9 +290,7 @@ describe('URL path matching', () => {
     const cafe = parsePathWithSlug('/caf\u00e9');
     expect(getPathMapping(cafe, '/caf%C3%A9')).toEqual({});
     expect(getPathMapping(cafe, '/caf%c3%a9')).toBe(null);
-    expect(
-      getPathMapping(parsePathWithSlug('/caf%C3%A9'), '/caf%25C3%25A9'),
-    ).toEqual({});
+    expect(getPathMapping(parsePathWithSlug('/caf%C3%A9'), '/caf%25C3%25A9')).toEqual({});
   });
 
   test('decodes params once', () => {
@@ -307,33 +299,22 @@ describe('URL path matching', () => {
       slug: 'caf\u00e9',
     });
     expect(getPathMapping(slug, '/blog/a%252Fb')).toEqual({ slug: 'a%2Fb' });
-    expect(getPathMapping(parsePathWithSlug('/[...rest]'), '/a/b%20c')).toEqual(
-      { rest: ['a', 'b c'] },
-    );
-    expect(
-      getPathMapping(
-        parsePathWithSlug('/post-[id].html'),
-        '/post-caf%C3%A9.html',
-      ),
-    ).toEqual({ id: 'caf\u00e9' });
+    expect(getPathMapping(parsePathWithSlug('/[...rest]'), '/a/b%20c')).toEqual({
+      rest: ['a', 'b c'],
+    });
+    expect(getPathMapping(parsePathWithSlug('/post-[id].html'), '/post-caf%C3%A9.html')).toEqual({
+      id: 'caf\u00e9',
+    });
   });
 
   test('does not match malformed percent-encoding', () => {
-    expect(
-      getPathMapping(parsePathWithSlug('/blog/[slug]'), '/blog/%E0%A4%A'),
-    ).toBe(null);
-    expect(getPathMapping(parsePathWithSlug('/[...rest]'), '/a/%E0%A4%A')).toBe(
-      null,
-    );
+    expect(getPathMapping(parsePathWithSlug('/blog/[slug]'), '/blog/%E0%A4%A')).toBe(null);
+    expect(getPathMapping(parsePathWithSlug('/[...rest]'), '/a/%E0%A4%A')).toBe(null);
   });
 
   test('encodes path text and decodes file names', () => {
-    expect(encodePath('/s/caf\u00e9/a b/100%/$[x]')).toBe(
-      '/s/caf%C3%A9/a%20b/100%25/$[x]',
-    );
-    expect(decodeFileName('/s/caf%C3%A9/a%20b/100%25')).toBe(
-      '/s/caf\u00e9/a b/100%',
-    );
+    expect(encodePath('/s/caf\u00e9/a b/100%/$[x]')).toBe('/s/caf%C3%A9/a%20b/100%25/$[x]');
+    expect(decodeFileName('/s/caf%C3%A9/a%20b/100%25')).toBe('/s/caf\u00e9/a b/100%');
     for (const fileName of [
       '/posts%2F%2Fa',
       '/a%5Cb',
@@ -343,9 +324,7 @@ describe('URL path matching', () => {
       '/blog/%00',
       '/blog/%0A',
     ]) {
-      expect(() => decodeFileName(fileName), fileName).toThrow(
-        'Invalid file name: ' + fileName,
-      );
+      expect(() => decodeFileName(fileName), fileName).toThrow('Invalid file name: ' + fileName);
     }
     expect(pathSpecToRegExpSource(parsePathWithSlug('/\u4e2d\u6587'))).toBe(
       '^/%E4%B8%AD%E6%96%87$',

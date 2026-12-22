@@ -18,9 +18,7 @@ const useRefetch = () => {
     (rscPath: string, slotId: string) => {
       const isSlot = (key: string | symbol) => key === slotId;
       return mergeElements(
-        fetchRsc(rscPath).then((next) =>
-          combineElements({}, next, { filter: isSlot }),
-        ),
+        fetchRsc(rscPath).then((next) => combineElements({}, next, { filter: isSlot })),
       );
     },
     [fetchRsc, mergeElements],

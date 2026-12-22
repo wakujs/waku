@@ -20,10 +20,7 @@ type Elements = Record<string, unknown>;
 const { createFromReadableStream } = createRequire(import.meta.url)(
   'react-server-dom-webpack/client.edge',
 ) as {
-  createFromReadableStream: (
-    stream: ReadableStream,
-    options: unknown,
-  ) => Promise<Elements>;
+  createFromReadableStream: (stream: ReadableStream, options: unknown) => Promise<Elements>;
 };
 
 const fetchRsc = vi.fn<FetchRsc>();
@@ -98,9 +95,7 @@ describe('load', () => {
     fetchRsc
       .mockResolvedValueOnce({
         [ROUTE_ID]: ['/gate', ''],
-        [INTENT_ID]: Promise.resolve(
-          JSON.stringify({ status: 307, location: '/next#comments' }),
-        ),
+        [INTENT_ID]: Promise.resolve(JSON.stringify({ status: 307, location: '/next#comments' })),
       })
       .mockResolvedValueOnce(elements);
     const outcome = await cache.load(
@@ -121,11 +116,8 @@ describe('load', () => {
       location: 'https://other.example/done',
     });
     const elements = await createFromReadableStream(
-      new Response(
-        '0:{"ROUTE":["/next",""],"INTENT":"$@1"}\n1:' +
-          JSON.stringify(intent) +
-          '\n',
-      ).body!,
+      new Response('0:{"ROUTE":["/next",""],"INTENT":"$@1"}\n1:' + JSON.stringify(intent) + '\n')
+        .body!,
       {
         serverConsumerManifest: {
           moduleMap: {},
@@ -151,9 +143,7 @@ describe('load', () => {
       [getRouteSlotId('/gate')]: 'skipped',
       [ETAGS_ID]: { [getRouteSlotId('/gate')]: 1 },
       [ROUTE_ID]: ['/gate', ''],
-      [INTENT_ID]: Promise.resolve(
-        JSON.stringify({ status: 307, location: '/done' }),
-      ),
+      [INTENT_ID]: Promise.resolve(JSON.stringify({ status: 307, location: '/done' })),
     });
     const destination = {
       [getRouteSlotId('/done')]: 'destination',
@@ -233,10 +223,7 @@ describe('load', () => {
   });
 
   it('reuses when refetch is false', async () => {
-    const outcome = await cache.load(
-      route('/next'),
-      baseOpts({ refetch: false }),
-    );
+    const outcome = await cache.load(route('/next'), baseOpts({ refetch: false }));
     expect(outcome.type).toBe('reused');
     expect(fetchRsc).not.toHaveBeenCalled();
   });
@@ -244,44 +231,39 @@ describe('load', () => {
   it.each([
     { intent: { status: 307, location: '/done' }, destination: '/done' },
     { intent: { status: 404 }, destination: '/404' },
-  ])(
-    'follows a redirect through a prefetched $intent intent',
-    async ({ intent, destination }) => {
-      fetchRsc.mockResolvedValueOnce({
-        [ROUTE_ID]: ['/gate', ''],
-        [INTENT_ID]: Promise.resolve(JSON.stringify(intent)),
-      });
-      cache.prefetchRoute(route('/gate'));
-      const elements = { [ROUTE_ID]: [destination, ''] };
-      fetchRsc
-        .mockResolvedValueOnce({
-          [ROUTE_ID]: ['/next', ''],
-          [INTENT_ID]: Promise.resolve(
-            JSON.stringify({ status: 307, location: '/gate' }),
-          ),
-        })
-        .mockResolvedValueOnce(elements);
-      const outcome = await cache.load(
-        route('/next'),
-        baseOpts({
-          has404: true,
-          url: new URL('/next', window.location.href),
-          base: { [getRouteSlotId('/gate')]: 'Cached gate' },
-        }),
-      );
-      expect(outcome).toMatchObject({
-        type: 'loaded',
-        route: route(destination),
-        follows: 2,
-        elements,
-      });
-      expect(fetchRsc.mock.calls.map(([path]) => path)).toEqual([
-        encodeRoutePath('/gate'),
-        encodeRoutePath('/next'),
-        encodeRoutePath(destination),
-      ]);
-    },
-  );
+  ])('follows a redirect through a prefetched $intent intent', async ({ intent, destination }) => {
+    fetchRsc.mockResolvedValueOnce({
+      [ROUTE_ID]: ['/gate', ''],
+      [INTENT_ID]: Promise.resolve(JSON.stringify(intent)),
+    });
+    cache.prefetchRoute(route('/gate'));
+    const elements = { [ROUTE_ID]: [destination, ''] };
+    fetchRsc
+      .mockResolvedValueOnce({
+        [ROUTE_ID]: ['/next', ''],
+        [INTENT_ID]: Promise.resolve(JSON.stringify({ status: 307, location: '/gate' })),
+      })
+      .mockResolvedValueOnce(elements);
+    const outcome = await cache.load(
+      route('/next'),
+      baseOpts({
+        has404: true,
+        url: new URL('/next', window.location.href),
+        base: { [getRouteSlotId('/gate')]: 'Cached gate' },
+      }),
+    );
+    expect(outcome).toMatchObject({
+      type: 'loaded',
+      route: route(destination),
+      follows: 2,
+      elements,
+    });
+    expect(fetchRsc.mock.calls.map(([path]) => path)).toEqual([
+      encodeRoutePath('/gate'),
+      encodeRoutePath('/next'),
+      encodeRoutePath(destination),
+    ]);
+  });
 
   it('fetches by encoded rscPath and returns the loaded attempt', async () => {
     const elements = { [ROUTE_ID]: ['/next', ''] };
@@ -351,10 +333,7 @@ describe('load', () => {
     );
     cache.prefetchRoute(route('/next'));
     const pendingA = cache.load(route('/next'), baseOpts());
-    const pendingB = cache.load(
-      route('/next'),
-      baseOpts({ signal: controllerB.signal }),
-    );
+    const pendingB = cache.load(route('/next'), baseOpts({ signal: controllerB.signal }));
     controllerB.abort();
     await expect(pendingB).resolves.toEqual({ type: 'aborted' });
     rejectFetch(createBuildIdMismatchForTest());
@@ -364,10 +343,7 @@ describe('load', () => {
   it('returns aborted when the signal is already aborted', async () => {
     const controller = new AbortController();
     controller.abort();
-    const outcome = await cache.load(
-      route('/next'),
-      baseOpts({ signal: controller.signal }),
-    );
+    const outcome = await cache.load(route('/next'), baseOpts({ signal: controller.signal }));
     expect(outcome).toEqual({ type: 'aborted' });
     expect(fetchRsc).not.toHaveBeenCalled();
   });
@@ -377,15 +353,10 @@ describe('load', () => {
     fetchRsc.mockImplementation(
       (_path, _params, options) =>
         new Promise((_, reject) => {
-          options?.signal?.addEventListener('abort', () =>
-            reject(options.signal!.reason),
-          );
+          options?.signal?.addEventListener('abort', () => reject(options.signal!.reason));
         }),
     );
-    const pending = cache.load(
-      route('/next'),
-      baseOpts({ signal: controller.signal }),
-    );
+    const pending = cache.load(route('/next'), baseOpts({ signal: controller.signal }));
     controller.abort();
     await expect(pending).resolves.toEqual({ type: 'aborted' });
   });
@@ -440,10 +411,7 @@ describe('load', () => {
   it('an aborted adopt is aborted, not failed', async () => {
     const controller = new AbortController();
     const adopt = new Promise<Elements>(() => {});
-    const pending = cache.load(
-      route('/next'),
-      baseOpts({ adopt, signal: controller.signal }),
-    );
+    const pending = cache.load(route('/next'), baseOpts({ adopt, signal: controller.signal }));
     controller.abort();
     await expect(pending).resolves.toEqual({ type: 'aborted' });
     expect(fetchRsc).not.toHaveBeenCalled();

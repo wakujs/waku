@@ -40,9 +40,7 @@ export default createServerEntryAdapter(
       app.use(serveStatic({ root: publicDir }));
     }
     if (bodyLimitOptions !== false) {
-      app.use(
-        bodyLimit(bodyLimitOptions ?? { maxSize: DEFAULT_BODY_LIMIT_MAX_SIZE }),
-      );
+      app.use(bodyLimit(bodyLimitOptions ?? { maxSize: DEFAULT_BODY_LIMIT_MAX_SIZE }));
     }
     for (const middlewareFn of middlewareFns) {
       app.use(middlewareFn({ app }));
@@ -57,9 +55,7 @@ export default createServerEntryAdapter(
       build: processBuild,
       buildOptions,
       buildEnhancers: ['waku/adapters/aws-lambda-build-enhancer'],
-      INTERNAL_handle: options?.streaming
-        ? honoAwsLambda.streamHandle
-        : honoAwsLambda.handle,
+      INTERNAL_handle: options?.streaming ? honoAwsLambda.streamHandle : honoAwsLambda.handle,
     };
   },
 );

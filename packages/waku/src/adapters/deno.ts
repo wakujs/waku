@@ -20,9 +20,7 @@ export default createServerEntryAdapter(
     { processRequest, processBuild, config },
     options?: {
       bodyLimit?: Parameters<typeof bodyLimit>[0] | false;
-      middlewareFns?: ((opts: {
-        app: HonoForDevAndBuild;
-      }) => MiddlewareHandler)[];
+      middlewareFns?: ((opts: { app: HonoForDevAndBuild }) => MiddlewareHandler)[];
       middlewareModules?: Record<string, () => Promise<unknown>>;
     },
   ) => {
@@ -40,9 +38,7 @@ export default createServerEntryAdapter(
       app.use(serveStatic({ root: path.join(config.distDir, DIST_PUBLIC) }));
     }
     if (bodyLimitOptions !== false) {
-      app.use(
-        bodyLimit(bodyLimitOptions ?? { maxSize: DEFAULT_BODY_LIMIT_MAX_SIZE }),
-      );
+      app.use(bodyLimit(bodyLimitOptions ?? { maxSize: DEFAULT_BODY_LIMIT_MAX_SIZE }));
     }
     for (const middlewareFn of middlewareFns) {
       app.use(middlewareFn({ app }));

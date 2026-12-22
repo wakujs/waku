@@ -9,15 +9,11 @@ import type { RuntimeConfig, SliceConfig } from './config.js';
 import { assertNonReservedSlotId } from './element-ids.js';
 
 const is404 = (pathSpec: PathSpec) =>
-  pathSpec.length === 1 &&
-  pathSpec[0]!.type === 'literal' &&
-  pathSpec[0]!.name === '404';
+  pathSpec.length === 1 && pathSpec[0]!.type === 'literal' && pathSpec[0]!.name === '404';
 
 export type ConfigRegistry = ReturnType<typeof createConfigRegistry>;
 
-export function createConfigRegistry(
-  getConfigs: () => Promise<Iterable<RuntimeConfig>>,
-) {
+export function createConfigRegistry(getConfigs: () => Promise<Iterable<RuntimeConfig>>) {
   let cachedConfigs: RuntimeConfig[] | undefined;
   let cachedHas404 = false;
 
@@ -28,16 +24,12 @@ export function createConfigRegistry(
         Object.keys(item.elements).forEach(assertNonReservedSlotId);
       } else if (item.type === 'slice') {
         if (item.isStatic && item.pathSpec) {
-          throw new Error(
-            `defineRouter: static slice "${item.id}" cannot have a pathSpec`,
-          );
+          throw new Error(`defineRouter: static slice "${item.id}" cannot have a pathSpec`);
         }
       }
     });
     cachedConfigs = configs;
-    cachedHas404 = configs.some(
-      (item) => item.type === 'route' && is404(item.pathSpec),
-    );
+    cachedHas404 = configs.some((item) => item.type === 'route' && is404(item.pathSpec));
   };
 
   const getAll = (): RuntimeConfig[] => {
@@ -69,9 +61,7 @@ export function createConfigRegistry(
 
   const findSliceConfig = (
     sliceId: string,
-  ):
-    | { sliceConfig: SliceConfig; params?: Record<string, string | string[]> }
-    | undefined => {
+  ): { sliceConfig: SliceConfig; params?: Record<string, string | string[]> } | undefined => {
     const slicePath = '/' + encodePath(sliceId);
     for (const item of getAll()) {
       if (item.type !== 'slice') {

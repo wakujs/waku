@@ -55,11 +55,7 @@ export const ContactForm = ({ sendMessage }) => {
 
   return (
     <>
-      <textarea
-        value={message}
-        onChange={(event) => setMessage(event.target.value)}
-        rows={4}
-      />
+      <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={4} />
       <button onClick={() => sendMessage(message)}>Send message</button>
     </>
   );

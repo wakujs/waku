@@ -41,9 +41,7 @@ test.describe(`ssr-nonce`, () => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await expect(page.getByTestId('title')).toHaveText('Nonce Test');
-    await expect(page.getByTestId('message')).toHaveText(
-      'Hello from SSR with nonce!',
-    );
+    await expect(page.getByTestId('message')).toHaveText('Hello from SSR with nonce!');
 
     // No CSP violations should occur
     expect(cspViolations).toHaveLength(0);

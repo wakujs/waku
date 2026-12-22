@@ -6,21 +6,14 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import rsc from '@vitejs/plugin-rsc';
 import type { HotPayload, InlineConfig, ViteDevServer } from 'vite';
-import {
-  createServer,
-  isFileLoadingAllowed,
-  normalizePath,
-  resolveConfig,
-} from 'vite';
+import { createServer, isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import {
   VITE_DEFAULT_FS_DENY_FOR_TEST,
   privateDirPlugin,
 } from '../src/lib/vite-plugins/private-dir.js';
 
-const root = normalizePath(
-  mkdtempSync(path.join(tmpdir(), 'waku (private) [dir]+')),
-);
+const root = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku (private) [dir]+')));
 const inlineConfig = (overrides: InlineConfig = {}): InlineConfig => ({
   root,
   configFile: false,
@@ -53,10 +46,7 @@ const startRscServer = async () => {
     configFile: false,
     logLevel: 'silent',
     server: { host: '127.0.0.1' },
-    plugins: [
-      rsc({ serverHandler: false }),
-      privateDirPlugin({ privateDir: 'private' }),
-    ],
+    plugins: [rsc({ serverHandler: false }), privateDirPlugin({ privateDir: 'private' })],
   });
   onTestFinished(async () => {
     await rscServer.close();
@@ -113,10 +103,7 @@ test('keeps serving other files and routes', async () => {
 
 test("keeps Vite's default deny list", async () => {
   expect(await requestStatus('/.env')).toBe(403);
-  const config = await resolveConfig(
-    { root, configFile: false, logLevel: 'silent' },
-    'serve',
-  );
+  const config = await resolveConfig({ root, configFile: false, logLevel: 'silent' }, 'serve');
   expect(config.server.fs.deny).toEqual(VITE_DEFAULT_FS_DENY_FOR_TEST);
 });
 
@@ -126,15 +113,9 @@ test("keeps the user's deny list", async () => {
     'serve',
   );
   expect(config.server.fs.deny).toEqual(['*.secret', expect.any(String)]);
-  expect(isFileLoadingAllowed(config as never, `${root}/private/hi.txt`)).toBe(
-    false,
-  );
-  expect(isFileLoadingAllowed(config as never, `${root}/Private/hi.txt`)).toBe(
-    false,
-  );
-  expect(isFileLoadingAllowed(config as never, `${root}/src/hi.txt`)).toBe(
-    true,
-  );
+  expect(isFileLoadingAllowed(config as never, `${root}/private/hi.txt`)).toBe(false);
+  expect(isFileLoadingAllowed(config as never, `${root}/Private/hi.txt`)).toBe(false);
+  expect(isFileLoadingAllowed(config as never, `${root}/src/hi.txt`)).toBe(true);
 });
 
 test('denies a custom privateDir only', async () => {
@@ -142,15 +123,9 @@ test('denies a custom privateDir only', async () => {
     inlineConfig({ plugins: [privateDirPlugin({ privateDir: 'secrets' })] }),
     'serve',
   );
-  expect(isFileLoadingAllowed(config as never, `${root}/secrets/hi.txt`)).toBe(
-    false,
-  );
-  expect(isFileLoadingAllowed(config as never, `${root}/private/hi.txt`)).toBe(
-    true,
-  );
-  expect(
-    isFileLoadingAllowed(config as never, `${root}/src/secrets/hi.txt`),
-  ).toBe(true);
+  expect(isFileLoadingAllowed(config as never, `${root}/secrets/hi.txt`)).toBe(false);
+  expect(isFileLoadingAllowed(config as never, `${root}/private/hi.txt`)).toBe(true);
+  expect(isFileLoadingAllowed(config as never, `${root}/src/secrets/hi.txt`)).toBe(true);
 });
 
 test('refuses an absolute privateDir', () => {
@@ -170,9 +145,7 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
       rscPort,
     );
   };
-  expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(
-    403,
-  );
+  expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
   expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
 });
 
@@ -191,13 +164,11 @@ test("keeps a private module's source from the browser when its transform fails"
   // Vite ends a failed update by reporting the error on the environment's own
   // channel, which for `rsc` prints it in the terminal.
   const reported = new Promise<void>((resolve) => {
-    vi.spyOn(environment.hot, 'send').mockImplementation(
-      (payload: HotPayload | string) => {
-        if (typeof payload !== 'string' && payload.type === 'error') {
-          resolve();
-        }
-      },
-    );
+    vi.spyOn(environment.hot, 'send').mockImplementation((payload: HotPayload | string) => {
+      if (typeof payload !== 'string' && payload.type === 'error') {
+        resolve();
+      }
+    });
   });
   writeFileSync(file, 'export const secret = 1 +;');
   rscServer.watcher.emit('change', file);

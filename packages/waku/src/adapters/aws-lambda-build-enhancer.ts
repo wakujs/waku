@@ -15,10 +15,7 @@ export const handler = handle({
 });
 `;
   writeFileSync(path.join(distDir, SERVE_JS), serveCode);
-  writeFileSync(
-    path.join(distDir, 'package.json'),
-    JSON.stringify({ type: 'module' }, null, 2),
-  );
+  writeFileSync(path.join(distDir, 'package.json'), JSON.stringify({ type: 'module' }, null, 2));
 };
 
 export default async function buildEnhancer(

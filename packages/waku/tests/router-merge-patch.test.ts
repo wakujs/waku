@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
-import {
-  adoptElements,
-  collectEtags,
-} from '../src/minimal/client-utils/element-etags.js';
+import { adoptElements, collectEtags } from '../src/minimal/client-utils/element-etags.js';
 import { buildMergePatch } from '../src/router/client-core-utils/merge-patch.js';
 import { ROUTER_STATE_ID } from '../src/router/client-utils/router-state.js';
 import {
@@ -37,12 +34,9 @@ describe('buildMergePatch', () => {
   it('skips a key a server action changed while the fetch waited', () => {
     const base = { shared: 'old' };
     const current = { shared: 'action' };
-    const patch = buildMergePatch(
-      loaded('/next', { shared: 'response' }),
-      current,
-      base,
-      { settled: route('/start') },
-    );
+    const patch = buildMergePatch(loaded('/next', { shared: 'response' }), current, base, {
+      settled: route('/start'),
+    });
     expect(patch.shared).toBeUndefined();
   });
 
@@ -75,10 +69,7 @@ describe('buildMergePatch', () => {
       [ETAGS_ID]: { [slot]: 'v-action' },
     });
     const patch = buildMergePatch(
-      loaded(
-        '/next',
-        adoptElements({ [slot]: 'next', [ETAGS_ID]: { [slot]: 'v2' } }),
-      ),
+      loaded('/next', adoptElements({ [slot]: 'next', [ETAGS_ID]: { [slot]: 'v2' } })),
       current,
       base,
       { settled: route('/start') },

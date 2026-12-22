@@ -1,9 +1,6 @@
 import type { LayoutProps } from 'waku/router';
 
-const LangLayout = ({
-  params: { lang },
-  children,
-}: LayoutProps<'/i18n/[lang]'>) => {
+const LangLayout = ({ params: { lang }, children }: LayoutProps<'/i18n/[lang]'>) => {
   // eslint-disable-next-line react-hooks/purity
   const renderedAt = Date.now();
   return (

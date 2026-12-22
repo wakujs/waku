@@ -1,9 +1,6 @@
 import { expectType } from 'ts-expect';
 import type { TypeEqual } from 'ts-expect';
-import {
-  useSearch,
-  useSetSearch,
-} from '../../../src/router/client-core-utils/search.js';
+import { useSearch, useSetSearch } from '../../../src/router/client-core-utils/search.js';
 import { Link, useRouter } from '../../../src/router/client.js';
 import { createRouteHref } from '../../../src/router/href-factory.js';
 

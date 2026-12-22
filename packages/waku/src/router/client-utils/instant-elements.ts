@@ -4,11 +4,7 @@ import {
   unstable_isImmutableElement as isImmutableElement,
   useMergeElements_UNSTABLE as useMergeElements,
 } from 'waku/minimal/client';
-import {
-  ROUTER_STATE_ID,
-  createInstantRouterState,
-  getRouterState,
-} from './router-state.js';
+import { ROUTER_STATE_ID, createInstantRouterState, getRouterState } from './router-state.js';
 
 type Elements = Readonly<Record<string | symbol, unknown>>;
 
@@ -22,17 +18,13 @@ export function useMergeInstantElements() {
       overlay?: Elements,
     ) => {
       const routerState = overlay && getRouterState(overlay);
-      const mergeResults = new WeakMap<
-        Promise<Elements>,
-        Elements | undefined
-      >();
+      const mergeResults = new WeakMap<Promise<Elements>, Elements | undefined>();
       const incoming = mergeElements(response, (previous) => {
         const merged = Promise.resolve(previous).then((current) => {
           const elementsPromise = response.catch(() => current);
           const available = base
             ? combineElements(current, base, {
-                filter: (key) =>
-                  typeof key === 'string' && !Object.hasOwn(current, key),
+                filter: (key) => typeof key === 'string' && !Object.hasOwn(current, key),
               })
             : current;
           const holes: Record<string | symbol, unknown> = {};
@@ -51,15 +43,10 @@ export function useMergeInstantElements() {
             }
           }
           const waiting = combineElements(available, holes);
-          const elements = overlay
-            ? combineElements(waiting, overlay)
-            : waiting;
+          const elements = overlay ? combineElements(waiting, overlay) : waiting;
           const eagerElements = routerState
             ? combineElements(elements, {
-                [ROUTER_STATE_ID]: createInstantRouterState(
-                  routerState,
-                  elements,
-                ),
+                [ROUTER_STATE_ID]: createInstantRouterState(routerState, elements),
               })
             : elements;
           mergeResults.set(merged, eagerElements);
@@ -75,26 +62,18 @@ export function useMergeInstantElements() {
               return previous;
             }
             const shouldMerge = (current: Elements, key: string) =>
-              !Object.hasOwn(current, key) ||
-              !!(overlay && Object.hasOwn(overlay, key));
+              !Object.hasOwn(current, key) || !!(overlay && Object.hasOwn(overlay, key));
             const current = mergeResults.get(previous);
-            if (
-              current &&
-              !Object.keys(resolved).some((key) => shouldMerge(current, key))
-            ) {
+            if (current && !Object.keys(resolved).some((key) => shouldMerge(current, key))) {
               return previous;
             }
             return previous.then((current) => {
               const elements = combineElements(current, resolved, {
-                filter: (key) =>
-                  typeof key === 'string' && shouldMerge(current, key),
+                filter: (key) => typeof key === 'string' && shouldMerge(current, key),
               });
               return routerState
                 ? combineElements(elements, {
-                    [ROUTER_STATE_ID]: createInstantRouterState(
-                      routerState,
-                      elements,
-                    ),
+                    [ROUTER_STATE_ID]: createInstantRouterState(routerState, elements),
                   })
                 : elements;
             });

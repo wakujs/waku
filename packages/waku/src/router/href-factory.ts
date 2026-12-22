@@ -12,9 +12,7 @@ type HrefParams<Path extends string, ExactPath> = [ExactPath] extends [true]
     ? { params?: never }
     : {
         params: {
-          [
-            Key in keyof RouteParams<Path>
-          ]: RouteParams<Path>[Key] extends string[]
+          [Key in keyof RouteParams<Path>]: RouteParams<Path>[Key] extends string[]
             ? readonly string[]
             : RouteParams<Path>[Key];
         };
@@ -43,10 +41,7 @@ type RouteHrefFactory<
   ? { readonly searchCodec?: never }
   : { readonly searchCodec: SearchCodec<Search> });
 
-type RouteHrefOptions<
-  Path extends string,
-  Search extends Record<string, unknown>,
-> = {
+type RouteHrefOptions<Path extends string, Search extends Record<string, unknown>> = {
   path: Path;
   search?: SearchCodec<Search>;
 } & ([Search] extends [never] ? unknown : { search: SearchCodec<Search> });
@@ -106,9 +101,7 @@ export function createRouteHref({
       let query = '';
       if (target?.search !== undefined) {
         if (!search) {
-          throw new Error(
-            `Cannot serialize search for "${path}": no search codec supplied`,
-          );
+          throw new Error(`Cannot serialize search for "${path}": no search codec supplied`);
         }
         query = search.serialize(target.search);
       }

@@ -153,20 +153,18 @@ The returned server entry can include:
 Some platforms pass environment bindings as extra arguments to `fetch` instead of using `process.env`. Use `unstable_setAllEnv` before delegating to Waku so `getEnv()` and related server code see the platform values. It replaces the whole map, so skip it when Hono's Node server calls `fetch`, as it does under `waku dev` and `waku start`: the second argument is then `{ incoming, outgoing }`, and replacing the map would hide `.env` values from `getEnv()`.
 
 ```ts
-export default createServerEntryAdapter(
-  ({ processRequest, processBuild, unstable_setAllEnv }) => {
-    return {
-      fetch: async (req: Request, env: Record<string, unknown>) => {
-        if (!('incoming' in env)) {
-          unstable_setAllEnv(env);
-        }
-        const res = await processRequest(req);
-        return res || new Response('Not Found', { status: 404 });
-      },
-      build: processBuild,
-    };
-  },
-);
+export default createServerEntryAdapter(({ processRequest, processBuild, unstable_setAllEnv }) => {
+  return {
+    fetch: async (req: Request, env: Record<string, unknown>) => {
+      if (!('incoming' in env)) {
+        unstable_setAllEnv(env);
+      }
+      const res = await processRequest(req);
+      return res || new Response('Not Found', { status: 404 });
+    },
+    build: processBuild,
+  };
+});
 ```
 
 The Cloudflare adapter uses this pattern because Workers pass bindings as the second `fetch` argument.
@@ -210,21 +208,19 @@ This is useful for platforms that support extra handlers next to `fetch`, such a
 Use `buildEnhancers` when an adapter needs to wrap the build step:
 
 ```ts
-export default createServerEntryAdapter(
-  ({ processRequest, processBuild, config }) => {
-    return {
-      fetch: async (req) => {
-        const res = await processRequest(req);
-        return res || new Response('Not Found', { status: 404 });
-      },
-      build: processBuild,
-      buildOptions: {
-        distDir: config.distDir,
-      },
-      buildEnhancers: ['my-waku-adapter/build-enhancer'],
-    };
-  },
-);
+export default createServerEntryAdapter(({ processRequest, processBuild, config }) => {
+  return {
+    fetch: async (req) => {
+      const res = await processRequest(req);
+      return res || new Response('Not Found', { status: 404 });
+    },
+    build: processBuild,
+    buildOptions: {
+      distDir: config.distDir,
+    },
+    buildEnhancers: ['my-waku-adapter/build-enhancer'],
+  };
+});
 ```
 
 Build enhancer module IDs must be resolvable from the project root. Use a package export for reusable adapters, or a project-root-relative path starting with `/` for app-local experiments.

@@ -38,9 +38,7 @@ describe('getHashElement', () => {
 
   test('a percent encoded name decodes', () => {
     append('<div id="café au lait">x</div><div id="あ">y</div>');
-    expect(getHashElementForTest('#caf%C3%A9%20au%20lait')?.textContent).toBe(
-      'x',
-    );
+    expect(getHashElementForTest('#caf%C3%A9%20au%20lait')?.textContent).toBe('x');
     expect(getHashElementForTest('#%E3%81%82')?.textContent).toBe('y');
   });
 
