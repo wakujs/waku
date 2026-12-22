@@ -16,6 +16,16 @@ Vite exposes variables that start with `VITE_` to client code, so they are publi
 
 Read files in `./private` at runtime, as in [File system](https://waku.gg/#file-system). Importing one as an asset, such as `import url from '../../private/report.pdf?url'` in a page, publishes it: the build copies it to the public output, or inlines a small file in the page.
 
+Tailwind scans the project's files for class names, including `./private` unless `.gitignore` lists it. Text there that reads as a class name, such as `content-['secret']`, ends up in the public stylesheet. Keep the directory out of the scan with `@source not '../private';` in the stylesheet, as the starter's `./src/styles.css` does. The path is relative to the stylesheet.
+
+In development, when a change to a module under `./private` fails to compile, Waku prints the error in the terminal and keeps Vite's error overlay, which includes the module's source, from the browser. The error response of a later request can include the source, for example when the server entry imports the module, so don't expose the dev server to a network you don't trust.
+
+In a monorepo, the dev server keeps only its own app's `./private` from the browser. Vite serves the rest of the workspace at `/@fs/` URLs, another package's `private` directory included.
+
+## Route params
+
+A param is percent-decoded before your code receives it, so it can hold more than a path segment: `/`, `\`, `?`, `#` or a control character, and it can start with `/`. A request for `/blog/%2Fetc%2Fpasswd` gives the page `'/etc/passwd'`. Waku refuses only a param with a `.` or `..` segment. Check a param before you use it in a file path, a URL or a header.
+
 ## Slices
 
 Any client can request a slice by its ID, whether or not a page renders it. Check access inside a slice that shows private data, as you would in a page.

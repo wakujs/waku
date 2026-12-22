@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import { env, waitUntil } from 'cloudflare:workers';
 import { getEnv } from 'waku';
 

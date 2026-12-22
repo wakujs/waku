@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -58,4 +64,21 @@ test('removes the build token when the build fails', async () => {
   });
   await expect(build(undefined, options)).rejects.toThrow('build failed');
   expect(readPreviewConfig()).toBe(previewConfig);
+});
+
+test('reads the worker name from the name key only', async () => {
+  // Without the preview config, the name comes from the root config. Other
+  // keys that end in "name" come before it there.
+  rmSync(previewConfigFile);
+  writeFileSync(
+    'wrangler.toml',
+    [
+      'vars = { app-name = "var", "app name" = "var" }',
+      'route = { pattern = "example.com/*", zone_name = "example.com" }',
+      'name = "app"',
+    ].join('\n'),
+  );
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  expect(JSON.parse(readPreviewConfig()).name).toBe('app');
 });

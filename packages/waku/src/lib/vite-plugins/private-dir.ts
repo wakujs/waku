@@ -54,11 +54,16 @@ export function privateDirPlugin({
       privatePath = joinPath(viteConfig.root, privateDir) + '/';
     },
     configureServer(server) {
-      // @vitejs/plugin-rsc answers this with the module's source
       server.middlewares.use((req, res, next) => {
         const url = URL.parse(req.url ?? '', 'http://localhost');
+        if (!url) {
+          res.statusCode = 400;
+          res.end();
+          return;
+        }
+        // @vitejs/plugin-rsc answers this with the module's source
         if (
-          url?.pathname === '/__vite_rsc_findSourceMapURL' &&
+          url.pathname === '/__vite_rsc_findSourceMapURL' &&
           url.searchParams.get('filename')?.startsWith(privatePath)
         ) {
           res.statusCode = 403;
@@ -76,8 +81,14 @@ export function privateDirPlugin({
         throw new Error('Load private directory in client side is not allowed');
       }
     },
-    hotUpdate(ctx) {
+    async hotUpdate(ctx) {
       if (this.environment.name === 'rsc' && ctx.file.startsWith(privatePath)) {
+        // @vitejs/plugin-rsc sends a failed transform's source to the browser
+        for (const mod of ctx.modules) {
+          if (mod.type === 'js') {
+            await this.environment.transformRequest(mod.url);
+          }
+        }
         ctx.server.environments.client.hot.send({
           type: 'custom',
           event: 'rsc:update',

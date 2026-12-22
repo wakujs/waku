@@ -49,7 +49,7 @@ redirect or not-found intent.
 
 ## Redirect from Server Code
 
-Use `requestRedirect` from `waku/router/server` in dynamic server components or server functions, then return. API handlers own their HTTP responses: return a redirect response or a response with status `404` there. `Response.redirect()` needs an absolute URL, such as `Response.redirect(new URL('/login', req.url))`; a relative one throws.
+Use `requestRedirect` from `waku/router/server` in dynamic server components or server functions, then return. API handlers own their HTTP responses: return a redirect response or a response with status `404` there. Give the redirect a path-only `Location`, such as `new Response(null, { status: 302, headers: { location: '/login' } })`. `Response.redirect()` needs an absolute URL, and one built from `req.url` is `http:` behind a proxy that terminates TLS.
 
 ```tsx
 // src/pages/account.tsx

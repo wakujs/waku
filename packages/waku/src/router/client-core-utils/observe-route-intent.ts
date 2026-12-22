@@ -1,5 +1,6 @@
 export type RouteIntentOutcome =
-  { value: string | undefined } | { error: unknown };
+  | { value: string | undefined }
+  | { error: unknown };
 type Listener = (outcome: RouteIntentOutcome) => void;
 
 const observationsByPromise = new WeakMap<

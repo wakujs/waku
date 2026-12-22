@@ -35,6 +35,9 @@ const isProductionWorker = (req: Request): boolean => {
 };
 
 const removeGzipEncoding = (res: Response): Response => {
+  if (!res.body) {
+    return res;
+  }
   const contentType = res.headers.get('content-type');
   if (
     !contentType ||

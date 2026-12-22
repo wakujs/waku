@@ -163,24 +163,22 @@ const auth = (): MiddlewareHandler => async (c, next) => {
     // Middleware runs before the router, so it reads the cookie from Hono.
     const cookies = cookie.parseCookie(c.req.header('cookie') ?? '');
     const session = await verifySessionToken(cookies.session);
-    if (!session && route.type === 'call') {
-      // A server function called from this route can render it again.
-      return c.body(null, 401);
-    }
-    // Pass the requested route along so that signing in can return to it.
-    const callbackUrl = route.query
-      ? `${route.path}?${route.query}`
-      : route.path;
-    const location =
-      !session &&
-      formatRouterRequest(
+    if (!session) {
+      // Pass the requested route along so that signing in can return to it.
+      const callbackUrl = route.query
+        ? `${route.path}?${route.query}`
+        : route.path;
+      const location = formatRouterRequest(
         c.req.raw,
         '/login',
         new URLSearchParams({ callbackUrl }).toString(),
       );
-    if (location) {
-      // 303, so a form posted without JavaScript is not resent to /login
-      return c.redirect(location.pathname + location.search, 303);
+      if (location) {
+        // 303, so a form posted without JavaScript is not resent to /login
+        return c.redirect(location.pathname + location.search, 303);
+      }
+      // A call or a route request with a body has no redirect in its shape.
+      return c.body(null, 401);
     }
   }
   await next();
@@ -249,6 +247,8 @@ GET /RSC/R/dashboard.txt   -> 303  Location: /RSC/R/login.txt?query=callbackUrl%
 
 A server function called from the client is addressed by its id, so it reports `{ type: 'call' }`. Its `path` and `query` are the route the call renders again if the function calls `requestRefresh()`. The client sends the page the function was called from, and the middleware above answers 401 to a call without a session when the reported route is protected. With JavaScript, that rejected call shows the nearest error boundary rather than the login page; catch the rejection where the client calls the function and navigate to `/login` there.
 
+A route request can also carry its params in the request body, though the router's client sends them in the url. `unstable_formatRouterRequest` returns `null` for it, as it does for a call, because a redirect would drop the body. The middleware answers 401 then, so a route request for a protected path never passes without a session.
+
 A route match is still an optimistic redirect, not a boundary. The caller chooses the route a call reports and can leave it out, and the function runs regardless of it, which is why the data layer checks for itself.
 
 ## Signing in: setting a cookie from a server action
@@ -300,19 +300,9 @@ const cookies = (): MiddlewareHandler => {
   return async (c, next) => {
     await runWithCookieJar(async () => {
       await next();
-      const jar = getCookieJar();
-      if (!jar?.setCookies.length || !c.res) {
-        return;
+      for (const value of getCookieJar()?.setCookies ?? []) {
+        c.header('set-cookie', value, { append: true });
       }
-      const headers = new Headers(c.res.headers);
-      for (const value of jar.setCookies) {
-        headers.append('set-cookie', value);
-      }
-      c.res = new Response(c.res.body, {
-        status: c.res.status,
-        statusText: c.res.statusText,
-        headers,
-      });
     });
   };
 };
@@ -420,7 +410,7 @@ An empty pending value is a cookie being cleared, which is why it verifies as no
 
 ### What does not work
 
-Hono's `c.header()` cannot be used from server code to set the cookie, even with `hono/context-storage` making the context reachable. Waku's handler returns its own `Response`, which replaces `c.res` and discards headers prepared on the context, so the write is silently lost. Rebuilding the response in middleware after `next()`, as above, is the approach that works.
+A cookie cannot be set once the response has started streaming: its headers are already sent, and a cookie queued after that is lost without an error. A component below a suspended boundary can render that late. Queue cookies from a server function, which runs before the response starts. Calling Hono's `c.header()` from server code, with `hono/context-storage` making the context reachable, has the same limit.
 
 ## Signing out
 

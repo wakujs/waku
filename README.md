@@ -27,7 +27,7 @@ npm create waku@latest
 
 - `waku dev` to start the local development server
 - `waku build` to generate a production build
-- `waku start` to serve the production build locally
+- `waku start` to serve the production build
 
 **Node.js version requirement:** `^26.0.0` or `^24.0.0` or `^22.15.0`
 
@@ -686,6 +686,7 @@ export const getConfig = async () => {
 ```css
 /* ./src/styles.css */
 @import 'tailwindcss';
+@source not '../private';
 ```
 
 ```js

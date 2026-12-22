@@ -53,9 +53,11 @@ export function createWeakPromise<T extends string = string>(): {
     },
     then<TResult1 = T | undefined, TResult2 = never>(
       onFulfilled?:
-        ((value: T | undefined) => TResult1 | PromiseLike<TResult1>) | null,
+        | ((value: T | undefined) => TResult1 | PromiseLike<TResult1>)
+        | null,
       _onRejected?:
-        ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
+        | ((reason: unknown) => TResult2 | PromiseLike<TResult2>)
+        | null,
     ): Promise<TResult1 | TResult2> {
       return new Promise((resolve, reject) => {
         state.subscribe((value) => {

@@ -549,6 +549,11 @@ Important behavior:
   `Root`, `useFetchRsc` still works but runs no enhancers.
 - Each `Root` owns its client store. Bare server function calls use the `Root`
   that was most recently mounted when the request starts.
+- A server function call sends the etags of the `Root`'s elements, so the server
+  can skip those slots. Right after the elements change, it may send none, and
+  no slot is skipped. In an effect, call it from the body of `useEffect`. From
+  `useLayoutEffect` or an effect cleanup, it may send the etags of the previous
+  elements, and the server can then skip a slot the `Root` needs.
 - `Root` injects a `generator` meta tag. Charset and viewport are yours to
   declare.
 - For SSR or SSG, use `hydrateRoot(document, rootElement)` when `globalThis.__WAKU_HYDRATE__` is set. Hydration requires the streamed RSC payload supplied with Waku's rendered HTML; use `createRoot` for a fallback shell without it.

@@ -36,6 +36,7 @@ import {
 } from './client-utils/initial-rsc-store.js';
 import {
   getDefaultRootStore,
+  publishEtags,
   registerRootStore,
 } from './client-utils/root-store.js';
 import type {
@@ -124,7 +125,8 @@ const decodeRsc = (
   responsePromise: Promise<Response>,
   temporaryReferences: ReturnType<typeof createTemporaryReferenceSet>,
   debugChannel:
-    ReturnType<typeof setupDebugChannel>['debugChannel'] | undefined,
+    | ReturnType<typeof setupDebugChannel>['debugChannel']
+    | undefined,
 ): Promise<Elements> =>
   Promise.resolve(
     createFromFetch<Elements>(checkStatus(responsePromise), {
@@ -302,6 +304,8 @@ const getInitialRsc = (
     rscEnhancers,
   );
 
+const createEmptyElements = () => ({});
+
 type MergeElements = (
   elements: Elements | Promise<Elements>,
   merge?: (
@@ -356,7 +360,7 @@ export function useMergeElements() {
         return Promise.resolve({});
       }
       const elements = Promise.resolve(data);
-      const recovered = elements.catch(() => ({}));
+      const recovered = elements.catch(createEmptyElements);
       store.setElements((prev) => merge(prev, recovered));
       return elements;
     },
@@ -450,14 +454,7 @@ export function Root({
       unregisterReload?.();
     };
   }, [initialElements, initialInput, store]);
-  useEffect(() => {
-    elements.then(
-      (resolved) => {
-        store.etags = collectEtags(resolved);
-      },
-      () => {},
-    );
-  }, [elements, store]);
+  useEffect(() => publishEtags(store, elements), [elements, store]);
   return (
     <RootStoreContext value={store}>
       <ElementsContext value={elements}>

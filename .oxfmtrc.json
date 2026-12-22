@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "printWidth": 80,
+  "sortTailwindcss": {
+    "config": "./packages/website/tailwind.config.js",
+    "functions": ["cx"]
+  },
+  "overrides": [
+    {
+      "files": ["**/*.{ts,tsx,js,jsx}"],
+      "options": {
+        "sortImports": {
+          "customGroups": [
+            {
+              "groupName": "react",
+              "elementNamePattern": ["react"]
+            }
+          ],
+          "groups": [
+            "react",
+            "builtin",
+            "external",
+            "internal",
+            "parent",
+            "sibling",
+            "index",
+            "unknown"
+          ],
+          "newlinesBetween": false
+        }
+      }
+    },
+    {
+      "files": ["**/*.jsonc"],
+      "options": {
+        "trailingComma": "none"
+      }
+    }
+  ]
+}

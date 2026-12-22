@@ -95,7 +95,9 @@ export function RouteIntent({
 
   useEffect(() => {
     const pending = elements[INTENT_ID] as
-      PromiseLike<string | undefined> | null | undefined;
+      | PromiseLike<string | undefined>
+      | null
+      | undefined;
     if (!pending) {
       return;
     }
@@ -112,7 +114,9 @@ export function RouteIntent({
       const scope = getRouterState(getElements());
       return (responseElements) => {
         const pending = responseElements[INTENT_ID] as
-          PromiseLike<string | undefined> | null | undefined;
+          | PromiseLike<string | undefined>
+          | null
+          | undefined;
         if (!pending) {
           return responseElements;
         }
