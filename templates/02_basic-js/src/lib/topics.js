@@ -24,5 +24,9 @@ export async function getTopics() {
 }
 
 export async function getTopic(slug) {
-  return topics.find((topic) => topic.slug === slug);
+  const topic = topics.find((item) => item.slug === slug);
+  if (!topic) {
+    throw new Error(`Unknown topic: ${slug}`);
+  }
+  return topic;
 }

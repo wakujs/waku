@@ -1,14 +1,8 @@
 import { Link } from 'waku';
-import { requestNotFound } from 'waku/router/server';
 import { getTopic, getTopics } from '../../lib/topics';
 
 export default async function TopicPage({ params: { slug } }) {
   const topic = await getTopic(slug);
-
-  if (!topic) {
-    requestNotFound();
-    return null;
-  }
 
   return (
     <article className="max-w-2xl">

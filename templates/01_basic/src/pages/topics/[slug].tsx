@@ -1,15 +1,9 @@
 import { Link } from 'waku';
 import type { PageProps } from 'waku/router';
-import { requestNotFound } from 'waku/router/server';
 import { getTopic, getTopics } from '../../lib/topics';
 
 export default async function TopicPage({ params: { slug } }: PageProps<'/topics/[slug]'>) {
   const topic = await getTopic(slug);
-
-  if (!topic) {
-    requestNotFound();
-    return null;
-  }
 
   return (
     <article className="max-w-2xl">

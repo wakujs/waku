@@ -100,15 +100,15 @@ async function doPrompts() {
     p.cancel(
       `${pc.red('✖')} Unknown template "${values.template}". ` +
         `Available templates: ${templateNames.join(', ')}. ` +
-        `Use --example <github-url> to scaffold from an example repository.`,
+        `Use --example to scaffold from an example repository.`,
     );
     process.exit(1);
   }
 
   if (positionals.length > 1) {
     p.cancel(
-      `${pc.red('✖')} Unexpected argument "${positionals[1]}". ` +
-        `With npm, put the options after "--".`,
+      `${pc.red('✖')} Unexpected argument "${positionals[1]}".` +
+        (packageManager === 'npm' ? ' Put the options after "--".' : ''),
     );
     process.exit(1);
   }
