@@ -1,12 +1,6 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { defineConfig } from 'waku/config';
 
-// `waku dev` sets NODE_ENV to development before it loads this file.
-// The plugin runs `waku dev` in workerd only. `waku build` runs without it,
-// because the plugin's build would need the Durable Object classes in Waku's
-// server entry, which only exports the request handler.
-const dev = process.env.NODE_ENV === 'development';
-
 export default defineConfig({
   vite: {
     environments: {
@@ -15,7 +9,8 @@ export default defineConfig({
         build: {
           rolldownOptions: {
             platform: 'neutral',
-            external: ['cloudflare:workers'],
+            // Built next to Waku's own entry, as dist/server/worker.js
+            input: { worker: './src/worker.ts' },
           },
         },
       },
@@ -24,14 +19,28 @@ export default defineConfig({
         build: { rolldownOptions: { platform: 'neutral' } },
       },
     },
-    plugins: dev
-      ? [
-          cloudflare({
-            viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
-            config: { main: './src/dev-worker.ts' },
-            inspectorPort: false,
-          }),
-        ]
-      : [],
+    plugins: [
+      cloudflare({
+        viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
+        inspectorPort: false,
+      }),
+      {
+        // The Cloudflare plugin points `main` at Waku's entry (index.js),
+        // which doesn't export the Durable Object classes.
+        name: 'worker-main',
+        generateBundle: {
+          order: 'post',
+          handler(_options, bundle) {
+            const asset = bundle['wrangler.json'];
+            if (asset?.type === 'asset') {
+              asset.source = JSON.stringify({
+                ...JSON.parse(String(asset.source)),
+                main: 'worker.js',
+              });
+            }
+          },
+        },
+      },
+    ],
   },
 });

@@ -12,6 +12,5 @@
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "jsx": "react-jsx"
-  },
-  "exclude": ["dist", "worker.ts"]
+  }
 }

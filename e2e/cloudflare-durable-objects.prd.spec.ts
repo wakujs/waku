@@ -9,7 +9,7 @@ test.describe('cloudflare durable objects', () => {
 
   test.beforeAll(async () => {
     ({ port, stopApp } = await startApp('PRD', {
-      cmd: 'npx wrangler dev --config wrangler.jsonc',
+      cmd: 'npx wrangler dev',
       portFlag: '--port',
     }));
   });
@@ -18,9 +18,7 @@ test.describe('cloudflare durable objects', () => {
     await stopApp();
   });
 
-  test('a page calls the Durable Object exported by the worker', async ({
-    page,
-  }) => {
+  test('calls a Durable Object from a page', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     const count = page.getByTestId('count');
     await expect(count).toHaveText(/^COUNT=\d+$/);

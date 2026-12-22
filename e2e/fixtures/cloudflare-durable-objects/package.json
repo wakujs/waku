@@ -1,13 +1,13 @@
 {
   "name": "cloudflare-durable-objects",
   "version": "0.1.0",
-  "type": "module",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "waku dev",
     "build": "waku build",
-    "start": "wrangler dev --config wrangler.jsonc",
-    "deploy": "waku build && wrangler deploy --config wrangler.jsonc"
+    "start": "wrangler dev",
+    "deploy": "waku build && wrangler deploy"
   },
   "dependencies": {
     "hono": "^5.0.3",

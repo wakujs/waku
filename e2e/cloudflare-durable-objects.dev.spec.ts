@@ -15,9 +15,7 @@ test.describe('cloudflare durable objects', () => {
     await stopApp();
   });
 
-  test('a page calls the Durable Object exported by the dev worker', async ({
-    page,
-  }) => {
+  test('calls a Durable Object from a page', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     const count = page.getByTestId('count');
     await expect(count).toHaveText(/^COUNT=\d+$/);

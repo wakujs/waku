@@ -195,26 +195,34 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
 
 ## Durable Objects
 
-A Worker exports its Durable Object classes from its entry module, but the server entry that `waku build` writes only exports Waku's request handler. To define Durable Objects in the same Worker, give Wrangler your own entry that exports the classes and Waku's built handler, and build without `@cloudflare/vite-plugin`. The [Durable Objects example](https://github.com/wakujs/waku/tree/main/e2e/fixtures/cloudflare-durable-objects) has a working setup.
+A Worker has to export its [Durable Object](https://developers.cloudflare.com/durable-objects/) classes from its entry module, but the entry that `waku build` writes only exports Waku's request handler. To define Durable Objects in your Waku app, start from the [setup above](#building-waku-for-cloudflare-workers) and add your own Worker entry that exports both. See the [Durable Objects example](https://github.com/wakujs/waku/tree/main/e2e/fixtures/cloudflare-durable-objects) for a complete app.
 
 ```ts
-// ./worker.ts
-export { Counter } from './src/counter';
-export { default } from './dist/server/index.js';
+// ./src/worker.ts
+export { Counter } from './counter';
+export { default } from './waku.server';
 ```
+
+```ts
+// ./src/counter.ts
+import { DurableObject } from 'cloudflare:workers'; // eslint-disable-line import/no-unresolved
+
+export class Counter extends DurableObject {
+  async increment() {
+    const count = ((await this.ctx.storage.get<number>('count')) ?? 0) + 1;
+    await this.ctx.storage.put('count', count);
+    return count;
+  }
+}
+```
+
+In your `wrangler.jsonc`, set `main` to the new entry, then add the binding and its migration:
 
 ```jsonc
 // ./wrangler.jsonc
 {
-  "name": "waku-project",
-  "main": "./worker.ts",
-  "compatibility_flags": ["nodejs_als"],
-  "compatibility_date": "2025-11-17",
-  "assets": {
-    "binding": "ASSETS",
-    "directory": "./dist/public",
-    "html_handling": "drop-trailing-slash",
-  },
+  // ...the other settings shown above
+  "main": "./src/worker.ts",
   "durable_objects": {
     "bindings": [{ "name": "COUNTER", "class_name": "Counter" }],
   },
@@ -222,50 +230,63 @@ export { default } from './dist/server/index.js';
 }
 ```
 
-Run `waku build`, then `npx wrangler deploy --config wrangler.jsonc`. Wrangler bundles `worker.ts` itself, so this `wrangler.jsonc` has no `rules` or `no_bundle`. `dist/server/index.js` only exists after a build, so leave `worker.ts` out of your `tsconfig.json`.
-
-> Always pass `--config wrangler.jsonc` to `wrangler dev` and `wrangler deploy`. Without it, Wrangler uses the configuration `waku build` writes to `dist/server`, which has no Durable Object bindings.
-
-In `waku dev`, you can keep the plugin and point it at a second entry that exports the same classes next to `src/waku.server.tsx`. Leave the plugin out of `waku build`:
-
-```ts
-// ./src/dev-worker.ts
-export { Counter } from './counter';
-export { default } from './waku.server';
-```
+In your `waku.config.ts`, build the entry as a second `rsc` input. The Cloudflare plugin writes a `wrangler.json` that points to Waku's own entry, so also add a small plugin that points it to yours:
 
 ```ts
 // ./waku.config.ts
-const dev = process.env.NODE_ENV === 'development'; // set by `waku dev`
-
 export default defineConfig({
   vite: {
-    // ...the environments settings shown above, plus
-    // `external: ['cloudflare:workers']` in `rsc.build.rolldownOptions`
-    plugins: dev
-      ? [
-          cloudflare({
-            viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
-            config: { main: './src/dev-worker.ts' },
-          }),
-        ]
-      : [],
+    environments: {
+      rsc: {
+        optimizeDeps: {
+          include: ['hono/tiny'],
+        },
+        build: {
+          rolldownOptions: {
+            platform: 'neutral',
+            input: { worker: './src/worker.ts' },
+          },
+        },
+      },
+      // ...the `ssr` settings shown above
+    },
+    plugins: [
+      // ...the plugins shown above, including `cloudflare()`
+      {
+        name: 'worker-main',
+        generateBundle: {
+          order: 'post',
+          handler(_options, bundle) {
+            const asset = bundle['wrangler.json'];
+            if (asset?.type === 'asset') {
+              asset.source = JSON.stringify({
+                ...JSON.parse(String(asset.source)),
+                main: 'worker.js',
+              });
+            }
+          },
+        },
+      },
+    ],
   },
 });
 ```
 
-Without the plugin, `waku build` loads your page modules in Node. Import `cloudflare:workers` inside the component that uses it rather than at the top of the module, and render that page dynamically:
+Then call the Durable Object from a server component. Render the page dynamically, so that it runs on each request and not at build time:
 
 ```tsx
 // ./src/pages/index.tsx
+import { env } from 'cloudflare:workers'; // eslint-disable-line import/no-unresolved
+
 export default async function HomePage() {
-  const { env } = await import('cloudflare:workers'); // eslint-disable-line import/no-unresolved
   const counter = env.COUNTER.get(env.COUNTER.idFromName('home'));
   return <p>Count: {await counter.increment()}</p>;
 }
 
 export const getConfig = async () => ({ render: 'dynamic' }) as const;
 ```
+
+The same entry is used by `waku dev` and `waku build`, and `npx wrangler dev` and `npx wrangler deploy` work as usual.
 
 ## Static vs. Dynamic Routing and Fetching Assets
 
