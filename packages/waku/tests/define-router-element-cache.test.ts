@@ -13,12 +13,8 @@ import { serializeRsc } from '../src/server.js';
 
 // Reversible stand-ins so a round-trip through the cache is observable.
 vi.mock('../src/server.js', () => ({
-  deserializeRsc: vi.fn(async (bytes: Uint8Array) =>
-    JSON.parse(new TextDecoder().decode(bytes)),
-  ),
-  serializeRsc: vi.fn(async (el: unknown) =>
-    new TextEncoder().encode(JSON.stringify(el)),
-  ),
+  deserializeRsc: vi.fn(async (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes))),
+  serializeRsc: vi.fn(async (el: unknown) => new TextEncoder().encode(JSON.stringify(el))),
 }));
 
 beforeEach(() => {
@@ -99,9 +95,7 @@ describe('element cache', () => {
     expect(getSlotCacheIdForTest('main')).toBe('slot/main');
     expect(getSlotCacheIdForTest('main')).toBe(getSlotCacheIdForTest('main'));
     const pathSpec: PathSpec = [{ type: 'literal', name: 'foo' }];
-    expect(getPathSpecCacheId(pathSpec)).toBe(
-      `pathSpec/${JSON.stringify(pathSpec)}`,
-    );
+    expect(getPathSpecCacheId(pathSpec)).toBe(`pathSpec/${JSON.stringify(pathSpec)}`);
   });
 
   it('rejects reserved slot ids', () => {

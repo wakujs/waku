@@ -1,10 +1,6 @@
 import type { RouteParams } from '../create-pages-utils/inferred-path-types.js';
 import type { MaybeExactPath, PathPattern } from './build-route-href.js';
-import {
-  getPathMapping,
-  parseExactPath,
-  parsePathWithSlug,
-} from './path-spec.js';
+import { getPathMapping, parseExactPath, parsePathWithSlug } from './path-spec.js';
 import { getGrouplessPath } from './route-path.js';
 
 /**

@@ -29,9 +29,7 @@ test.describe(`ssr-basic`, () => {
       // useActionState: the POST response renders with the returned state
       await page.getByTestId('stateful-submit').click();
       await expect(page.getByTestId('echo')).toHaveText('action:stateful');
-      await expect(page.getByTestId('stateful-state')).toHaveText(
-        'updated:initial',
-      );
+      await expect(page.getByTestId('stateful-state')).toHaveText('updated:initial');
       // useActionState with a bare permalink works as-is
       await page.getByTestId('permalink-submit').click();
       await expect(page.getByTestId('echo')).toHaveText('action:permalink');

@@ -3,9 +3,7 @@ import { NestedRouteState } from '../components/multiple-routers.js';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export default async function OtherRouterPage({
-  query,
-}: PageProps<'/other-router'>) {
+export default async function OtherRouterPage({ query }: PageProps<'/other-router'>) {
   await sleep(600);
   return (
     <div>

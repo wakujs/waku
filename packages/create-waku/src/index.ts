@@ -1,11 +1,5 @@
 import { spawn } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
 import { json } from 'node:stream/consumers';
@@ -13,14 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import {
-  downloadAndExtract,
-  parseExampleOption,
-} from './helpers/example-option.js';
-import {
-  installTemplate,
-  readTemplateNames,
-} from './helpers/install-template.js';
+import { downloadAndExtract, parseExampleOption } from './helpers/example-option.js';
+import { installTemplate, readTemplateNames } from './helpers/install-template.js';
 
 const userAgent = process.env.npm_config_user_agent || '';
 
@@ -32,9 +20,7 @@ const packageManager = /bun/.test(userAgent)
       ? 'yarn'
       : 'npm';
 
-const packageManagerVersion = userAgent.match(
-  /^(?:npm|pnpm|bun)\/(\d+\.\d+\.\d+)(?:\s|$)/,
-)?.[1];
+const packageManagerVersion = userAgent.match(/^(?:npm|pnpm|bun)\/(\d+\.\d+\.\d+)(?:\s|$)/)?.[1];
 
 const commands = {
   pnpm: {
@@ -59,10 +45,7 @@ const commands = {
   },
 }[packageManager];
 
-const templateRoot = path.join(
-  fileURLToPath(import.meta.url),
-  '../../templates',
-);
+const templateRoot = path.join(fileURLToPath(import.meta.url), '../../templates');
 
 // FIXME is there a better way with prompts?
 const { values } = parseArgs({
@@ -97,9 +80,7 @@ const onCancel = () => {
 
 async function doPrompts() {
   const isValidPackageName = (projectName: string) =>
-    /^(?:@[a-z0-9-*~][a-z0-9-*._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(
-      projectName,
-    );
+    /^(?:@[a-z0-9-*~][a-z0-9-*._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(projectName);
 
   const toValidPackageName = (projectName: string) =>
     projectName
@@ -114,11 +95,7 @@ async function doPrompts() {
 
   const templateNames = await readTemplateNames(templateRoot);
 
-  if (
-    !values.example &&
-    values.template &&
-    !templateNames.includes(values.template)
-  ) {
+  if (!values.example && values.template && !templateNames.includes(values.template)) {
     p.cancel(
       `${pc.red('✖')} Unknown template "${values.template}". ` +
         `Available templates: ${templateNames.join(', ')}. ` +
@@ -145,13 +122,11 @@ async function doPrompts() {
         },
         overwrites: ({ results }) => {
           targetDir =
-            typeof results.projectName === 'string'
-              ? results.projectName.trim()
-              : targetDir;
+            typeof results.projectName === 'string' ? results.projectName.trim() : targetDir;
           if (!targetDir) {
             throw new Error('Project name must not be empty');
           }
-          if (!canSafelyOverwrite(targetDir)) {
+          if (!canSafelyOverwrite(path.resolve(targetDir))) {
             return p.confirm({
               message: `${results.projectName} is not empty. Remove existing files and continue?`,
               initialValue: false,
@@ -180,9 +155,7 @@ async function doPrompts() {
         },
         templateName: () => {
           if (!values.choose || values.template || values.example) {
-            return Promise.resolve(
-              values.template || values.example || templateNames[0],
-            );
+            return Promise.resolve(values.template || values.example || templateNames[0]);
           }
           return p.select({
             message: 'Choose a starter template',
@@ -238,10 +211,7 @@ async function notifyUpdate() {
   })
     .then((pkg) => (pkg as { version?: unknown }).version)
     .catch(() => {});
-  if (
-    typeof latest === 'string' &&
-    version.localeCompare(latest, 'en-US', { numeric: true }) < 0
-  ) {
+  if (typeof latest === 'string' && version.localeCompare(latest, 'en-US', { numeric: true }) < 0) {
     console.log(`A new version of 'create-waku' is available!`);
     console.log('You can update by running: ');
     console.log();
@@ -303,7 +273,7 @@ async function init() {
   const installProcess = spawn(packageManager, ['install'], {
     stdio: 'inherit',
     shell: process.platform === 'win32',
-    cwd: targetDir,
+    cwd: root,
   });
 
   installProcess.on('close', (code) => {

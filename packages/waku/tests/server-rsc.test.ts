@@ -14,28 +14,22 @@ const readText = async (stream: ReadableStream<Uint8Array>) => {
     }
     chunks.push(value);
   }
-  return decoder.decode(
-    Uint8Array.from(chunks.flatMap((chunk) => Array.from(chunk))),
-  );
+  return decoder.decode(Uint8Array.from(chunks.flatMap((chunk) => Array.from(chunk))));
 };
 
 const rsdwClient = vi.hoisted(() => ({
-  createFromReadableStream: vi.fn((stream: ReadableStream<Uint8Array>) =>
-    readText(stream),
-  ),
+  createFromReadableStream: vi.fn((stream: ReadableStream<Uint8Array>) => readText(stream)),
 }));
 
 const rsdwServer = vi.hoisted(() => ({
-  renderToReadableStream: vi.fn(
-    (element: unknown, _webpackMap: object, _options?: object) => {
-      return new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(encoder.encode(String(element)));
-          controller.close();
-        },
-      });
-    },
-  ),
+  renderToReadableStream: vi.fn((element: unknown, _webpackMap: object, _options?: object) => {
+    return new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(String(element)));
+        controller.close();
+      },
+    });
+  }),
 }));
 
 vi.mock('@vitejs/plugin-rsc/react/rsc/client', () => ({
@@ -68,15 +62,11 @@ describe('waku/server RSC helpers', () => {
 
   test('serializeRsc preserves cancellation and logs ordinary errors', async () => {
     const { serializeRsc } = await import('../src/server.js');
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     try {
       await serializeRsc('element');
-      const options = rsdwServer.renderToReadableStream.mock.calls.at(
-        -1,
-      )![2] as {
+      const options = rsdwServer.renderToReadableStream.mock.calls.at(-1)![2] as {
         onError: (e: unknown) => string | undefined;
       };
 

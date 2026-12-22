@@ -23,29 +23,18 @@ const pipeBytes = async (
     },
   });
   return dec.decode(
-    await streamToBytes(
-      input.pipeThrough(dedupeHtmlMetadataStream({}, maxBufferedHead)),
-    ),
+    await streamToBytes(input.pipeThrough(dedupeHtmlMetadataStream({}, maxBufferedHead))),
   );
 };
 
-const pipe = (
-  chunks: readonly string[],
-  maxBufferedHead?: number,
-): Promise<string> =>
+const pipe = (chunks: readonly string[], maxBufferedHead?: number): Promise<string> =>
   pipeBytes(
     chunks.map((chunk) => enc.encode(chunk)),
     maxBufferedHead,
   );
 
-const dedupeClosedHead = (
-  head: string,
-  filter?: Partial<MetadataFilter>,
-): string =>
-  dedupeHeadMetadataForTest(head + '</head>', filter).slice(
-    0,
-    -'</head>'.length,
-  );
+const dedupeClosedHead = (head: string, filter?: Partial<MetadataFilter>): string =>
+  dedupeHeadMetadataForTest(head + '</head>', filter).slice(0, -'</head>'.length);
 
 describe('dedupeClosedHead', () => {
   test('merges nothing in a head it has not read the end of', () => {
@@ -66,8 +55,7 @@ describe('dedupeClosedHead', () => {
       '<meta name="description" content="page"/>' +
       '<meta property="og:title" content="page"/>';
     expect(dedupeClosedHead(head)).toBe(
-      '<meta name="description" content="page"/>' +
-        '<meta property="og:title" content="page"/>',
+      '<meta name="description" content="page"/>' + '<meta property="og:title" content="page"/>',
     );
   });
 
@@ -77,8 +65,7 @@ describe('dedupeClosedHead', () => {
       '<meta property="og:site_name" content="b"/>' +
       '<meta property="og:title" content="c"/>';
     expect(dedupeClosedHead(head)).toBe(
-      '<meta property="og:site_name" content="b"/>' +
-        '<meta property="og:title" content="c"/>',
+      '<meta property="og:site_name" content="b"/>' + '<meta property="og:title" content="c"/>',
     );
   });
 
@@ -99,9 +86,7 @@ describe('dedupeClosedHead', () => {
   test('supersedes with an empty title, which React renders either way', () => {
     // `<title>{undefined}</title>` and `<title>{''}</title>` both render as
     // `<title></title>`, so an empty one is as much a declaration as any.
-    expect(dedupeClosedHead('<title>Layout</title><title></title>')).toBe(
-      '<title></title>',
-    );
+    expect(dedupeClosedHead('<title>Layout</title><title></title>')).toBe('<title></title>');
   });
 
   test('stops at a tag that names itself twice', () => {
@@ -125,9 +110,7 @@ describe('dedupeClosedHead', () => {
   test('stops at an itemProp tag that shadows a name it merges', () => {
     // `itemProp` takes the tag out of the document's metadata but not out of
     // the document, so it still shadows the title that supersedes it.
-    const head =
-      '<title>layout</title><title itemProp="name">Item</title>' +
-      '<title>page</title>';
+    const head = '<title>layout</title><title itemProp="name">Item</title>' + '<title>page</title>';
     expect(dedupeClosedHead(head)).toBe(head);
   });
 
@@ -174,13 +157,11 @@ describe('dedupeClosedHead', () => {
   });
 
   test('leaves raw text whose close tag name runs into punctuation', () => {
-    const script =
-      '<script>const s = "</script!><title>trap</title>";</script>';
+    const script = '<script>const s = "</script!><title>trap</title>";</script>';
     expect(dedupeClosedHead(`<title>a</title>${script}<title>b</title>`)).toBe(
       `${script}<title>b</title>`,
     );
-    const style =
-      '<style>.a{content:"</style:foo><title>trap</title>"}</style>';
+    const style = '<style>.a{content:"</style:foo><title>trap</title>"}</style>';
     expect(dedupeClosedHead(`<title>a</title>${style}<title>b</title>`)).toBe(
       `${style}<title>b</title>`,
     );
@@ -202,8 +183,7 @@ describe('dedupeClosedHead', () => {
 
   test('reads the elements a head does hold', () => {
     const head =
-      '<base href="/"/><link rel="icon" href="x"/>' +
-      '<title>layout</title><title>page</title>';
+      '<base href="/"/><link rel="icon" href="x"/>' + '<title>layout</title><title>page</title>';
     expect(dedupeClosedHead(head)).toBe(
       '<base href="/"/><link rel="icon" href="x"/><title>page</title>',
     );
@@ -233,9 +213,9 @@ describe('dedupeClosedHead', () => {
   test('reads the doctype a React document opens with, and no other `<!`', () => {
     // A comment is the only other `<!` a head can hold, and only markup the
     // scan passes through can put one there.
-    expect(
-      dedupeClosedHead('<!DOCTYPE html><title>a</title><title>b</title>'),
-    ).toBe('<!DOCTYPE html><title>b</title>');
+    expect(dedupeClosedHead('<!DOCTYPE html><title>a</title><title>b</title>')).toBe(
+      '<!DOCTYPE html><title>b</title>',
+    );
     for (const bang of ['<!-- c -->', '<!---->', '<![CDATA[x]]>', '<!']) {
       const head = `<title>a</title>${bang}<title>b</title>`;
       expect(dedupeClosedHead(head)).toBe(head);
@@ -246,13 +226,10 @@ describe('dedupeClosedHead', () => {
     // What follows the text goes in the body, so the head would lose the tag
     // that superseded the one it held.
     const head =
-      '<meta name="description" content="layout"/>x' +
-      '<meta name="description" content="page"/>';
+      '<meta name="description" content="layout"/>x' + '<meta name="description" content="page"/>';
     expect(dedupeClosedHead(head)).toBe(head);
     // Whitespace is head content like any other.
-    expect(dedupeClosedHead('<title>a</title>\n\t <title>b</title>')).toBe(
-      '\n\t <title>b</title>',
-    );
+    expect(dedupeClosedHead('<title>a</title>\n\t <title>b</title>')).toBe('\n\t <title>b</title>');
   });
 
   test('stops at a stray close tag of an element it does not read', () => {
@@ -276,8 +253,7 @@ describe('dedupeClosedHead', () => {
     const name = 'r\u00e9sum\u00e9';
     expect(
       dedupeClosedHead(
-        `<meta name="${name}" content="layout"/>` +
-          `<meta name="${name}" content="page"/>`,
+        `<meta name="${name}" content="layout"/>` + `<meta name="${name}" content="page"/>`,
         { metaNames: [name], metaProperties: [] },
       ),
     ).toBe(`<meta name="${name}" content="page"/>`);
@@ -294,16 +270,14 @@ describe('dedupeClosedHead', () => {
     }
     expect(
       dedupeClosedHead(
-        '<meta property="OG:Title" content="a"/>' +
-          '<meta property="OG:Title" content="b"/>',
+        '<meta property="OG:Title" content="a"/>' + '<meta property="OG:Title" content="b"/>',
         { metaNames: [], metaProperties: ['OG:Title'] },
       ),
     ).toBe('<meta property="OG:Title" content="b"/>');
   });
 
   test('matches a filter entry whatever case it is written in', () => {
-    const head =
-      '<meta name="Description" content="a"><meta name="Description" content="b">';
+    const head = '<meta name="Description" content="a"><meta name="Description" content="b">';
     expect(
       dedupeClosedHead(head, {
         metaNames: ['Description'],
@@ -313,9 +287,9 @@ describe('dedupeClosedHead', () => {
   });
 
   test('deduplicates a title carrying attributes', () => {
-    expect(
-      dedupeClosedHead('<title>Layout</title><title lang="en">Page</title>'),
-    ).toBe('<title lang="en">Page</title>');
+    expect(dedupeClosedHead('<title>Layout</title><title lang="en">Page</title>')).toBe(
+      '<title lang="en">Page</title>',
+    );
   });
 
   test('leaves an itemProp title alone', () => {
@@ -326,16 +300,14 @@ describe('dedupeClosedHead', () => {
   test('matches metadata names case-insensitively', () => {
     expect(
       dedupeClosedHead(
-        '<meta name="description" content="layout"/>' +
-          '<meta name="Description" content="page"/>',
+        '<meta name="description" content="layout"/>' + '<meta name="Description" content="page"/>',
       ),
     ).toBe('<meta name="Description" content="page"/>');
   });
 
   test('merges the meta names the filter names', () => {
     const head =
-      '<meta name="robots" content="index"/>' +
-      '<meta name="robots" content="noindex"/>';
+      '<meta name="robots" content="index"/>' + '<meta name="robots" content="noindex"/>';
     expect(dedupeClosedHead(head)).toBe(head);
     expect(dedupeClosedHead(head, { metaNames: ['robots'] })).toBe(
       '<meta name="robots" content="noindex"/>',
@@ -346,8 +318,7 @@ describe('dedupeClosedHead', () => {
     // TypeScript allows one unless exactOptionalPropertyTypes is on, and it is
     // off by default.
     const head =
-      '<meta name="description" content="a"/>' +
-      '<meta name="description" content="b"/>';
+      '<meta name="description" content="a"/>' + '<meta name="description" content="b"/>';
     expect(dedupeClosedHead(head, { metaNames: undefined } as never)).toBe(
       '<meta name="description" content="b"/>',
     );
@@ -404,8 +375,7 @@ describe('dedupeClosedHead', () => {
   test('ends a tag at a `>` outside its attribute values', () => {
     expect(
       dedupeClosedHead(
-        '<meta name="description" content="a>b"/>' +
-          '<meta name="description" content="c"/>',
+        '<meta name="description" content="a>b"/>' + '<meta name="description" content="c"/>',
       ),
     ).toBe('<meta name="description" content="c"/>');
   });
@@ -434,17 +404,12 @@ describe('dedupeHtmlMetadataStream', () => {
       'ge</title></he',
       'ad><body>hi</body></html>',
     ];
-    expect(await pipe(chunks)).toBe(
-      '<html><head><title>page</title></head><body>hi</body></html>',
-    );
+    expect(await pipe(chunks)).toBe('<html><head><title>page</title></head><body>hi</body></html>');
   });
 
   test('handles the closing tag split across a chunk boundary', async () => {
     expect(
-      await pipe([
-        '<html><head><title>a</title><title>b</title></',
-        'head><body/></html>',
-      ]),
+      await pipe(['<html><head><title>a</title><title>b</title></', 'head><body/></html>']),
     ).toBe('<html><head><title>b</title></head><body/></html>');
   });
 
@@ -468,9 +433,7 @@ describe('dedupeHtmlMetadataStream', () => {
         // html in, which need not be the tick that closes the head.
         await tick();
         await tick();
-        controller.enqueue(
-          enc.encode('<title>page</title></head><body>hi</body></html>'),
-        );
+        controller.enqueue(enc.encode('<title>page</title></head><body>hi</body></html>'));
         controller.close();
       },
     });
@@ -480,9 +443,7 @@ describe('dedupeHtmlMetadataStream', () => {
         controller.close();
       },
     });
-    const out = html
-      .pipeThrough(injectRSCPayload(rsc, {}))
-      .pipeThrough(dedupeHtmlMetadataStream());
+    const out = html.pipeThrough(injectRSCPayload(rsc, {})).pipeThrough(dedupeHtmlMetadataStream());
     const reader = out.getReader();
     let text = '';
     while (true) {
@@ -500,8 +461,7 @@ describe('dedupeHtmlMetadataStream', () => {
 
   test('finds the head when every byte arrives in its own chunk', async () => {
     const html =
-      '<html><head><title>layout</title><title>page</title></head>' +
-      '<body>hi</body></html>';
+      '<html><head><title>layout</title><title>page</title></head>' + '<body>hi</body></html>';
     const bytes = enc.encode(html);
     const chunks = Array.from(bytes, (_, i) => bytes.subarray(i, i + 1));
     expect(await pipeBytes(chunks)).toBe(
@@ -538,8 +498,7 @@ describe('dedupeHtmlMetadataStream', () => {
 
   test('keeps a character split by the chunk that closes the head', async () => {
     const bytes = enc.encode(
-      '<html><head><title>a</title><title>b</title></head>' +
-        '<body>\u65e5\u672c</body></html>',
+      '<html><head><title>a</title><title>b</title></head>' + '<body>\u65e5\u672c</body></html>',
     );
     // two of the three bytes of the first body character
     const cut = bytes.indexOf(0xe6) + 2;
@@ -563,8 +522,7 @@ describe('dedupeHtmlMetadataStream', () => {
     // The scan reads the mark as text and stops, so the bytes go out as they
     // came in rather than decoded and encoded again.
     const html =
-      '\uFEFF<html><head><title>a</title><title>b</title></head>' +
-      '<body>hi</body></html>';
+      '\uFEFF<html><head><title>a</title><title>b</title></head>' + '<body>hi</body></html>';
     expect(await pipe([html])).toBe(html);
   });
 
@@ -584,22 +542,18 @@ describe('dedupeHtmlMetadataStream', () => {
     // one of the three bytes of the first character of the dropped tag
     const cut = bytes.indexOf(0xe6) + 1;
     expect(await pipeBytes([bytes.subarray(0, cut), bytes.subarray(cut)])).toBe(
-      '<html><head><meta name="description" content="page"/></head>' +
-        '<body/></html>',
+      '<html><head><meta name="description" content="page"/></head>' + '<body/></html>',
     );
   });
 
   test('does not split multi-byte characters across chunks', async () => {
-    const html =
-      '<html><head><title>あ</title><title>日本語</title></head><body/></html>';
+    const html = '<html><head><title>あ</title><title>日本語</title></head><body/></html>';
     const bytes = enc.encode(html);
     const chunks: Uint8Array[] = [];
     // 7-byte slices land inside the multi-byte sequences.
     for (let i = 0; i < bytes.length; i += 7) {
       chunks.push(bytes.subarray(i, i + 7));
     }
-    expect(await pipeBytes(chunks)).toBe(
-      '<html><head><title>日本語</title></head><body/></html>',
-    );
+    expect(await pipeBytes(chunks)).toBe('<html><head><title>日本語</title></head><body/></html>');
   });
 });

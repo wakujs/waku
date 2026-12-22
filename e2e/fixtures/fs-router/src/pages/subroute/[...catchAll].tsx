@@ -1,8 +1,6 @@
 import type { PageProps } from 'waku/router';
 
-function SubrouteCatchAll({
-  params: { catchAll },
-}: PageProps<'/subroute/[...catchAll]'>) {
+function SubrouteCatchAll({ params: { catchAll } }: PageProps<'/subroute/[...catchAll]'>) {
   return (
     <div>
       <h2>Subroute Catch-All: {catchAll.join('/')}</h2>

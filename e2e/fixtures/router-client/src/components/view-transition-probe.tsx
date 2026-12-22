@@ -10,8 +10,7 @@ export function ViewTransitionProbe({ children }: { children: ReactNode }) {
   return (
     <ViewTransition
       onEnter={() => {
-        (window as unknown as Record<string, unknown>).__viewTransitionEntered =
-          true;
+        (window as unknown as Record<string, unknown>).__viewTransitionEntered = true;
       }}
     >
       {children}

@@ -1,11 +1,4 @@
-import {
-  startTransition,
-  use,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { startTransition, use, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import {
   unstable_combineElements as combineElements,
   useElementsPromise_UNSTABLE as useElementsPromise,
@@ -15,20 +8,13 @@ import { observeRouteIntent } from '../client-core-utils/observe-route-intent.js
 import type { RouteIntentOutcome } from '../client-core-utils/observe-route-intent.js';
 import { getRouteIntentDecision } from '../client-core-utils/route-follow.js';
 import { parseRoute } from '../client-core-utils/route-url.js';
-import {
-  INTENT_ID,
-  getRouteFromElements,
-} from '../isomorphic-utils/router-protocol.js';
+import { INTENT_ID, getRouteFromElements } from '../isomorphic-utils/router-protocol.js';
 import { RouterContext } from './router-context.js';
 import { getRouterState } from './router-state.js';
 
 type Elements = Readonly<Record<string | symbol, unknown>>;
 
-export function RouteIntent({
-  onError,
-}: {
-  onError: (error: unknown, source: Elements) => void;
-}) {
+export function RouteIntent({ onError }: { onError: (error: unknown, source: Elements) => void }) {
   const elements = use(useElementsPromise());
   const router = use(RouterContext);
   const cache = useRouterCache();
@@ -42,11 +28,7 @@ export function RouteIntent({
     };
   }, []);
   const settle = useEffectEvent(
-    (
-      outcome: RouteIntentOutcome,
-      source: Elements,
-      pending: PromiseLike<string | undefined>,
-    ) => {
+    (outcome: RouteIntentOutcome, source: Elements, pending: PromiseLike<string | undefined>) => {
       if (!router?.isCurrentRoute?.(source)) {
         return;
       }
@@ -78,9 +60,7 @@ export function RouteIntent({
         startTransition(() => {
           router
             .changeRoute(target, {
-              shouldScroll: state
-                ? state.scroll !== null
-                : target.path !== sourceRoute?.path,
+              shouldScroll: state ? state.scroll !== null : target.path !== sourceRoute?.path,
               history: 'replace',
               url,
               follows: (state?.follows ?? 0) + 1,
@@ -94,8 +74,7 @@ export function RouteIntent({
   );
 
   useEffect(() => {
-    const pending = elements[INTENT_ID] as
-      PromiseLike<string | undefined> | null | undefined;
+    const pending = elements[INTENT_ID] as PromiseLike<string | undefined> | null | undefined;
     if (!pending) {
       return;
     }
@@ -112,7 +91,9 @@ export function RouteIntent({
       const scope = getRouterState(getElements());
       return (responseElements) => {
         const pending = responseElements[INTENT_ID] as
-          PromiseLike<string | undefined> | null | undefined;
+          | PromiseLike<string | undefined>
+          | null
+          | undefined;
         if (!pending) {
           return responseElements;
         }
@@ -120,11 +101,7 @@ export function RouteIntent({
           return responseElements;
         }
         observeRouteIntent(pending, (outcome) => {
-          if (
-            mounted.current &&
-            !signal?.aborted &&
-            getRouterState(getElements()) === scope
-          ) {
+          if (mounted.current && !signal?.aborted && getRouterState(getElements()) === scope) {
             settle(outcome, getElements(), pending);
           }
         });

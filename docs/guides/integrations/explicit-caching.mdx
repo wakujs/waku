@@ -53,13 +53,10 @@ Wrap an async function; the call signature is unchanged, so it is a drop-in:
 ```ts
 import { cache } from './lib/cache.js';
 
-const getProduct = cache.fn(
-  async (id: string) => db.products.findUnique({ where: { id } }),
-  {
-    key: (id) => ['product', id],
-    ttl: 5 * 60_000,
-  },
-);
+const getProduct = cache.fn(async (id: string) => db.products.findUnique({ where: { id } }), {
+  key: (id) => ['product', id],
+  ttl: 5 * 60_000,
+});
 
 const product = await getProduct('abc'); // identical to the unwrapped call
 ```

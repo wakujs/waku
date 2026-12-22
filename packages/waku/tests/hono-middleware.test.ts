@@ -74,8 +74,7 @@ describe('rscMiddleware', () => {
     });
     app.use(
       rscMiddleware({
-        processRequest: async () =>
-          Response.redirect('https://example.com/next', 302),
+        processRequest: async () => Response.redirect('https://example.com/next', 302),
       }),
     );
 
@@ -119,8 +118,7 @@ describe('middlewareRunner', () => {
       middlewareRunner(
         {
           '/src/middleware/no-trailing-slash.ts': async () => ({
-            default: () => async (c) =>
-              c.redirect(new URL('/about', c.req.url).toString(), 301),
+            default: () => async (c) => c.redirect(new URL('/about', c.req.url).toString(), 301),
           }),
         },
         { app },
@@ -145,8 +143,7 @@ describe('middlewareRunner', () => {
             },
           }),
           '/src/middleware/no-trailing-slash.ts': async () => ({
-            default: () => async (c) =>
-              c.redirect(new URL('/about', c.req.url).toString(), 301),
+            default: () => async (c) => c.redirect(new URL('/about', c.req.url).toString(), 301),
           }),
         },
         { app },
@@ -173,8 +170,7 @@ describe('middlewareRunner', () => {
             },
           }),
           '/src/middleware/no-trailing-slash.ts': async () => ({
-            default: () => async (c) =>
-              c.redirect(new URL('/about', c.req.url).toString(), 301),
+            default: () => async (c) => c.redirect(new URL('/about', c.req.url).toString(), 301),
           }),
         },
         { app },

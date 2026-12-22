@@ -34,12 +34,8 @@ const intentPromise = expect.objectContaining({
 });
 
 vi.mock('../src/server.js', () => ({
-  serializeRsc: vi.fn(async (value: unknown) =>
-    new TextEncoder().encode(JSON.stringify(value)),
-  ),
-  deserializeRsc: vi.fn(async (bytes: Uint8Array) =>
-    JSON.parse(new TextDecoder().decode(bytes)),
-  ),
+  serializeRsc: vi.fn(async (value: unknown) => new TextEncoder().encode(JSON.stringify(value))),
+  deserializeRsc: vi.fn(async (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes))),
 }));
 
 type RouterOptions = Parameters<typeof defineRouter>[0];
@@ -54,8 +50,7 @@ const makeUtils = () => ({
   renderRsc: vi
     .fn<Parameters<HandleRequest>[1]['renderRsc']>()
     .mockImplementation(
-      async () =>
-        new ReadableStream({ start: (controller) => controller.close() }),
+      async () => new ReadableStream({ start: (controller) => controller.close() }),
     ),
   renderHtml: vi
     .fn<Parameters<HandleRequest>[1]['renderHtml']>()
@@ -101,35 +96,24 @@ describe('defineRouter route resolver', () => {
   it.each([
     ['URLSearchParams', new URLSearchParams({ query: 'a=1#frag\nx&b' })],
     ['an object', { query: 'a=1#frag\nx&b' }],
-  ])(
-    'resolves and reports an RSC route with a normalized query from %s',
-    async (_, rscParams) => {
-      const resolve = vi.fn<RouterOptions['resolve']>(async () =>
-        createRouterDefinition('content'),
-      );
-      const router = defineRouter({ resolve, getHas404: async () => false });
-      const utils = makeUtils();
-      await router.handleRequest({ ...rscInput('/one'), rscParams }, utils);
-      expect(resolve).toHaveBeenCalledWith('/one', 'a=1%23frag%0Ax&b=');
-      expect(utils.renderRsc).toHaveBeenLastCalledWith(
-        expect.objectContaining({ [ROUTE_ID]: ['/one', 'a=1%23frag%0Ax&b='] }),
-        expect.anything(),
-      );
-    },
-  );
+  ])('resolves and reports an RSC route with a normalized query from %s', async (_, rscParams) => {
+    const resolve = vi.fn<RouterOptions['resolve']>(async () => createRouterDefinition('content'));
+    const router = defineRouter({ resolve, getHas404: async () => false });
+    const utils = makeUtils();
+    await router.handleRequest({ ...rscInput('/one'), rscParams }, utils);
+    expect(resolve).toHaveBeenCalledWith('/one', 'a=1%23frag%0Ax&b=');
+    expect(utils.renderRsc).toHaveBeenLastCalledWith(
+      expect.objectContaining({ [ROUTE_ID]: ['/one', 'a=1%23frag%0Ax&b='] }),
+      expect.anything(),
+    );
+  });
 
   it('uses explicit 404 availability without probing a catch-all', async () => {
-    const resolve = vi.fn<RouterOptions['resolve']>(async () =>
-      createRouterDefinition('content'),
-    );
+    const resolve = vi.fn<RouterOptions['resolve']>(async () => createRouterDefinition('content'));
     const getHas404 = vi.fn(async () => false);
     const router = defineRouter({ resolve, getHas404 });
     const utils = makeUtils();
-    await Promise.all(
-      ['/one', '/two'].map((path) =>
-        router.handleRequest(rscInput(path), utils),
-      ),
-    );
+    await Promise.all(['/one', '/two'].map((path) => router.handleRequest(rscInput(path), utils)));
     expect(resolve.mock.calls.map(([path]) => path)).toEqual(['/one', '/two']);
     expect(getHas404).toHaveBeenCalledTimes(2);
     for (const [elements] of utils.renderRsc.mock.calls) {
@@ -140,9 +124,7 @@ describe('defineRouter route resolver', () => {
   it('redirects to an href serialized by a local factory outside request scope', async () => {
     const codec = {
       parse: vi.fn(() => ({ tag: '' })),
-      serialize: vi.fn(({ tag }: { tag: string }) =>
-        new URLSearchParams({ tag }).toString(),
-      ),
+      serialize: vi.fn(({ tag }: { tag: string }) => new URLSearchParams({ tag }).toString()),
     };
     const post = unstable_createRouteHref({
       path: '/define-router-search/[id]',
@@ -199,12 +181,7 @@ describe('defineRouter route resolver', () => {
           : null,
     });
     const utils = makeUtils();
-    for (const path of [
-      '/posts/one',
-      '/posts/two',
-      '/posts/three',
-      '/posts/one',
-    ]) {
+    for (const path of ['/posts/one', '/posts/two', '/posts/three', '/posts/one']) {
       await router.handleRequest(rscInput(path), utils);
       expect(utils.renderRsc).toHaveBeenLastCalledWith(
         expect.objectContaining({ ['route:' + path]: path }),
@@ -235,9 +212,7 @@ describe('defineRouter route resolver', () => {
       // A factory returning JSX finishes before Flight executes its component.
       expect(elements['route:/private']).toEqual(createElement(Page));
       await Page();
-      expect(await elements[INTENT_ID]).toBe(
-        JSON.stringify({ status: 307, location: '/login' }),
-      );
+      expect(await elements[INTENT_ID]).toBe(JSON.stringify({ status: 307, location: '/login' }));
       expect(elements[IS_STATIC_ID]).toBe(false);
       return new ReadableStream({ start: (controller) => controller.close() });
     });
@@ -293,9 +268,7 @@ describe('defineRouter route resolver', () => {
         },
         utils,
       );
-      expect(
-        resolve.mock.calls.filter(([path]) => path === '/404'),
-      ).toHaveLength(0);
+      expect(resolve.mock.calls.filter(([path]) => path === '/404')).toHaveLength(0);
       for (const [elements] of utils.renderRsc.mock.calls) {
         expect(elements[HAS404_ID]).toBe(exists || undefined);
       }
@@ -307,23 +280,17 @@ describe('defineRouter route resolver', () => {
   );
 
   it('propagates an availability error without retaining it across requests', async () => {
-    const getHas404 = vi
-      .fn(async () => true)
-      .mockRejectedValueOnce(new Error('CMS unavailable'));
+    const getHas404 = vi.fn(async () => true).mockRejectedValueOnce(new Error('CMS unavailable'));
     const resolve = vi.fn<RouterOptions['resolve']>(async (_path, query) =>
       createRouterDefinition(query),
     );
     const router = defineRouter({ resolve, getHas404 });
     const utils = makeUtils();
-    await expect(router.handleRequest(rscInput('/'), utils)).rejects.toThrow(
-      'CMS unavailable',
-    );
+    await expect(router.handleRequest(rscInput('/'), utils)).rejects.toThrow('CMS unavailable');
     await router.handleRequest(rscInput('/'), utils);
     await router.handleRequest(rscInput('/404', 'q=first'), utils);
     await router.handleRequest(rscInput('/404', 'q=second'), utils);
-    expect(resolve.mock.calls.filter(([path]) => path === '/404')).toHaveLength(
-      2,
-    );
+    expect(resolve.mock.calls.filter(([path]) => path === '/404')).toHaveLength(2);
     expect(utils.renderRsc).toHaveBeenLastCalledWith(
       expect.objectContaining({ 'route:/404': 'q=second', [HAS404_ID]: true }),
       expect.anything(),
@@ -392,9 +359,7 @@ describe('defineRouter route resolver', () => {
     render.mockClear();
     const runtime = defineRouter({ resolve });
     const utils = makeUtils();
-    utils.loadBuildMetadata.mockImplementation(async (key) =>
-      metadata.get(key),
-    );
+    utils.loadBuildMetadata.mockImplementation(async (key) => metadata.get(key));
     await runtime.handleRequest(rscInput('/posts/built'), utils);
     expect(render).not.toHaveBeenCalled();
     expect(utils.renderRsc).toHaveBeenLastCalledWith(
@@ -444,13 +409,11 @@ describe('defineRouter route resolver', () => {
       unstable_registerPrunableFile: vi.fn(),
     });
     expect(resolve).toHaveBeenCalledWith(path, '');
-    expect(generateFile).toHaveBeenCalledWith(
-      '/caf\u00e9+[x].txt/index.html',
-      expect.anything(),
-    );
-    const patterns = JSON.parse(
-      metadata.get('defineRouter:moduleIdsByPrefetchRegExp')!,
-    ) as Record<string, string[]>;
+    expect(generateFile).toHaveBeenCalledWith('/caf\u00e9+[x].txt/index.html', expect.anything());
+    const patterns = JSON.parse(metadata.get('defineRouter:moduleIdsByPrefetchRegExp')!) as Record<
+      string,
+      string[]
+    >;
     const pattern = Object.keys(patterns)[0]!;
     expect(new RegExp(pattern).test(path)).toBe(true);
     expect(new RegExp(pattern).test('/caf%C3%A9xxx.txt')).toBe(false);
@@ -532,16 +495,12 @@ describe('defineRouter route resolver', () => {
   it('executes API handlers only for HTTP and preserves method, body and query', async () => {
     const handler = vi.fn(
       async (req: Request) =>
-        new Response(
-          req.method + ':' + new URL(req.url).search + ':' + (await req.text()),
-        ),
+        new Response(req.method + ':' + new URL(req.url).search + ':' + (await req.text())),
     );
     const router = defineRouter({
       resolve: async (path) => (path === '/api' ? handler : null),
     });
-    expect(
-      await router.handleRequest(rscInput('/api'), makeUtils()),
-    ).toBeNull();
+    expect(await router.handleRequest(rscInput('/api'), makeUtils())).toBeNull();
     expect(handler).not.toHaveBeenCalled();
     const response = await router.handleRequest(
       {
@@ -619,19 +578,14 @@ describe('defineRouter route resolver', () => {
 
   it('resolves independently fetched slot IDs without page configuration', async () => {
     const resolveElement = vi.fn(async (id: string) =>
-      id === 'slice:fragment'
-        ? { render: () => 'fragment', getEtag: async () => 'v1' }
-        : null,
+      id === 'slice:fragment' ? { render: () => 'fragment', getEtag: async () => 'v1' } : null,
     );
     const router = defineRouter({
       resolve: async () => null,
       resolveElement,
     });
     const utils = makeUtils();
-    await router.handleRequest(
-      { ...rscInput('/'), rscPath: encodeSliceId('fragment') },
-      utils,
-    );
+    await router.handleRequest({ ...rscInput('/'), rscPath: encodeSliceId('fragment') }, utils);
     expect(resolveElement).toHaveBeenCalledWith('slice:fragment');
     expect(utils.renderRsc).toHaveBeenCalledWith(
       { 'slice:fragment': 'fragment', [INTENT_ID]: intentPromise },
@@ -739,8 +693,7 @@ describe('defineRouter route resolver', () => {
 
   it('keeps origin rerenders and action values in the client protocol', async () => {
     const router = defineRouter({
-      resolve: async (path, query) =>
-        path === '/origin' ? createRouterDefinition(query) : null,
+      resolve: async (path, query) => (path === '/origin' ? createRouterDefinition(query) : null),
     });
     const utils = makeUtils();
     const req = new Request('http://localhost/RSC/F/actions/save.txt', {
@@ -846,9 +799,7 @@ describe('defineRouter route resolver', () => {
     expect(mutableRender).not.toHaveBeenCalled();
     const runtime = defineRouter({ resolve });
     const runtimeUtils = makeUtils();
-    runtimeUtils.loadBuildMetadata.mockImplementation(async (key) =>
-      metadata.get(key),
-    );
+    runtimeUtils.loadBuildMetadata.mockImplementation(async (key) => metadata.get(key));
     await runtime.handleRequest(rscInput('/dynamic'), runtimeUtils);
     expect(runtimeUtils.renderRsc).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -928,8 +879,7 @@ describe('defineRouter route resolver', () => {
     const metadata = new Map<string, string>();
     const utils = makeUtils();
     utils.renderRsc.mockImplementation(async (elements, options) => {
-      return new Response(JSON.stringify({ elements, etags: options?.etags }))
-        .body!;
+      return new Response(JSON.stringify({ elements, etags: options?.etags })).body!;
     });
     await router.handleBuild({
       ...utils,
@@ -945,9 +895,7 @@ describe('defineRouter route resolver', () => {
     });
     expect(utils.renderRsc.mock.calls[0]![0]).not.toHaveProperty(INTENT_ID);
     expect(files.size).toBe(1);
-    expect(
-      JSON.parse(files.get('payload/' + encodeSliceId('folder/fragment'))!),
-    ).toEqual({
+    expect(JSON.parse(files.get('payload/' + encodeSliceId('folder/fragment'))!)).toEqual({
       elements: { [id]: 'fragment' },
       etags: { [id]: 1 },
     });
@@ -956,9 +904,7 @@ describe('defineRouter route resolver', () => {
       resolveElement,
     });
     const runtimeUtils = makeUtils();
-    runtimeUtils.loadBuildMetadata.mockImplementation(async (key) =>
-      metadata.get(key),
-    );
+    runtimeUtils.loadBuildMetadata.mockImplementation(async (key) => metadata.get(key));
     await runtime.handleRequest(
       { ...rscInput('/'), rscPath: encodeSliceId('folder/fragment') },
       runtimeUtils,
@@ -974,29 +920,26 @@ describe('defineRouter route resolver', () => {
     ['slice:missing', 'Build element did not resolve'],
     ['slice:mutable', 'Build element must be immutable'],
     ['root', 'Unsupported build element ID'],
-  ])(
-    'rejects an invalid independently built element: %s',
-    async (id, message) => {
-      const router = defineRouter({
-        resolve: async () => null,
-        resolveElement: async (slotId) =>
-          slotId === 'slice:mutable' ? { render: () => 'mutable' } : null,
-        getBuildElementIds: async () => [id],
-      });
-      const generateFile = vi.fn();
-      await expect(
-        router.handleBuild({
-          ...makeUtils(),
-          rscPathToFileName: (path) => path,
-          generateFile,
-          generateDefaultHtml: vi.fn(),
-          saveBuildMetadata: vi.fn(),
-          unstable_registerPrunableFile: vi.fn(),
-        }),
-      ).rejects.toThrow(message + ': ' + id);
-      expect(generateFile).not.toHaveBeenCalled();
-    },
-  );
+  ])('rejects an invalid independently built element: %s', async (id, message) => {
+    const router = defineRouter({
+      resolve: async () => null,
+      resolveElement: async (slotId) =>
+        slotId === 'slice:mutable' ? { render: () => 'mutable' } : null,
+      getBuildElementIds: async () => [id],
+    });
+    const generateFile = vi.fn();
+    await expect(
+      router.handleBuild({
+        ...makeUtils(),
+        rscPathToFileName: (path) => path,
+        generateFile,
+        generateDefaultHtml: vi.fn(),
+        saveBuildMetadata: vi.fn(),
+        unstable_registerPrunableFile: vi.fn(),
+      }),
+    ).rejects.toThrow(message + ': ' + id);
+    expect(generateFile).not.toHaveBeenCalled();
+  });
 
   it('warms explicit template sources without prerendering or runtime rendering', async () => {
     const render = vi.fn(() => 'shell');
@@ -1051,9 +994,7 @@ describe('defineRouter route resolver', () => {
       getHas404: async () => false,
     });
     const utils = makeUtils();
-    utils.loadBuildMetadata.mockImplementation(async (key) =>
-      metadata.get(key),
-    );
+    utils.loadBuildMetadata.mockImplementation(async (key) => metadata.get(key));
     await runtime.handleRequest(rscInput('/posts/one'), utils);
     expect(utils.renderRsc).toHaveBeenCalledWith(
       expect.objectContaining({ root: 'root', 'route:/posts/one': 'shell' }),
@@ -1151,9 +1092,7 @@ describe('defineRouter route resolver', () => {
       unstable_registerPrunableFile: vi.fn(),
     });
     const utils = makeUtils();
-    utils.loadBuildMetadata.mockImplementation(async (key) =>
-      metadata.get(key),
-    );
+    utils.loadBuildMetadata.mockImplementation(async (key) => metadata.get(key));
     await router.handleRequest(rscInput('/'), utils);
     expect(utils.renderRsc).toHaveBeenCalledWith(
       expect.objectContaining({ root: 'async root', 'route:/': 'async route' }),
@@ -1236,9 +1175,7 @@ describe('defineRouter route resolver', () => {
       saveBuildMetadata: vi.fn(),
       unstable_registerPrunableFile: vi.fn(),
     });
-    expect(generateDefaultHtml).toHaveBeenCalledExactlyOnceWith(
-      '/search/index.html',
-    );
+    expect(generateDefaultHtml).toHaveBeenCalledExactlyOnceWith('/search/index.html');
     expect(generateFile).toHaveBeenCalledExactlyOnceWith(
       encodeRoutePath('/search'),
       expect.any(ReadableStream),
@@ -1273,10 +1210,7 @@ describe('defineRouter route resolver', () => {
       unstable_registerPrunableFile: vi.fn(),
     });
     expect(mutableRender).not.toHaveBeenCalled();
-    expect(generateFile).toHaveBeenCalledWith(
-      encodeSliceId('summary'),
-      expect.any(ReadableStream),
-    );
+    expect(generateFile).toHaveBeenCalledWith(encodeSliceId('summary'), expect.any(ReadableStream));
     expect(utils.renderRsc).toHaveBeenCalledWith(
       {
         'slice:summary': 'static summary',
@@ -1310,13 +1244,9 @@ describe('defineRouter route resolver', () => {
       saveBuildMetadata: vi.fn(),
       unstable_registerPrunableFile: vi.fn(),
     });
-    const script =
-      utils.renderHtml.mock.calls[0]![2]!.unstable_extraScriptContent!;
+    const script = utils.renderHtml.mock.calls[0]![2]!.unstable_extraScriptContent!;
     const sandbox: {
-      __WAKU_ROUTER_PREFETCH__?: (
-        path: string,
-        callback: (id: string) => void,
-      ) => void;
+      __WAKU_ROUTER_PREFETCH__?: (path: string, callback: (id: string) => void) => void;
     } = {};
     runInNewContext(script, sandbox);
     const modules: string[] = [];
@@ -1375,9 +1305,9 @@ it('leaves cancellation without an intent to Minimal', async () => {
       utils,
     ),
   ).rejects.toSatisfy(isRenderCancellation);
-  await expect(
-    router.handleRequest(rscInput('/cancelled'), utils),
-  ).rejects.toSatisfy(isRenderCancellation);
+  await expect(router.handleRequest(rscInput('/cancelled'), utils)).rejects.toSatisfy(
+    isRenderCancellation,
+  );
   expect(utils.renderHtml).not.toHaveBeenCalled();
   expect(utils.renderRsc).not.toHaveBeenCalled();
 });
@@ -1393,10 +1323,6 @@ it('ignores invalid later redirects after an intent has won', async () => {
   const utils = makeUtils();
   await router.handleRequest(rscInput('/gate'), utils);
   expect(
-    JSON.parse(
-      await (utils.renderRsc.mock.calls[0]![0][
-        INTENT_ID
-      ] as PromiseLike<string>),
-    ),
+    JSON.parse(await (utils.renderRsc.mock.calls[0]![0][INTENT_ID] as PromiseLike<string>)),
   ).toEqual({ status: 307, location: '/done' });
 });

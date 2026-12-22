@@ -50,25 +50,19 @@ test.describe('fs-router build split', () => {
     expect(existsSync(distDir)).toBe(true);
 
     await page.goto(`http://localhost:${port}/runtime-build-static`);
-    await expect(
-      page.getByRole('heading', { name: STATIC_RENDER_SENTINEL }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: STATIC_RENDER_SENTINEL })).toBeVisible();
 
     await page.goto(`http://localhost:${port}/runtime-build-dynamic`);
-    await expect(
-      page.getByRole('heading', { name: DYNAMIC_RENDER_SENTINEL }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: DYNAMIC_RENDER_SENTINEL })).toBeVisible();
 
     const serverDistFiles = collectDistFiles(join(distDir, 'server'));
     const serverJsContents = serverDistFiles
       .filter((file) => file.endsWith('.js'))
       .map((file) => readFileSync(file, 'utf8'));
 
-    expect(
-      serverJsContents.some((content) =>
-        content.includes(STATIC_RENDER_SENTINEL),
-      ),
-    ).toBe(false);
+    expect(serverJsContents.some((content) => content.includes(STATIC_RENDER_SENTINEL))).toBe(
+      false,
+    );
 
     // Assets emitted for a fully-static route (CSS, fonts, wasm, ...) should
     // also be pruned from dist/server, not just the JS chunks.
@@ -76,9 +70,7 @@ test.describe('fs-router build split', () => {
       .filter((file) => file.endsWith('.css'))
       .map((file) => readFileSync(file, 'utf8'));
     expect(
-      serverCssContents.some((content) =>
-        content.includes('issue-1912-static-only-css'),
-      ),
+      serverCssContents.some((content) => content.includes('issue-1912-static-only-css')),
     ).toBe(false);
   });
 
@@ -86,22 +78,16 @@ test.describe('fs-router build split', () => {
     await page.goto(`http://localhost:${port}/static-action`);
     await waitForHydration(page);
     await page.getByRole('button', { name: 'Run static action' }).click();
-    await expect(
-      page.getByRole('heading', { name: DYNAMIC_RENDER_SENTINEL }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: DYNAMIC_RENDER_SENTINEL })).toBeVisible();
   });
 
-  test('a static layout keeps its server function without JavaScript', async ({
-    browser,
-  }) => {
+  test('a static layout keeps its server function without JavaScript', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     try {
       await page.goto(`http://localhost:${port}/static-action`);
       await page.getByRole('button', { name: 'Run static action' }).click();
-      await expect(
-        page.getByRole('heading', { name: DYNAMIC_RENDER_SENTINEL }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: DYNAMIC_RENDER_SENTINEL })).toBeVisible();
     } finally {
       await context.close();
     }

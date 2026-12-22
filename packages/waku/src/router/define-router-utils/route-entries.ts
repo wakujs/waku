@@ -37,9 +37,7 @@ export type Resolve = (
 
 export type ResolveElement = (id: string) => Promise<ElementSource | null>;
 
-export function validateRouteElementIds(
-  elements: RouterDefinition['elements'],
-) {
+export function validateRouteElementIds(elements: RouterDefinition['elements']) {
   for (const id of Object.keys(elements)) {
     if (
       id !== 'root' &&
@@ -105,17 +103,13 @@ export function createRouteEntries(
             source,
             getElementCacheId(id, source),
             cache,
-            id !== routeId ||
-              source.cacheKey !== undefined ||
-              populateRouteCache,
+            id !== routeId || source.cacheKey !== undefined || populateRouteCache,
           ),
         ]),
       ),
     );
     Object.assign(entries.elements, await getRouteMetadata(pathname, query));
-    entries.elements[IS_STATIC_ID] = Object.values(sources).every(
-      (source) => source.immutable,
-    );
+    entries.elements[IS_STATIC_ID] = Object.values(sources).every((source) => source.immutable);
     return entries;
   };
 
@@ -129,11 +123,7 @@ export function createRouteEntries(
       ? buildElements(
           {},
           {
-            [id]: cacheElementSource(
-              source,
-              getElementCacheId(id, source),
-              cache,
-            ),
+            [id]: cacheElementSource(source, getElementCacheId(id, source), cache),
           },
         )
       : null;

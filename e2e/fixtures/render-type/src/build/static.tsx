@@ -4,9 +4,7 @@ export default async function Static() {
       [static]
       <div>
         phase ={' '}
-        <span data-testid="phase">
-          {String((globalThis as any).__WAKU_IS_BUILD__ === true)}
-        </span>
+        <span data-testid="phase">{String((globalThis as any).__WAKU_IS_BUILD__ === true)}</span>
       </div>
     </div>
   );

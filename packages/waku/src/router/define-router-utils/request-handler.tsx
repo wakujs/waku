@@ -8,10 +8,7 @@ import type {
   Unstable_RenderRsc as RenderRsc,
 } from 'waku/minimal/server';
 import { INTERNAL_ServerRouter } from '../client.js';
-import {
-  isRoutePath,
-  pathnameToRoutePath,
-} from '../isomorphic-utils/route-path.js';
+import { isRoutePath, pathnameToRoutePath } from '../isomorphic-utils/route-path.js';
 import {
   INTENT_ID,
   IS_ORIGIN_ID,
@@ -27,17 +24,9 @@ import {
 import { ROUTER_METADATA } from './build-metadata.js';
 import { getRouterPrefetchCode } from './client-code.js';
 import { createElementCache } from './element-cache.js';
-import {
-  getNonce,
-  getRouteIntent,
-  setServerFunctionContext,
-} from './request-store.js';
+import { getNonce, getRouteIntent, setServerFunctionContext } from './request-store.js';
 import type { ServerFunctionContext } from './request-store.js';
-import type {
-  Resolve,
-  RouterDefinition,
-  createRouteEntries,
-} from './route-entries.js';
+import type { Resolve, RouterDefinition, createRouteEntries } from './route-entries.js';
 import { getQuery } from './route-entries.js';
 
 type HandlerInput = Parameters<HandleRequest>[0];
@@ -54,16 +43,12 @@ const createNotFoundResponse = () =>
     },
   );
 
-const isForbiddenMethod = (method: string) =>
-  /^(?:CONNECT|TRACE|TRACK)$/i.test(method);
+const isForbiddenMethod = (method: string) => /^(?:CONNECT|TRACE|TRACK)$/i.test(method);
 
 const parseServerFunctionOrigin = (req: Request) => {
   const route = parseActionLocation(req);
   return route
-    ? ([
-        encodeRoutePath(route.path),
-        new URLSearchParams({ query: route.query }),
-      ] as const)
+    ? ([encodeRoutePath(route.path), new URLSearchParams({ query: route.query })] as const)
     : undefined;
 };
 
@@ -84,24 +69,17 @@ export function createRequestHandler({
   let requestElementCacheInit: Promise<void> | undefined;
   let cachedModuleIdsByPrefetchRegExp: Record<string, string[]> | undefined;
 
-  return async (
-    input,
-    { renderRsc, renderHtml, renderHtmlFallback, loadBuildMetadata },
-  ) => {
+  return async (input, { renderRsc, renderHtml, renderHtmlFallback, loadBuildMetadata }) => {
     const renderIntentRsc = async (): ReturnType<HandleRequest> => {
       const intent = getRouteIntent();
-      const pathname =
-        input.type === 'rsc' ? parseRoutePath(input.rscPath) : null;
+      const pathname = input.type === 'rsc' ? parseRoutePath(input.rscPath) : null;
       if (input.type !== 'rsc' || pathname === null) {
         return renderRsc({ [INTENT_ID]: intent.promise });
       }
       const slotId = getRouteSlotId(pathname);
       return renderRsc(
         {
-          ...(await routeEntries.getRouteMetadata(
-            pathname,
-            getQuery(input.rscParams),
-          )),
+          ...(await routeEntries.getRouteMetadata(pathname, getQuery(input.rscParams))),
           [IS_STATIC_ID]: false,
           [slotId]: null,
           [INTENT_ID]: intent.promise,
@@ -118,23 +96,16 @@ export function createRequestHandler({
         renderRsc(
           {
             ...elements,
-            ...(intent.value && ROUTE_ID in elements
-              ? { [IS_STATIC_ID]: false }
-              : {}),
+            ...(intent.value && ROUTE_ID in elements ? { [IS_STATIC_ID]: false } : {}),
             [INTENT_ID]: intent.promise,
           },
           options,
         );
       requestElementCacheInit ??= (async () => {
         await loadStaticOutput(loadBuildMetadata);
-        const cachedElementsMetadata = await loadBuildMetadata(
-          ROUTER_METADATA.cachedElements,
-        );
+        const cachedElementsMetadata = await loadBuildMetadata(ROUTER_METADATA.cachedElements);
         if (cachedElementsMetadata) {
-          const cachedElements = JSON.parse(cachedElementsMetadata) as Record<
-            string,
-            string
-          >;
+          const cachedElements = JSON.parse(cachedElementsMetadata) as Record<string, string>;
           for (const [cacheId, entry] of Object.entries(cachedElements)) {
             requestElementCache.preload(cacheId, entry);
           }
@@ -144,9 +115,7 @@ export function createRequestHandler({
       const getModuleIdsByPrefetchRegExp = async () => {
         if (!cachedModuleIdsByPrefetchRegExp) {
           cachedModuleIdsByPrefetchRegExp = JSON.parse(
-            (await loadBuildMetadata(
-              ROUTER_METADATA.moduleIdsByPrefetchRegExp,
-            )) || '{}',
+            (await loadBuildMetadata(ROUTER_METADATA.moduleIdsByPrefetchRegExp)) || '{}',
           );
         }
         return cachedModuleIdsByPrefetchRegExp!;
@@ -169,10 +138,7 @@ export function createRequestHandler({
         } finally {
           setServerFunctionContext(undefined);
         }
-        const target =
-          context.refreshRequested && !intent.value
-            ? context.origin
-            : undefined;
+        const target = context.refreshRequested && !intent.value ? context.origin : undefined;
         const isOrigin = !!target;
         const entries = target
           ? await routeEntries.getEntriesForRoute(
@@ -231,18 +197,13 @@ export function createRequestHandler({
         });
       };
 
-      const handleCallRequest = async ({
-        fn,
-        args,
-      }: Extract<HandlerInput, { type: 'call' }>) => {
+      const handleCallRequest = async ({ fn, args }: Extract<HandlerInput, { type: 'call' }>) => {
         const { value, entries, isOrigin } = await runServerFunction(
           () => fn(...args),
           parseServerFunctionOrigin(input.req),
         );
         return renderRscWithIntent(
-          isOrigin
-            ? { ...entries.elements, [IS_ORIGIN_ID]: true }
-            : entries.elements,
+          isOrigin ? { ...entries.elements, [IS_ORIGIN_ID]: true } : entries.elements,
           { value, etags: entries.etags },
         );
       };
@@ -251,10 +212,7 @@ export function createRequestHandler({
         pathname,
         req,
         tryAction,
-      }: Extract<
-        HandlerInput,
-        { type: 'http' }
-      >): ReturnType<HandleRequest> => {
+      }: Extract<HandlerInput, { type: 'http' }>): ReturnType<HandleRequest> => {
         const query = new URL(req.url).searchParams.toString();
         let formState: unknown;
         const renderIntentResponse = (renderedPathname?: string) => {
@@ -263,15 +221,10 @@ export function createRequestHandler({
             return;
           }
           if (!('location' in requested)) {
-            return renderedPathname === '/404'
-              ? undefined
-              : renderNotFoundPage();
+            return renderedPathname === '/404' ? undefined : renderNotFoundPage();
           }
           const url = new URL(req.url);
-          const base = url.pathname.slice(
-            0,
-            url.pathname.length - pathname.length,
-          );
+          const base = url.pathname.slice(0, url.pathname.length - pathname.length);
           const target = new URL(requested.location, req.url);
           const location = requested.location.startsWith('/')
             ? base + target.pathname + target.search + target.hash
@@ -301,10 +254,10 @@ export function createRequestHandler({
             return renderIntentResponse(pathname) ?? null;
           }
           if (action && !intent.value) {
-            const { value, entries: rerendered } = await runServerFunction(
-              action,
-              [rscPath, rscParams],
-            );
+            const { value, entries: rerendered } = await runServerFunction(action, [
+              rscPath,
+              rscParams,
+            ]);
             formState = value?.action ? value.formState : undefined;
             entries = {
               elements: { ...entries.elements, ...rerendered.elements },
@@ -320,9 +273,7 @@ export function createRequestHandler({
             await renderRscWithIntent(entries.elements, {
               etags: entries.etags,
             }),
-            <INTERNAL_ServerRouter
-              route={{ path: routePath, query, hash: '' }}
-            />,
+            <INTERNAL_ServerRouter route={{ path: routePath, query, hash: '' }} />,
             {
               formState,
               status,
@@ -364,9 +315,7 @@ export function createRequestHandler({
             return requestedResponse;
           }
           const routePath = pathnameToRoutePath(pathname);
-          const resolved = isRoutePath(routePath)
-            ? await resolve(routePath, query)
-            : null;
+          const resolved = isRoutePath(routePath) ? await resolve(routePath, query) : null;
           const resolvedResponse = renderIntentResponse();
           if (resolvedResponse) {
             return resolvedResponse;

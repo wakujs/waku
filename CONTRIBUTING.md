@@ -48,6 +48,7 @@ pnpm exec playwright install --with-deps
 pnpm run e2e
 ```
 
+`pnpm run test:lint` needs Node.js 22.18 or later to load `oxlint.config.ts`.
 End-to-end tests use [Playwright](https://playwright.dev/).
 
 ## Trying an experimental version

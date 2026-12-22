@@ -32,8 +32,7 @@ export const cacheRsc = (
   // Eager cache tag: known from the key + version, no rendering required. Wire
   // it into `getConfig` as `unstable_getEtag` so Waku can skip the slot on
   // navigation when the client already holds the current tag.
-  const getEtag = async (props: PageProps): Promise<string> =>
-    tagOf(getKey(props));
+  const getEtag = async (props: PageProps): Promise<string> => tagOf(getKey(props));
   return { Component: Cached, getEtag };
 };
 

@@ -5,10 +5,7 @@ export const ServerBox = ({
   ...props
 }: { children: ReactNode } & HTMLAttributes<HTMLDivElement>) => {
   return (
-    <div
-      {...props}
-      style={{ border: '3px red dashed', margin: '1em', padding: '1em' }}
-    >
+    <div {...props} style={{ border: '3px red dashed', margin: '1em', padding: '1em' }}>
       {children}
     </div>
   );
@@ -20,10 +17,7 @@ export const ClientBox = ({
   ...props
 }: { children: ReactNode } & HTMLAttributes<HTMLDivElement>) => {
   return (
-    <div
-      {...props}
-      style={{ border: '3px blue dashed', margin: '1em', padding: '1em' }}
-    >
+    <div {...props} style={{ border: '3px blue dashed', margin: '1em', padding: '1em' }}>
       {children}
     </div>
   );

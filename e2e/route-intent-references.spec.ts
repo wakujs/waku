@@ -15,9 +15,7 @@ test.describe('router route intent reference preservation', () => {
     await stopApp();
   });
 
-  test('preserves an opaque client object through an action and route render', async ({
-    page,
-  }) => {
+  test('preserves an opaque client object through an action and route render', async ({ page }) => {
     await page.goto(`http://localhost:${port}/temporary-reference`);
     await waitForHydration(page);
     await expect(page.getByText('Waiting for object')).toBeVisible();
@@ -25,9 +23,7 @@ test.describe('router route intent reference preservation', () => {
     await expect(page.getByText('Original object received')).toBeVisible();
   });
 
-  test('refetches a dynamic page redirect under a static layout', async ({
-    page,
-  }) => {
+  test('refetches a dynamic page redirect under a static layout', async ({ page }) => {
     let requestCount = 0;
     page.on('request', (request) => {
       if (request.url().includes('/RSC/R/mixed/gate')) {
@@ -39,9 +35,7 @@ test.describe('router route intent reference preservation', () => {
     await page.getByRole('link', { name: 'Mixed Redirect' }).click();
     await expect(page).toHaveURL(`http://localhost:${port}/destination`);
     await page.goBack();
-    await expect(
-      page.getByRole('heading', { name: 'Home Page' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Home Page' })).toBeVisible();
     const previousRequestCount = requestCount;
     await page.getByRole('link', { name: 'Mixed Redirect' }).click();
     await expect(page).toHaveURL(`http://localhost:${port}/destination`);

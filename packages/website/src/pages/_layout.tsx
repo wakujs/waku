@@ -1,5 +1,4 @@
 import '../styles.css';
-
 import type { ReactNode } from 'react';
 import { Analytics } from '../components/analytics';
 import { Providers } from '../components/providers';
@@ -28,17 +27,8 @@ const Meta = () => {
       <meta property="og:image:height" content="630" />
       <meta property="og:url" content="https://waku.gg" />
       <meta property="twitter:card" content="summary_large_image" />
-      <link
-        rel="icon"
-        type="image/png"
-        href="https://cdn.candycode.com/waku/shinto-shrine.png"
-      />
-      <link
-        rel="alternate"
-        type="text/plain"
-        href="/llms.txt"
-        title="LLM Context"
-      />
+      <link rel="icon" type="image/png" href="https://cdn.candycode.com/waku/shinto-shrine.png" />
+      <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Context" />
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       <link

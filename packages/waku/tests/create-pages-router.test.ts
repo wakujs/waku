@@ -37,8 +37,7 @@ describe('createPages router integration', () => {
       ],
     });
     const renderRsc = vi.fn(
-      async () =>
-        new ReadableStream({ start: (controller) => controller.close() }),
+      async () => new ReadableStream({ start: (controller) => controller.close() }),
     );
     const utils = {
       renderRsc,
@@ -95,8 +94,7 @@ describe('createPages router integration', () => {
     });
     const utils = {
       renderRsc: vi.fn(
-        async () =>
-          new ReadableStream({ start: (controller) => controller.close() }),
+        async () => new ReadableStream({ start: (controller) => controller.close() }),
       ),
       renderHtml: vi.fn(),
       renderHtmlFallback: vi.fn(),
@@ -136,10 +134,7 @@ describe('createPages router integration', () => {
     expect(await requestRoute('R/users/123')).not.toBeNull();
     expect(routeRenderer).toHaveBeenCalledOnce();
 
-    for (const pathname of [
-      '/api/secret///',
-      '/api/secret/index.html/index.html',
-    ]) {
+    for (const pathname of ['/api/secret///', '/api/secret/index.html/index.html']) {
       expect(await requestApi(pathname), pathname).toBeNull();
     }
     expect(apiHandler).not.toHaveBeenCalled();
@@ -176,15 +171,11 @@ describe('createPages router integration', () => {
     });
     const utils = {
       renderRsc: vi.fn(
-        async () =>
-          new ReadableStream({ start: (controller) => controller.close() }),
+        async () => new ReadableStream({ start: (controller) => controller.close() }),
       ),
       renderHtml: vi.fn(
-        async (
-          _elements: unknown,
-          _html: unknown,
-          options?: { status?: number },
-        ) => new Response('html', { status: options?.status ?? 200 }),
+        async (_elements: unknown, _html: unknown, options?: { status?: number }) =>
+          new Response('html', { status: options?.status ?? 200 }),
       ),
       renderHtmlFallback: vi.fn(),
       loadBuildMetadata: vi.fn(),
@@ -201,19 +192,11 @@ describe('createPages router integration', () => {
       return response instanceof Response ? response.status : response;
     };
 
-    for (const pathname of [
-      '/users/123',
-      '/users/123/',
-      '/users/123/index.html',
-    ]) {
+    for (const pathname of ['/users/123', '/users/123/', '/users/123/index.html']) {
       expect(await requestDocument(pathname), pathname).toBe(200);
     }
     expect(userRenderer).toHaveBeenCalledTimes(3);
-    for (const pathname of [
-      '/users/123///',
-      '/users/index.html/index.html',
-      '/users/..%2f123',
-    ]) {
+    for (const pathname of ['/users/123///', '/users/index.html/index.html', '/users/..%2f123']) {
       expect(await requestDocument(pathname), pathname).toBe(404);
     }
     expect(userRenderer).toHaveBeenCalledTimes(3);
@@ -251,8 +234,7 @@ describe('createPages router integration', () => {
     });
     const utils = {
       renderRsc: vi.fn(
-        async () =>
-          new ReadableStream({ start: (controller) => controller.close() }),
+        async () => new ReadableStream({ start: (controller) => controller.close() }),
       ),
       renderHtml: vi.fn(),
       renderHtmlFallback: vi.fn(),
@@ -297,8 +279,7 @@ describe('createPages router integration', () => {
     });
     const utils = {
       renderRsc: vi.fn(
-        async () =>
-          new ReadableStream({ start: (controller) => controller.close() }),
+        async () => new ReadableStream({ start: (controller) => controller.close() }),
       ),
       renderHtml: vi.fn(),
       renderHtmlFallback: vi.fn(),
@@ -316,9 +297,7 @@ describe('createPages router integration', () => {
         utils,
       );
     }
-    expect(staticRenderer.mock.calls).toEqual([
-      [{ routePath: '/foo', query: undefined }],
-    ]);
+    expect(staticRenderer.mock.calls).toEqual([[{ routePath: '/foo', query: undefined }]]);
     expect(dynamicRenderer.mock.calls).toEqual([
       [{ routePath: '/foo', query: 'x=first' }],
       [{ routePath: '/foo', query: 'x=second' }],
@@ -335,8 +314,7 @@ describe('createPages router integration', () => {
     ]);
     const utils = {
       renderRsc: vi.fn(
-        async () =>
-          new ReadableStream({ start: (controller) => controller.close() }),
+        async () => new ReadableStream({ start: (controller) => controller.close() }),
       ),
       renderHtml: vi.fn(),
       renderHtmlFallback: vi.fn(),
@@ -380,20 +358,16 @@ describe('createPages router integration', () => {
       }),
     ]);
     type BuildUtils = Parameters<HandleBuild>[0];
-    const renderRsc = vi.fn<BuildUtils['renderRsc']>(
-      async (elements, options) => {
-        const route = elements[ROUTE_ID];
-        if (Array.isArray(route) && typeof route[0] === 'string') {
-          options?.unstable_clientModuleCallback?.([`mod:${route[0]}`]);
-        }
-        return new ReadableStream({
-          start: (controller) => controller.close(),
-        });
-      },
-    );
-    const renderHtml = vi.fn<BuildUtils['renderHtml']>(
-      async () => new Response('html'),
-    );
+    const renderRsc = vi.fn<BuildUtils['renderRsc']>(async (elements, options) => {
+      const route = elements[ROUTE_ID];
+      if (Array.isArray(route) && typeof route[0] === 'string') {
+        options?.unstable_clientModuleCallback?.([`mod:${route[0]}`]);
+      }
+      return new ReadableStream({
+        start: (controller) => controller.close(),
+      });
+    });
+    const renderHtml = vi.fn<BuildUtils['renderHtml']>(async () => new Response('html'));
     await router.handleBuild({
       renderRsc,
       renderHtml,
@@ -406,10 +380,7 @@ describe('createPages router integration', () => {
     const script = renderHtml.mock.calls[0]?.[2]?.unstable_extraScriptContent;
     assert(script);
     const sandbox: {
-      __WAKU_ROUTER_PREFETCH__?: (
-        path: string,
-        callback: (id: string) => void,
-      ) => void;
+      __WAKU_ROUTER_PREFETCH__?: (path: string, callback: (id: string) => void) => void;
     } = {};
     runInNewContext(script, sandbox);
     const prefetch = (path: string) => {

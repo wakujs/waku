@@ -9,9 +9,7 @@ export function HomeSearchLink() {
     <div>
       <button
         data-testid="home-to-search"
-        onClick={() =>
-          router.push(searchRoute({ search: { q: 'hello', page: 5 } }))
-        }
+        onClick={() => router.push(searchRoute({ search: { q: 'hello', page: 5 } }))}
       >
         to search
       </button>

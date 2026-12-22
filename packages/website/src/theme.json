@@ -428,10 +428,7 @@
       }
     },
     {
-      "scope": [
-        "entity.name.tag",
-        "entity.name.tag.js.jsx support.class.component.js.jsx"
-      ],
+      "scope": ["entity.name.tag", "entity.name.tag.js.jsx support.class.component.js.jsx"],
       "settings": {
         "foreground": "#fb7da7"
       }
@@ -561,37 +558,25 @@
       }
     },
     {
-      "scope": [
-        "markup.inserted",
-        "markup.inserted punctuation.definition.inserted"
-      ],
+      "scope": ["markup.inserted", "markup.inserted punctuation.definition.inserted"],
       "settings": {
         "foreground": "#76c5a4"
       }
     },
     {
-      "scope": [
-        "markup.deleted",
-        "markup.deleted punctuation.definition.deleted"
-      ],
+      "scope": ["markup.deleted", "markup.deleted punctuation.definition.deleted"],
       "settings": {
         "foreground": "#fb7da7"
       }
     },
     {
-      "scope": [
-        "markup.changed",
-        "markup.changed punctuation.definition.changed"
-      ],
+      "scope": ["markup.changed", "markup.changed punctuation.definition.changed"],
       "settings": {
         "foreground": "#fb7da7"
       }
     },
     {
-      "scope": [
-        "markup.ignored",
-        "markup.ignored punctuation.definition.ignored"
-      ],
+      "scope": ["markup.ignored", "markup.ignored punctuation.definition.ignored"],
       "settings": {
         "foreground": "#88898f"
       }
@@ -622,10 +607,7 @@
       }
     },
     {
-      "scope": [
-        "meta.function-call",
-        "meta.function-call.arguments meta.function-call"
-      ],
+      "scope": ["meta.function-call", "meta.function-call.arguments meta.function-call"],
       "settings": {
         "foreground": "#76c5a4"
       }
@@ -1115,10 +1097,7 @@
       }
     },
     {
-      "scope": [
-        "variable.language",
-        "variable.parameter.function.language.special.self.python"
-      ],
+      "scope": ["variable.language", "variable.parameter.function.language.special.self.python"],
       "settings": {
         "fontStyle": "normal",
         "foreground": "#c3b5d3"

@@ -44,10 +44,7 @@ export const loadGuides = async (): Promise<Guide[]> => {
 
   const guides: Guide[] = [];
   for (const fileName of fileNames) {
-    const source = readFileSync(`${folder}/${fileName}`, 'utf8').replace(
-      /\r\n?/g,
-      '\n',
-    );
+    const source = readFileSync(`${folder}/${fileName}`, 'utf8').replace(/\r\n?/g, '\n');
     const mdx = await compileMDX({
       source,
       options: { parseFrontmatter: true },
@@ -63,13 +60,11 @@ export const loadGuides = async (): Promise<Guide[]> => {
   return guides.sort((guideA, guideB) => {
     const categoryA = guideA.category || 'Other';
     const categoryB = guideB.category || 'Other';
-    const categoryOrderDiff =
-      getCategoryIndex(categoryA) - getCategoryIndex(categoryB);
+    const categoryOrderDiff = getCategoryIndex(categoryA) - getCategoryIndex(categoryB);
     return (
       categoryOrderDiff ||
       categoryA.localeCompare(categoryB) ||
-      (guideA.order ?? Number.MAX_SAFE_INTEGER) -
-        (guideB.order ?? Number.MAX_SAFE_INTEGER) ||
+      (guideA.order ?? Number.MAX_SAFE_INTEGER) - (guideB.order ?? Number.MAX_SAFE_INTEGER) ||
       guideA.title.localeCompare(guideB.title) ||
       guideA.slug.localeCompare(guideB.slug)
     );

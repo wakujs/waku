@@ -3,12 +3,7 @@ import type { TypeEqual } from 'ts-expect';
 import { expectType } from 'ts-expect';
 import { unstable_createRouteHref } from 'waku/router';
 import type { SearchCodecsConfig } from 'waku/router';
-import {
-  Link,
-  useRouter,
-  useSearch_UNSTABLE,
-  useSetSearch_UNSTABLE,
-} from 'waku/router/client';
+import { Link, useRouter, useSearch_UNSTABLE, useSetSearch_UNSTABLE } from 'waku/router/client';
 import { productSearchCodec } from './search.js';
 import type { Search } from './search.js';
 
@@ -40,32 +35,20 @@ const localSearch = unstable_createRouteHref({
 
 expectType<TypeEqual<keyof SearchCodecsConfig, '/products/[id]'>>(true);
 expectType<TypeEqual<typeof product.path, '/products/[id]'>>(true);
-expectType<TypeEqual<typeof product.searchCodec, typeof productSearchCodec>>(
-  true,
-);
-expectType<
-  ReturnType<typeof unstable_createRouteHref<'/products/[id]', Search>>
->(product);
-expectType<ReturnType<typeof unstable_createRouteHref<'/products/[id]'>>>(
-  paramsOnly,
-);
+expectType<TypeEqual<typeof product.searchCodec, typeof productSearchCodec>>(true);
+expectType<ReturnType<typeof unstable_createRouteHref<'/products/[id]', Search>>>(product);
+expectType<ReturnType<typeof unstable_createRouteHref<'/products/[id]'>>>(paramsOnly);
 expectType<ReturnType<typeof paramsOnly>>(product({ params: { id: '42' } }));
 expectType<ReturnType<typeof paramsOnly>>(grouped({ params: { id: '42' } }));
 expectType<string>(unknown({ params: { id: '42' } }));
 // @ts-expect-error raw strings do not carry construction provenance
 expectType<ReturnType<typeof product>>('/products/42');
-expectType<
-  TypeEqual<Parameters<ReturnType<typeof useRouter>['push']>[0], LinkTarget>
->(true);
+expectType<TypeEqual<Parameters<ReturnType<typeof useRouter>['push']>[0], LinkTarget>>(true);
 
 // @ts-expect-error an explicit search type requires a codec
 unstable_createRouteHref<'/products/[id]', Search>({ path: '/products/[id]' });
-expectType<
-  TypeEqual<Parameters<ReturnType<typeof useRouter>['replace']>[0], LinkTarget>
->(true);
-expectType<
-  TypeEqual<Parameters<ReturnType<typeof useRouter>['prefetch']>[0], LinkTarget>
->(true);
+expectType<TypeEqual<Parameters<ReturnType<typeof useRouter>['replace']>[0], LinkTarget>>(true);
+expectType<TypeEqual<Parameters<ReturnType<typeof useRouter>['prefetch']>[0], LinkTarget>>(true);
 
 export const href = product({
   params: { id: '42' },
@@ -134,9 +117,7 @@ export function FactoryNavigationProbe() {
       <Link to={grouped({ params: { id: '42' } })}>Grouped Product</Link>
       <Link to={profile({ params: { name: 'alice' } })}>Profile</Link>
       <Link to={home({ hash: 'top' })}>Home</Link>
-      <Link to={about({ search: { page: 2, tag: '' }, hash: 'top' })}>
-        About
-      </Link>
+      <Link to={about({ search: { page: 2, tag: '' }, hash: 'top' })}>About</Link>
       <Link to="/articles/intro#top">Intro</Link>
       {/* @ts-expect-error unknown factory paths are not registered hrefs */}
       <Link to={unknownHref}>Unknown</Link>

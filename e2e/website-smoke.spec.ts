@@ -3,22 +3,12 @@ import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect } from '@playwright/test';
-import {
-  getAvailablePort,
-  runShell,
-  terminate,
-  test,
-  waitForPortReady,
-} from './utils.js';
+import { getAvailablePort, runShell, terminate, test, waitForPortReady } from './utils.js';
 
 const execAsync = promisify(exec);
 
-const websiteDir = fileURLToPath(
-  new URL('../packages/website', import.meta.url),
-);
-const waku = fileURLToPath(
-  new URL('../packages/waku/dist/cli.js', import.meta.url),
-);
+const websiteDir = fileURLToPath(new URL('../packages/website', import.meta.url));
+const waku = fileURLToPath(new URL('../packages/waku/dist/cli.js', import.meta.url));
 const guidesDir = fileURLToPath(new URL('../docs/guides', import.meta.url));
 const guideFileNames = readdirSync(guidesDir, {
   recursive: true,
@@ -26,20 +16,11 @@ const guideFileNames = readdirSync(guidesDir, {
 }).filter((fileName) => fileName.endsWith('.mdx'));
 
 const loadGuide = (fileName: string) => {
-  const source = readFileSync(`${guidesDir}/${fileName}`, 'utf8').replace(
-    /\r\n?/g,
-    '\n',
-  );
-  const frontmatterMatch = source.match(
-    /^---\n(?<frontmatter>[\s\S]*?)\n---\n*/,
-  );
+  const source = readFileSync(`${guidesDir}/${fileName}`, 'utf8').replace(/\r\n?/g, '\n');
+  const frontmatterMatch = source.match(/^---\n(?<frontmatter>[\s\S]*?)\n---\n*/);
   const frontmatter = frontmatterMatch?.groups?.frontmatter;
-  const slug = frontmatter
-    ?.match(/^slug: (?<value>.+)$/m)
-    ?.groups?.value?.trim();
-  const title = frontmatter
-    ?.match(/^title: (?<value>.+)$/m)
-    ?.groups?.value?.trim();
+  const slug = frontmatter?.match(/^slug: (?<value>.+)$/m)?.groups?.value?.trim();
+  const title = frontmatter?.match(/^title: (?<value>.+)$/m)?.groups?.value?.trim();
   if (!frontmatterMatch || !slug || !title) {
     throw new Error(`Invalid guide frontmatter: ${fileName}`);
   }
@@ -90,9 +71,7 @@ test.describe('website smoke test', () => {
   });
 
   test('serves the README and all guides for LLMs', async ({ request }) => {
-    const response = await request.get(
-      `http://localhost:${port}/llms-full.txt`,
-    );
+    const response = await request.get(`http://localhost:${port}/llms-full.txt`);
     expect(response.ok()).toBe(true);
 
     const content = await response.text();
@@ -104,8 +83,6 @@ test.describe('website smoke test', () => {
       expect(content).toContain(guide);
     }
 
-    expect(content.indexOf('# Quick Start\n')).toBeLessThan(
-      content.indexOf('# What is Waku?\n'),
-    );
+    expect(content.indexOf('# Quick Start\n')).toBeLessThan(content.indexOf('# What is Waku?\n'));
   });
 });

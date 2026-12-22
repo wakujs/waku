@@ -40,10 +40,7 @@ export function staticBuildPlugin({
   return {
     name: 'waku:vite-plugins:static-build',
     generateBundle(_options, bundle) {
-      if (
-        this.environment.name === 'rsc' &&
-        this.environment.mode === 'build'
-      ) {
+      if (this.environment.name === 'rsc' && this.environment.mode === 'build') {
         rscBundle = bundle;
       }
     },
@@ -65,14 +62,12 @@ export function staticBuildPlugin({
             fs.createWriteStream(destFile),
           );
         };
-        const entryPath = path.join(
-          viteConfig.environments.rsc!.build.outDir,
-          'index.js',
-        );
+        const entryPath = path.join(viteConfig.environments.rsc!.build.outDir, 'index.js');
         console.log(pc.blue('[ssg] processing static generation...'));
         const startTime = performance.now();
-        const entry: typeof import('../vite-entries/entry.server.js') =
-          await import(pathToFileURL(entryPath).href);
+        const entry: typeof import('../vite-entries/entry.server.js') = await import(
+          pathToFileURL(entryPath).href
+        );
         const serverEntry = entry.unstable_serverEntry;
         setAllEnv(process.env);
         let build = serverEntry.build;

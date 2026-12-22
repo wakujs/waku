@@ -56,11 +56,7 @@ Layouts nest. Let's build a blog section with its own sub-layout. Create `src/pa
 import type { ReactNode } from 'react';
 import { Link } from 'waku';
 
-export default async function BlogLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default async function BlogLayout({ children }: { children: ReactNode }) {
   return (
     <div>
       <nav className="mb-4">
@@ -99,9 +95,7 @@ Square brackets in a file name declare a route segment whose value comes from th
 // ./src/pages/blog/[slug].tsx
 import type { PageProps } from 'waku/router';
 
-export default async function BlogPostPage({
-  params: { slug },
-}: PageProps<'/blog/[slug]'>) {
+export default async function BlogPostPage({ params: { slug } }: PageProps<'/blog/[slug]'>) {
   return (
     <div>
       <title>{slug}</title>

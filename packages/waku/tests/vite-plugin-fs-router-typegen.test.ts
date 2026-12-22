@@ -22,9 +22,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return {
     ...actual,
     readdir: (async (...args: Parameters<typeof actual.readdir>) => {
-      const entries = await (
-        actual.readdir as (...a: unknown[]) => Promise<unknown>
-      )(...args);
+      const entries = await (actual.readdir as (...a: unknown[]) => Promise<unknown>)(...args);
       return Array.isArray(entries) ? entries.reverse() : entries;
     }) as typeof actual.readdir,
   };
@@ -36,17 +34,13 @@ describe('vite-plugin-fs-router-typegen', () => {
   test('generates valid module names for fs entries', async () => {
     expect(toIdentifierForTest('/_layout.tsx')).toBe('File_Layout');
     expect(toIdentifierForTest('/_root.tsx')).toBe('File_Root');
-    expect(toIdentifierForTest('/[category]/[...tags]/index.tsx')).toBe(
-      'File_CategoryTagsIndex',
-    );
+    expect(toIdentifierForTest('/[category]/[...tags]/index.tsx')).toBe('File_CategoryTagsIndex');
   });
 
   test('normalizes identifiers with punctuation and leading numbers', async () => {
     expect(toIdentifierForTest('foo.bar.baz.tsx')).toBe('File_FooBarBaz');
     expect(toIdentifierForTest('123abc.tsx')).toBe('File_123abc');
-    expect(toIdentifierForTest('__double__underscore__.tsx')).toBe(
-      'File_DoubleUnderscore',
-    );
+    expect(toIdentifierForTest('__double__underscore__.tsx')).toBe('File_DoubleUnderscore');
   });
 
   test('allows unicode characters in module names', async () => {
@@ -70,9 +64,7 @@ describe('vite-plugin-fs-router-typegen', () => {
   });
 
   test('strips leading slashes when computing import module names', async () => {
-    expect(
-      getImportModuleNamesForTest(['/foo.tsx', '/foo.jsx', 'bar/baz.tsx']),
-    ).toEqual({
+    expect(getImportModuleNamesForTest(['/foo.tsx', '/foo.jsx', 'bar/baz.tsx'])).toEqual({
       'foo.tsx': 'File_Foo',
       'foo.jsx': 'File_Foo_1',
       'bar/baz.tsx': 'File_BarBaz',
@@ -115,18 +107,14 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
 
   test('generates types when waku.server uses fsRouter (managed mode)', async () => {
     expect(
-      await detectFsRouterUsage(
-        path.join(fixturesDir, 'plugin-fs-router-typegen-with-fsrouter'),
-      ),
+      await detectFsRouterUsage(path.join(fixturesDir, 'plugin-fs-router-typegen-with-fsrouter')),
     ).toBe(true);
   });
 
   test('generates types when no waku.server is present (managed fallback)', async () => {
-    expect(
-      await detectFsRouterUsage(
-        path.join(fixturesDir, 'plugin-fs-router-typegen'),
-      ),
-    ).toBe(true);
+    expect(await detectFsRouterUsage(path.join(fixturesDir, 'plugin-fs-router-typegen'))).toBe(
+      true,
+    );
   });
 
   test('detects fsRouter even when imported with an alias', async () => {
@@ -166,19 +154,14 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
     expect(
       flatPlugins.filter(
         (plugin) =>
-          plugin &&
-          typeof plugin === 'object' &&
-          'name' in plugin &&
-          plugin.name === pluginName,
+          plugin && typeof plugin === 'object' && 'name' in plugin && plugin.name === pluginName,
       ),
     ).toHaveLength(1);
   });
 
   test('returns undefined when there are no page files to scan', async () => {
     expect(
-      await generateFsRouterTypes(
-        path.join(fixturesDir, 'plugin-fs-router-typegen-empty'),
-      ),
+      await generateFsRouterTypes(path.join(fixturesDir, 'plugin-fs-router-typegen-empty')),
     ).toBeUndefined();
   });
 
@@ -310,9 +293,7 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
       expect(generated).toContain("from './pages/it\\'s/index';");
       expect(generated).toContain("{ path: '/it\\'s' } & GetConfigResponse");
       expect(generated).toContain("| { path: '/it\\'s' }");
-      expect(generated).toContain(
-        "{ path: '/o\\'brien' } & Awaited<ReturnType<",
-      );
+      expect(generated).toContain("{ path: '/o\\'brien' } & Awaited<ReturnType<");
       expect(generated).toContain("| { path: '/o\\'brien'; render: 'static' }");
       const { errors } = await parse('pages.gen.ts', generated!, {
         lang: 'ts',

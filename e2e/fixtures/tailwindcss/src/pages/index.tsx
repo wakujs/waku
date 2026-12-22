@@ -10,7 +10,5 @@ export default async function HomePage() {
 }
 
 function TestServer() {
-  return (
-    <div className="text-red-500 underline decoration-dashed">test-server</div>
-  );
+  return <div className="text-red-500 underline decoration-dashed">test-server</div>;
 }

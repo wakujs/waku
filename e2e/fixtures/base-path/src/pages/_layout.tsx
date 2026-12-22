@@ -4,11 +4,7 @@ import { Link } from 'waku';
 import { Hydrated } from '../components/hydrated';
 import { ClickLink } from '../components/router';
 
-export default async function RootLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
     <div>
       <ul>

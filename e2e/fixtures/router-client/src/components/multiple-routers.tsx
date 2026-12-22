@@ -40,25 +40,13 @@ export const MultipleRouters = () => {
   const [mounted, setMounted] = useState(false);
   return (
     <div>
-      <button
-        data-testid="mount-routers"
-        onClick={() => setMounted(true)}
-        type="button"
-      >
+      <button data-testid="mount-routers" onClick={() => setMounted(true)} type="button">
         Mount Routers
       </button>
       {mounted && (
         <>
-          <RouterFrame
-            path="/multiple-router"
-            query="name=first"
-            testId="first-router"
-          />
-          <RouterFrame
-            path="/multiple-router"
-            query="name=second"
-            testId="second-router"
-          />
+          <RouterFrame path="/multiple-router" query="name=first" testId="first-router" />
+          <RouterFrame path="/multiple-router" query="name=second" testId="second-router" />
           <RouterFrame path="/multiple-router" query="" testId="third-router" />
           <RouterFrame path="/other-router" query="" testId="fourth-router" />
         </>

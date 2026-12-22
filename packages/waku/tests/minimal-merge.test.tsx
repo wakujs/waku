@@ -20,8 +20,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('react-server-dom-webpack/client', () => ({
   default: {
-    createFromFetch: (response: Promise<Response>) =>
-      response.then(() => mocks.initial),
+    createFromFetch: (response: Promise<Response>) => response.then(() => mocks.initial),
     encodeReply: async () => '',
     createTemporaryReferenceSet: () => new Map(),
   },
@@ -140,14 +139,12 @@ test('a custom merge receives a recovered payload while its caller sees the reje
   const error = new Error('offline');
 
   await act(async () => {
-    const result = controls
-      .get('a')!
-      .merge(Promise.reject(error), (previous, incoming) =>
-        Promise.all([previous, incoming]).then(([current, elements]) => {
-          received(elements);
-          return combineElements(current, elements);
-        }),
-      );
+    const result = controls.get('a')!.merge(Promise.reject(error), (previous, incoming) =>
+      Promise.all([previous, incoming]).then(([current, elements]) => {
+        received(elements);
+        return combineElements(current, elements);
+      }),
+    );
     await expect(result).rejects.toBe(error);
     await flush();
   });

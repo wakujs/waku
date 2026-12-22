@@ -15,9 +15,7 @@ test.describe('react-tweet example coverage', () => {
     await stopApp?.();
   });
 
-  test('renders react-tweet components with optimizeDeps exclusion', async ({
-    page,
-  }) => {
+  test('renders react-tweet components with optimizeDeps exclusion', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
 

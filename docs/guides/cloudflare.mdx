@@ -156,9 +156,7 @@ const getData = async (userId: string) => {
       }, 5000);
     }),
   );
-  const { results } = await env.DB.prepare('SELECT * FROM user WHERE id = ?')
-    .bind(userId)
-    .all();
+  const { results } = await env.DB.prepare('SELECT * FROM user WHERE id = ?').bind(userId).all();
   return results;
 };
 ```
@@ -310,9 +308,7 @@ You can also access static assets from your server-side worker code in a server 
 import { env } from 'cloudflare:workers'; // eslint-disable-line import/no-unresolved
 
 const get404Html = async () => {
-  return env.ASSETS
-    ? await (await env.ASSETS.fetch('http://localhost/404.html')).text()
-    : '';
+  return env.ASSETS ? await (await env.ASSETS.fetch('http://localhost/404.html')).text() : '';
 };
 ```
 

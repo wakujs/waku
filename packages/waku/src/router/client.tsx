@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  use,
-  useCallback,
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { use, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import {
   Root_UNSTABLE as Root,
   Slot_UNSTABLE as Slot,
@@ -28,30 +21,15 @@ import {
 import type { ServerFunctionRouting } from './client-core-utils/server-function-routing.js';
 import { createServerFunctionRouting } from './client-core-utils/server-function-routing.js';
 import { useNavigation } from './client-utils/navigation.js';
-import {
-  MissingRouteHandler,
-  RenderError,
-} from './client-utils/render-error.js';
+import { MissingRouteHandler, RenderError } from './client-utils/render-error.js';
 import { RouteIntent } from './client-utils/route-intent.js';
-import {
-  prefetchRouteUnlessReusable,
-  preloadRouteModules,
-} from './client-utils/route-prefetch.js';
-import {
-  RouterContext,
-  dispatchChangeRoute,
-} from './client-utils/router-context.js';
-import {
-  getRouterState,
-  serverRedirectEnhancer,
-} from './client-utils/router-state.js';
+import { prefetchRouteUnlessReusable, preloadRouteModules } from './client-utils/route-prefetch.js';
+import { RouterContext, dispatchChangeRoute } from './client-utils/router-context.js';
+import { getRouterState, serverRedirectEnhancer } from './client-utils/router-state.js';
 import { shouldScrollByDefault } from './client-utils/scroll.js';
 import type { NavigationHref } from './isomorphic-utils/build-route-href.js';
 import type { RouteProps } from './isomorphic-utils/route-path.js';
-import {
-  encodeRequestedRoutePath,
-  getRouteSlotId,
-} from './isomorphic-utils/router-protocol.js';
+import { encodeRequestedRoutePath, getRouteSlotId } from './isomorphic-utils/router-protocol.js';
 
 export { ErrorBoundary } from './client-core-utils/error-boundary.js';
 export { useParams as useParams_UNSTABLE } from './client-core-utils/route-hooks.js';
@@ -60,10 +38,7 @@ export {
   useSetSearch as useSetSearch_UNSTABLE,
 } from './client-core-utils/search.js';
 export { Slice } from './client-core-utils/slice.js';
-export {
-  Link,
-  useNavigationStatus as useNavigationStatus_UNSTABLE,
-} from './client-utils/link.js';
+export { Link, useNavigationStatus as useNavigationStatus_UNSTABLE } from './client-utils/link.js';
 export type { LinkProps } from './client-utils/link.js';
 
 type NavigateOptions = {
@@ -102,10 +77,7 @@ type NavigateOptions = {
  * After a browser handoff, recovery from a cancelled departure requires a new
  * navigation or reload. Use a native anchor for cancelable document navigation.
  */
-type Navigate = (
-  to: NavigationHref,
-  options?: NavigateOptions,
-) => Promise<void>;
+type Navigate = (to: NavigationHref, options?: NavigateOptions) => Promise<void>;
 
 /**
  * Fetches whatever it is given, including the route already on screen, so it
@@ -136,11 +108,7 @@ export function useRouter() {
   const { route, changeRoute, getElements } = router;
   const cache = useRouterCache();
   const navigate = useCallback(
-    async (
-      history: 'push' | 'replace',
-      to: NavigationHref,
-      options?: NavigateOptions,
-    ) => {
+    async (history: 'push' | 'replace', to: NavigationHref, options?: NavigateOptions) => {
       const url = new URL(resolveRouteHref(to), window.location.href);
       if (!isSameOrigin(url)) {
         throw otherOriginError(url);
@@ -155,10 +123,7 @@ export function useRouter() {
     },
     [changeRoute],
   );
-  const push = useCallback<Navigate>(
-    (to, options) => navigate('push', to, options),
-    [navigate],
-  );
+  const push = useCallback<Navigate>((to, options) => navigate('push', to, options), [navigate]);
   const replace = useCallback<Navigate>(
     (to, options) => navigate('replace', to, options),
     [navigate],
@@ -222,12 +187,7 @@ const InnerRouter = ({
     getElements,
     isCurrentRoute,
     error: navigationError,
-  } = useNavigation(
-    elements,
-    fallbackRoute,
-    routeInterceptor,
-    serverFunctionRouting,
-  );
+  } = useNavigation(elements, fallbackRoute, routeInterceptor, serverFunctionRouting);
 
   const [intentError, setIntentError] = useState<{
     error: unknown;
@@ -240,8 +200,7 @@ const InnerRouter = ({
     [],
   );
   const error =
-    navigationError ??
-    (intentError?.scope === getRouterState(elements) ? intentError : undefined);
+    navigationError ?? (intentError?.scope === getRouterState(elements) ? intentError : undefined);
 
   const navigate = useCallback<RouterHost['navigate']>(
     async (href, opts) => {
@@ -267,8 +226,7 @@ const InnerRouter = ({
   ) : (
     <Slot id={getRouteSlotId(currentRoute.path)} />
   );
-  const rootAvailable =
-    'root' in elements && (!error || elements.root !== null);
+  const rootAvailable = 'root' in elements && (!error || elements.root !== null);
   return (
     <RouterContext
       value={{
@@ -311,11 +269,7 @@ const routerRscEnhancers = new WeakMap<
 const getRouterRscEnhancers = (enhancers: readonly Unstable_RscEnhancer[]) => {
   let pipeline = routerRscEnhancers.get(enhancers);
   if (!pipeline) {
-    pipeline = [
-      ...enhancers,
-      serverRedirectEnhancer,
-      serverFunctionRoutingEnhancer,
-    ];
+    pipeline = [...enhancers, serverRedirectEnhancer, serverFunctionRoutingEnhancer];
     routerRscEnhancers.set(enhancers, pipeline);
   }
   return pipeline;
@@ -351,9 +305,7 @@ export function Router({
   unstable_routeInterceptor?: (route: RouteProps) => RouteProps | false;
 }) {
   const [serverFunctionRouting] = useState(createServerFunctionRouting);
-  const [rscEnhancers] = useState(() =>
-    getRouterRscEnhancers(unstable_rscEnhancers),
-  );
+  const [rscEnhancers] = useState(() => getRouterRscEnhancers(unstable_rscEnhancers));
   useLayoutEffect(() => {
     mountedServerFunctionRoutings.push(serverFunctionRouting);
     return () => {
@@ -364,10 +316,7 @@ export function Router({
     };
   }, [serverFunctionRouting]);
   const initialRscPath = encodeRequestedRoutePath(initialRoute.path);
-  const initialRscParams = useInitialRscParams(
-    initialRscPath,
-    initialRoute.query,
-  );
+  const initialRscParams = useInitialRscParams(initialRscPath, initialRoute.query);
   return (
     <Root
       initialRscPath={initialRscPath}

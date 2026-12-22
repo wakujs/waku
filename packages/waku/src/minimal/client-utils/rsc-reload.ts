@@ -80,10 +80,7 @@ export function registerRootRscReloadListener(
   return () => {
     if (rootReload.replacement === registered) {
       delete rootReload.replacement;
-      replaceRscReloadListener(
-        registered,
-        rootReload.mounted ? rootReload.fallback : undefined,
-      );
+      replaceRscReloadListener(registered, rootReload.mounted ? rootReload.fallback : undefined);
       if (!rootReload.mounted) {
         rootReloads.delete(store);
       }
@@ -92,10 +89,7 @@ export function registerRootRscReloadListener(
   };
 }
 
-export function registerRootReload(
-  store: RootStore,
-  fallback: () => void,
-): Unregister {
+export function registerRootReload(store: RootStore, fallback: () => void): Unregister {
   const rootReload = rootReloads.get(store) ?? { mounted: false };
   const registered = createRscReloadListener(fallback);
   rootReload.fallback = registered;

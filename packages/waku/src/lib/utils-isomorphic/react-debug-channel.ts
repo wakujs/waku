@@ -28,9 +28,7 @@ export type DebugEventPayload =
   | DebugDataEventChunkPayload
   | DebugDataEventDonePayload;
 
-export function isDebugEventPayload(
-  payload: unknown,
-): payload is DebugEventPayload {
+export function isDebugEventPayload(payload: unknown): payload is DebugEventPayload {
   return (
     !!payload &&
     typeof payload === 'object' &&

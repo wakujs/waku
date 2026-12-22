@@ -12,10 +12,7 @@ import {
 import * as clientCore from '../src/router/client-core.js';
 import * as client from '../src/router/client.js';
 
-const routerSrc = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '../src/router',
-);
+const routerSrc = join(dirname(fileURLToPath(import.meta.url)), '../src/router');
 
 const runtimeExportNames = (ns: object): string[] =>
   Reflect.ownKeys(ns)
@@ -25,9 +22,7 @@ const runtimeExportNames = (ns: object): string[] =>
 describe('waku/router surface', () => {
   test('exposes the href factory independently of client-core', () => {
     expect(runtimeExportNames(router)).toEqual(['unstable_createRouteHref']);
-    expect(runtimeExportNames(clientCore)).not.toContain(
-      'unstable_createRouteHref',
-    );
+    expect(runtimeExportNames(clientCore)).not.toContain('unstable_createRouteHref');
   });
 });
 
@@ -101,9 +96,7 @@ describe('waku/router/client-core surface', () => {
 
   test('client-core.ts does not import the history binding or router-state', () => {
     const src = readFileSync(join(routerSrc, 'client-core.ts'), 'utf8');
-    const specs = [...src.matchAll(/from ['"]([^'"]+)['"]/g)].map(
-      (match) => match[1]!,
-    );
+    const specs = [...src.matchAll(/from ['"]([^'"]+)['"]/g)].map((match) => match[1]!);
     expect(specs.length).toBeGreaterThan(0);
     for (const spec of specs) {
       expect(spec).not.toMatch(/client\.tsx|router-state/);
@@ -112,9 +105,7 @@ describe('waku/router/client-core surface', () => {
 
   test('follow primitives share the route intent implementation', () => {
     expect(clientCore.unstable_decideRouteIntent).toBe(decideRouteIntent);
-    expect(clientCore.unstable_MAX_FOLLOWS_PER_NAVIGATION).toBe(
-      MAX_FOLLOWS_PER_NAVIGATION,
-    );
+    expect(clientCore.unstable_MAX_FOLLOWS_PER_NAVIGATION).toBe(MAX_FOLLOWS_PER_NAVIGATION);
   });
 });
 
@@ -154,9 +145,9 @@ describe('client utility boundaries', () => {
     expect(fileNames.length).toBeGreaterThan(0);
     for (const fileName of fileNames) {
       const src = readFileSync(join(dir, fileName), 'utf8');
-      const specs = [
-        ...src.matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)["']([^"']+)["']/g),
-      ].map((match) => match[1]!);
+      const specs = [...src.matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)["']([^"']+)["']/g)].map(
+        (match) => match[1]!,
+      );
       expect(
         specs.some((spec) => {
           if (!spec.startsWith('.')) {

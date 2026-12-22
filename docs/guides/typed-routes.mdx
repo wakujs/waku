@@ -36,9 +36,7 @@ export default function Navigation() {
   return (
     <nav>
       <Link to={home()}>Home</Link>
-      <Link to={post({ params: { slug: 'hello world' }, hash: 'top' })}>
-        Post
-      </Link>
+      <Link to={post({ params: { slug: 'hello world' }, hash: 'top' })}>Post</Link>
       <Link to={docs({ params: { path: ['guides', 'routing'] } })}>Docs</Link>
     </nav>
   );
@@ -177,10 +175,7 @@ With the file-system router, import the independent codec in `getConfig`. The ge
 import type { PageProps } from 'waku/router';
 import { productSearchCodec } from '../../lib/search';
 
-export default function ProductPage({
-  params: { id },
-  search,
-}: PageProps<'/products/[id]'>) {
+export default function ProductPage({ params: { id }, search }: PageProps<'/products/[id]'>) {
   return (
     <p>
       Product {id}: {search.q} (page {search.page})
@@ -290,9 +285,7 @@ import { unstable_fsRouterTypegenPlugin as fsRouterTypegenPlugin } from 'waku/vi
 
 export default defineConfig({
   vite: {
-    plugins: [
-      fsRouterTypegenPlugin({ srcDir: 'src', slicesDir: '_fragments' }),
-    ],
+    plugins: [fsRouterTypegenPlugin({ srcDir: 'src', slicesDir: '_fragments' })],
   },
 });
 ```

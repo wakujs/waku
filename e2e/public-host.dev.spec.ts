@@ -23,22 +23,16 @@ for (const host of ['localhost', lanAddress]) {
     });
     try {
       await page.goto(`http://${host}:${port}/`);
-      expect(await page.evaluate(() => window.isSecureContext)).toBe(
-        host === 'localhost',
-      );
+      expect(await page.evaluate(() => window.isSecureContext)).toBe(host === 'localhost');
       expect(await page.evaluate(() => typeof crypto.randomUUID)).toBe(
         host === 'localhost' ? 'function' : 'undefined',
       );
-      await expect(
-        page.getByText('HomeSlowServerComponent resolved after 500ms'),
-      ).toBeVisible();
+      await expect(page.getByText('HomeSlowServerComponent resolved after 500ms')).toBeVisible();
       await waitForHydration(page);
 
       await page.getByRole('link', { name: 'About' }).click();
       await expect(page.getByRole('heading', { name: 'About' })).toBeVisible();
-      await expect(
-        page.getByText('AboutSlowServerComponent resolved after 500ms'),
-      ).toBeVisible();
+      await expect(page.getByText('AboutSlowServerComponent resolved after 500ms')).toBeVisible();
       expect(errors).toEqual([]);
     } finally {
       await stopApp();

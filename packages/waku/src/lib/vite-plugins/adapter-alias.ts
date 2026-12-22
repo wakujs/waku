@@ -16,9 +16,7 @@ export function adapterAliasPlugin({
           skipSelf: true,
         });
         if (!resolved) {
-          return this.error(
-            `Failed to resolve adapter package: ${adapterName}`,
-          );
+          return this.error(`Failed to resolve adapter package: ${adapterName}`);
         }
         return resolved;
       }

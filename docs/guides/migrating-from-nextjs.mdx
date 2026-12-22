@@ -122,10 +122,7 @@ export default async function Page(props: {
 // Waku
 import type { PageProps } from 'waku/router';
 
-export default async function Page({
-  params: { slug },
-  query,
-}: PageProps<'/blog/[slug]'>) {
+export default async function Page({ params: { slug }, query }: PageProps<'/blog/[slug]'>) {
   const q = new URLSearchParams(query).get('q') ?? '';
 }
 
@@ -152,9 +149,7 @@ hoists any `<title>`, `<meta>` and `<link>` into the document head, so
 ```tsx
 import type { PageProps } from 'waku/router';
 
-export default async function ProductPage({
-  params: { handle },
-}: PageProps<'/product/[handle]'>) {
+export default async function ProductPage({ params: { handle } }: PageProps<'/product/[handle]'>) {
   const product = await getProduct(handle);
   return (
     <>

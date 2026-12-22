@@ -1,9 +1,4 @@
-import {
-  createLoader,
-  createSerializer,
-  parseAsInteger,
-  parseAsString,
-} from 'nuqs/server';
+import { createLoader, createSerializer, parseAsInteger, parseAsString } from 'nuqs/server';
 import type { Unstable_SearchCodec } from 'waku/router';
 
 const parsers = {
@@ -18,9 +13,7 @@ type NuqsSearch = { q: string; page: number };
 
 export const nuqsSearchCodec = {
   // { strict: true } makes the loader throw on a bad value -> Waku 400
-  parse: (query: string): NuqsSearch =>
-    loadSearch(new URLSearchParams(query), { strict: true }),
+  parse: (query: string): NuqsSearch => loadSearch(new URLSearchParams(query), { strict: true }),
   // createSerializer prepends "?"; the codec returns the query without it
-  serialize: (search: NuqsSearch): string =>
-    serializeSearch(search).replace(/^\?/, ''),
+  serialize: (search: NuqsSearch): string => serializeSearch(search).replace(/^\?/, ''),
 } satisfies Unstable_SearchCodec<NuqsSearch>;

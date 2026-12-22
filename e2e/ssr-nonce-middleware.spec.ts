@@ -32,9 +32,7 @@ test.describe(`ssr-nonce-middleware`, () => {
   }) => {
     for (const pathname of ['/', '/no-ssr']) {
       const response = await request.get(`http://localhost:${port}${pathname}`);
-      expect(response.headers()['cache-control'], pathname).toBe(
-        'private, no-store',
-      );
+      expect(response.headers()['cache-control'], pathname).toBe('private, no-store');
     }
   });
 
@@ -57,9 +55,7 @@ test.describe(`ssr-nonce-middleware`, () => {
     expect(cspViolations).toHaveLength(0);
   });
 
-  test('dynamic no-SSR responses keep their bootstrap nonce request-local', async ({
-    request,
-  }) => {
+  test('dynamic no-SSR responses keep their bootstrap nonce request-local', async ({ request }) => {
     const url = `http://localhost:${port}/no-ssr`;
     const responses = await Promise.all([request.get(url), request.get(url)]);
     const nonces: string[] = [];
@@ -75,9 +71,9 @@ test.describe(`ssr-nonce-middleware`, () => {
       expect(html).not.toContain('Hello from a dynamic page without SSR!');
       expect(html).not.toContain('__WAKU_HYDRATE__');
       expect(html).not.toContain('__WAKU_INITIAL_RSC__');
-      const scriptNonces = [
-        ...html.matchAll(/<script[^>]*nonce="([^"]+)"/g),
-      ].map((match) => match[1]);
+      const scriptNonces = [...html.matchAll(/<script[^>]*nonce="([^"]+)"/g)].map(
+        (match) => match[1],
+      );
       expect(scriptNonces.length).toBeGreaterThan(0);
       expect(scriptNonces.every((value) => value === nonce)).toBe(true);
       expect(html).toMatch(/<script[^>]*nonce="[^"]+"[^>]*>[\s\S]*?import\(/);
@@ -87,9 +83,7 @@ test.describe(`ssr-nonce-middleware`, () => {
     expect(documents[1]).not.toContain(nonces[0]!);
   });
 
-  test('dynamic no-SSR page loads under its response CSP nonce', async ({
-    page,
-  }) => {
+  test('dynamic no-SSR page loads under its response CSP nonce', async ({ page }) => {
     const cspViolations: string[] = [];
     page.on('console', (msg) => {
       if (msg.text().includes('Content Security Policy')) {
@@ -110,9 +104,7 @@ test.describe(`ssr-nonce-middleware`, () => {
       expect(
         await page
           .locator('script[nonce]')
-          .evaluateAll((scripts) =>
-            scripts.map((script) => (script as HTMLScriptElement).nonce),
-          ),
+          .evaluateAll((scripts) => scripts.map((script) => (script as HTMLScriptElement).nonce)),
       ).toContain(nonce);
     }
     expect(cspViolations).toHaveLength(0);

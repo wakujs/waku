@@ -19,13 +19,9 @@ test.describe('waku-jotai', () => {
     await page.goto(`http://localhost:${port}`);
     await waitForHydration(page);
     await expect(page.getByTestId('count')).toHaveText('[count=1]');
-    await expect(page.getByTestId('double-count')).toHaveText(
-      '[doubleCount=2]',
-    );
+    await expect(page.getByTestId('double-count')).toHaveText('[doubleCount=2]');
     await page.getByRole('button', { name: 'Increment' }).click();
     await expect(page.getByTestId('count')).toHaveText('[count=2]');
-    await expect(page.getByTestId('double-count')).toHaveText(
-      '[doubleCount=4]',
-    );
+    await expect(page.getByTestId('double-count')).toHaveText('[doubleCount=4]');
   });
 });

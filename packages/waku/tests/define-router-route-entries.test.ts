@@ -14,18 +14,11 @@ import {
 
 // element-cache serializes/deserializes static elements; make it reversible.
 vi.mock('../src/server.js', () => ({
-  serializeRsc: vi.fn(async (el: unknown) =>
-    new TextEncoder().encode(JSON.stringify(el)),
-  ),
-  deserializeRsc: vi.fn(async (bytes: Uint8Array) =>
-    JSON.parse(new TextDecoder().decode(bytes)),
-  ),
+  serializeRsc: vi.fn(async (el: unknown) => new TextEncoder().encode(JSON.stringify(el))),
+  deserializeRsc: vi.fn(async (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes))),
 }));
 
-type Renderer = (o: {
-  routePath: string;
-  query: string | undefined;
-}) => unknown;
+type Renderer = (o: { routePath: string; query: string | undefined }) => unknown;
 
 const literal = (name: string): PathSpec => [{ type: 'literal', name }];
 
@@ -60,9 +53,7 @@ const route = (
         {
           isStatic: e.isStatic ?? false,
           renderer: e.renderer ?? (() => id),
-          ...(e.getEtagFromOptions
-            ? { getEtagFromOptions: e.getEtagFromOptions }
-            : {}),
+          ...(e.getEtagFromOptions ? { getEtagFromOptions: e.getEtagFromOptions } : {}),
         },
       ]),
     ),
@@ -84,10 +75,8 @@ const setup = async (configs: RuntimeConfig[]) => {
   const registry = createConfigRegistry(async () => configs);
   await registry.initialize();
   const resolver = createRouteResolver(registry);
-  const routeEntries = createRouteEntries(
-    resolver.resolve,
-    resolver.resolveElement,
-    async () => registry.has404(),
+  const routeEntries = createRouteEntries(resolver.resolve, resolver.resolveElement, async () =>
+    registry.has404(),
   );
   return { routeEntries, resolver, cache: createElementCache() };
 };
@@ -106,9 +95,7 @@ describe('getEntriesForRoute', () => {
 
   it('passes query to a dynamic route renderer but undefined to a static one', async () => {
     let seen: string | undefined = 'unset';
-    const dynamic = await setup([
-      route('d', { rootRenderer: (o) => ((seen = o.query), 'root') }),
-    ]);
+    const dynamic = await setup([route('d', { rootRenderer: (o) => ((seen = o.query), 'root') })]);
     await dynamic.routeEntries.getEntriesForRoute(
       encodeRoutePath('/d'),
       new URLSearchParams({ query: 'a=1' }),
@@ -231,13 +218,7 @@ describe('getEntriesForRoute', () => {
         },
       }),
     ]);
-    const run = () =>
-      routeEntries.getEntriesForRoute(
-        encodeRoutePath('/p'),
-        undefined,
-        {},
-        cache,
-      );
+    const run = () => routeEntries.getEntriesForRoute(encodeRoutePath('/p'), undefined, {}, cache);
     await run();
     await run();
     expect(staticRenderer).toHaveBeenCalledTimes(1);
@@ -247,20 +228,13 @@ describe('getEntriesForRoute', () => {
 
 describe('getEntriesForElement', () => {
   it('returns the slice slot for a known slice and null for an unknown one', async () => {
-    const { routeEntries, cache } = await setup([
-      slice('sb', { isStatic: true }),
-    ]);
-    const entries = (await routeEntries.getEntriesForElement(
-      'slice:sb',
-      cache,
-    ))!;
+    const { routeEntries, cache } = await setup([slice('sb', { isStatic: true })]);
+    const entries = (await routeEntries.getEntriesForElement('slice:sb', cache))!;
     expect(Object.keys(entries.elements)).toEqual(['slice:sb']);
     // immutable (static) slice carries the immutable etag
     expect(entries.etags['slice:sb']).toBeDefined();
 
-    expect(
-      await routeEntries.getEntriesForElement('slice:nope', cache),
-    ).toBeNull();
+    expect(await routeEntries.getEntriesForElement('slice:nope', cache)).toBeNull();
   });
 
   it('uses a preResolved config so an earlier pathSpec slice cannot shadow an exact static slice', async () => {
@@ -281,10 +255,7 @@ describe('getEntriesForElement', () => {
       renderer: staticRenderer,
     });
     // the slug slice precedes the exact static slice in config order
-    const { routeEntries, resolver, cache } = await setup([
-      dynamicSlice,
-      staticSlice,
-    ]);
+    const { routeEntries, resolver, cache } = await setup([dynamicSlice, staticSlice]);
 
     // resolving by id alone matches the earlier slug slice (the shadow)
     await routeEntries.getEntriesForElement('slice:foo/bar', cache);
@@ -295,11 +266,7 @@ describe('getEntriesForElement', () => {
     const source = await resolver.resolveElement('slice:foo/bar', {
       sliceConfig: staticSlice as never,
     });
-    await routeEntries.getEntriesForElement(
-      'slice:foo/bar',
-      createElementCache(),
-      source!,
-    );
+    await routeEntries.getEntriesForElement('slice:foo/bar', createElementCache(), source!);
     expect(staticRenderer).toHaveBeenCalledTimes(1);
     expect(dynamicRenderer).toHaveBeenCalledTimes(1);
   });

@@ -10,11 +10,8 @@ const evaluated = vi.hoisted(() => ({ client: 0, server: 0 }));
 vi.mock('@vitejs/plugin-rsc/react/rsc/client', () => {
   evaluated.client += 1;
   return {
-    createFromReadableStream: vi.fn(
-      async (stream: ReadableStream<Uint8Array>) =>
-        decoder.decode(
-          new Uint8Array(await new Response(stream).arrayBuffer()),
-        ),
+    createFromReadableStream: vi.fn(async (stream: ReadableStream<Uint8Array>) =>
+      decoder.decode(new Uint8Array(await new Response(stream).arrayBuffer())),
     ),
   };
 });

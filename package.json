@@ -1,14 +1,14 @@
 {
   "name": "waku-monorepo",
   "version": "0.1.0",
-  "type": "module",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "pnpm -r --filter='./packages/*' run dev",
     "compile": "pnpm -r --filter='./packages/*' run compile",
     "csb-install-FIXME": "pnpm install --no-frozen-lockfile",
     "test": "pnpm run \"/^test:.*/\"",
-    "test:lint": "prettier -c . && eslint . && tsc -b && pnpm run tsc-templates",
+    "test:lint": "oxfmt --check && oxlint --deny-warnings && tsc -b && pnpm run tsc-templates",
     "test:unit": "pnpm run -r test",
     "test-vite-ecosystem-ci": "VITE_EXPERIMENTAL_WAKU_ROUTER=true pnpm run -r --filter='!create-waku' test && VITE_EXPERIMENTAL_WAKU_ROUTER=true playwright test --project=chromium-prd --project=chromium-dev",
     "tsc-templates": "pnpm --filter fs-router run typegen && tsc -b ./templates/*/tsconfig.json ./e2e/fixtures/*/tsconfig.json ./e2e/fixtures/monorepo/packages/waku-project/tsconfig.json",
@@ -20,44 +20,22 @@
     "website:vercel": "pnpm run compile && pnpm run website:build && mkdir -p .vercel && mv packages/website/.vercel/output .vercel/ && node packages/website/patch-config-json.js .vercel/output/config.json",
     "website:prd": "pnpm run website:build && pnpm -F waku-website start"
   },
-  "prettier": {
-    "singleQuote": true,
-    "plugins": [
-      "prettier-plugin-tailwindcss"
-    ],
-    "tailwindConfig": "./packages/website/tailwind.config.js",
-    "tailwindFunctions": [
-      "cx"
-    ],
-    "overrides": [
-      {
-        "files": "**/*.jsonc",
-        "options": {
-          "trailingComma": "none"
-        }
-      }
-    ]
-  },
   "devDependencies": {
     "@actions/core": "^3.0.1",
-    "@eslint/js": "9.39.4",
     "@playwright/test": "^1.66.0",
     "@types/babel__core": "^7.20.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "9.39.4",
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-playwright": "^2.12.3",
-    "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "7.1.1",
-    "eslint-plugin-unicorn": "^65.0.1",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-plugin-eslint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
     "pkg-pr-new": "0.0.95",
-    "prettier": "^3.10.3",
-    "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
     "waku": "workspace:*"
   },
   "packageManager": "pnpm@11.3.0+sha512.2c403d6594527287672b1f7056343a1f7c3634036a67ffabfcc2b3d7595d843768f8787148d1b57cf7956c90606bbd192857c363af19e96d2d0ec9ec5741d215"

@@ -29,10 +29,9 @@ type IsPageWithSlug<Page extends AnyPage> = Page extends {
   : never;
 
 /** Used to replace a single slug param [mySlug] with a union of possible slugs 'foo' | 'bar' */
-type ReplaceSlugSet<
-  Path extends string,
-  Slugs extends string,
-> = Slugs extends unknown ? ReplaceAll<Path, `[${string}]`, Slugs> : never;
+type ReplaceSlugSet<Path extends string, Slugs extends string> = Slugs extends unknown
+  ? ReplaceAll<Path, `[${string}]`, Slugs>
+  : never;
 
 /**
  * This will replace slugs in the path with each entry to a string[][] passed to staticPaths.
@@ -49,10 +48,7 @@ type ReplaceHelper<
   // SlugCountArr is a counter for the number of slugs added to result so far
   SlugCountArr extends null[] = [],
   Result extends string[] = [],
-> = SplitPath extends [
-  infer PathPart extends string,
-  ...infer Rest extends string[],
-]
+> = SplitPath extends [infer PathPart extends string, ...infer Rest extends string[]]
   ? PathPart extends `[...${string}]`
     ? [...Result, ...StaticSlugs] // Wildcard always comes last
     : PathPart extends `[${string}]`
@@ -67,10 +63,7 @@ type ReplaceHelper<
             Rest,
             StaticSlugs,
             [...SlugCountArr, null],
-            [
-              ...Result,
-              `${Prefix}${StaticSlugs[SlugCountArr['length']]}${Suffix}`,
-            ]
+            [...Result, `${Prefix}${StaticSlugs[SlugCountArr['length']]}${Suffix}`]
           >
         : ReplaceHelper<Rest, StaticSlugs, SlugCountArr, [...Result, PathPart]>
   : Result;
@@ -79,10 +72,7 @@ type ReplaceTupleStaticPaths<
   Path extends string,
   StaticPathSet extends readonly string[],
 > = StaticPathSet extends unknown
-  ? Join<
-      ReplaceHelper<Split<Path, '/'>, StaticPathSet>,
-      '/'
-    > extends infer Joined
+  ? Join<ReplaceHelper<Split<Path, '/'>, StaticPathSet>, '/'> extends infer Joined
     ? Joined extends ''
       ? '/'
       : Joined
@@ -115,8 +105,7 @@ export type NormalizePath<
 type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {
   path: infer Path extends string;
   render: 'static';
-  staticPaths: infer StaticPaths extends
-    readonly string[] | ReadOnlyStringTupleList;
+  staticPaths: infer StaticPaths extends readonly string[] | ReadOnlyStringTupleList;
 }
   ? StaticPaths extends readonly string[]
     ? ReplaceSlugSet<NormalizePath<Path>, StaticPaths[number]>
@@ -171,17 +160,16 @@ export type AnyPage = {
  * type MyPaths = PathsForPages<typeof pages>;
  * // type MyPaths = '/foo' | '/bar';
  */
-export type PathsForPages<
-  PagesResult extends { DO_NOT_USE_pages: AnyPage } | AnyPage,
-> = PagesResult extends { DO_NOT_USE_pages: AnyPage }
-  ? CollectPaths<PagesResult['DO_NOT_USE_pages']> extends never
-    ? string
-    : CollectPaths<PagesResult['DO_NOT_USE_pages']>
-  : PagesResult extends AnyPage
-    ? CollectPaths<PagesResult> extends never
+export type PathsForPages<PagesResult extends { DO_NOT_USE_pages: AnyPage } | AnyPage> =
+  PagesResult extends { DO_NOT_USE_pages: AnyPage }
+    ? CollectPaths<PagesResult['DO_NOT_USE_pages']> extends never
       ? string
-      : CollectPaths<PagesResult>
-    : never;
+      : CollectPaths<PagesResult['DO_NOT_USE_pages']>
+    : PagesResult extends AnyPage
+      ? CollectPaths<PagesResult> extends never
+        ? string
+        : CollectPaths<PagesResult>
+      : never;
 
 type _GetSlugs<
   Route extends string,
@@ -240,20 +228,14 @@ export type LayoutPath<Config> = Config extends {
   ? Path
   : never;
 
-type IndividualSlugType<Slug extends string> = Slug extends `...${string}`
-  ? string[]
-  : string;
+type IndividualSlugType<Slug extends string> = Slug extends `...${string}` ? string[] : string;
 
-type CleanWildcard<Slug extends string> = Slug extends `...${infer Wildcard}`
-  ? Wildcard
-  : Slug;
+type CleanWildcard<Slug extends string> = Slug extends `...${infer Wildcard}` ? Wildcard : Slug;
 
 type SlugTypes<Path extends string> =
   GetSlugs<Path> extends string[]
     ? {
-        [
-          Slug in GetSlugs<Path>[number] as CleanWildcard<Slug>
-        ]: IndividualSlugType<Slug>;
+        [Slug in GetSlugs<Path>[number] as CleanWildcard<Slug>]: IndividualSlugType<Slug>;
       }
     : never;
 
@@ -306,12 +288,11 @@ export interface ApiContext<Path extends string> {
 }
 
 /** The typed `search` for a route path, or `never` if none. */
-export type RouteSearch<Path extends string> =
-  Path extends keyof SearchCodecsConfig
-    ? SearchCodecsConfig[Path] extends SearchCodec<infer Search>
-      ? Search
-      : never
-    : never;
+export type RouteSearch<Path extends string> = Path extends keyof SearchCodecsConfig
+  ? SearchCodecsConfig[Path] extends SearchCodec<infer Search>
+    ? Search
+    : never
+  : never;
 
 /**
  * Builds the `SearchCodecsConfig` augmentation from a `Page` union: maps each
@@ -333,10 +314,7 @@ type SearchProps<Path extends string> = [RouteSearch<Path>] extends [never]
   ? {}
   : { search: RouteSearch<Path> };
 
-type Chars<
-  Text extends string,
-  Found = never,
-> = Text extends `${infer Char}${infer Rest}`
+type Chars<Text extends string, Found = never> = Text extends `${infer Char}${infer Rest}`
   ? Chars<Rest, Found | Char>
   : Found;
 
@@ -375,24 +353,18 @@ export type PropsForPages<
     SearchProps<Path>
 >;
 
-type GetResponseType<Response extends { render: string }> =
-  Response extends unknown
-    ? string extends Response['render']
-      ? { render: 'static' | 'dynamic' } & Pick<
-          Response,
-          Extract<keyof Response, 'exactPath'>
-        >
-      : Response
-    : never;
+type GetResponseType<Response extends { render: string }> = Response extends unknown
+  ? string extends Response['render']
+    ? { render: 'static' | 'dynamic' } & Pick<Response, Extract<keyof Response, 'exactPath'>>
+    : Response
+  : never;
 
 /**
  * Helper used for generation of types with fs-router for
  * collecting the type of the getConfig function response and
  * falling back to `{ render: 'static' | 'dynamic' }` if inference fails.
  */
-export type GetConfigResponse<
-  Fn extends () => Promise<{ render: string }> | { render: string },
-> =
+export type GetConfigResponse<Fn extends () => Promise<{ render: string }> | { render: string }> =
   ReturnType<Fn> extends { render: string }
     ? GetResponseType<ReturnType<Fn>>
     : GetResponseType<Awaited<ReturnType<Fn>>>;

@@ -2,10 +2,7 @@ import type { ReactNode } from 'react';
 import { expectType } from 'ts-expect';
 import type { TypeEqual } from 'ts-expect';
 import { describe, expect, it } from 'vitest';
-import type {
-  LayoutProps,
-  Unstable_SearchCodec,
-} from '../src/router/base-types.js';
+import type { LayoutProps, Unstable_SearchCodec } from '../src/router/base-types.js';
 import type {
   LayoutParams,
   PropsForPages,
@@ -28,24 +25,14 @@ describe('LayoutProps', () => {
     type Props = LayoutProps<'/foo/[aaa]'>;
     expectType<TypeEqual<Props['children'], ReactNode>>(true);
     expectType<TypeEqual<Props['params'], { aaa: string }>>(true);
-    expectType<TypeEqual<'path' extends keyof Props ? true : false, false>>(
-      true,
-    );
-    expectType<TypeEqual<'query' extends keyof Props ? true : false, false>>(
-      true,
-    );
+    expectType<TypeEqual<'path' extends keyof Props ? true : false, false>>(true);
+    expectType<TypeEqual<'query' extends keyof Props ? true : false, false>>(true);
     // parent-path-only scope: a child page param (bbb of /foo/[aaa]/[bbb])
     // never leaks into the layout's params
-    expectType<
-      TypeEqual<'bbb' extends keyof Props['params'] ? true : false, false>
-    >(true);
+    expectType<TypeEqual<'bbb' extends keyof Props['params'] ? true : false, false>>(true);
     // a page at this path receives a typed `search`, but the layout does not
-    expectType<TypeEqual<PropsForPages<'/foo/[aaa]'>['search'], { q: string }>>(
-      true,
-    );
-    expectType<TypeEqual<'search' extends keyof Props ? true : false, false>>(
-      true,
-    );
+    expectType<TypeEqual<PropsForPages<'/foo/[aaa]'>['search'], { q: string }>>(true);
+    expectType<TypeEqual<'search' extends keyof Props ? true : false, false>>(true);
     const props: Props = { children: null, params: { aaa: 'x' } };
     expect(props.params.aaa).toBe('x');
   });
@@ -79,41 +66,19 @@ describe('LayoutParams', () => {
   };
 
   it('is possibly undefined when a static layout without staticPaths may be above a dynamic page', () => {
-    expectType<
-      TypeEqual<LayoutParams<Config, '/[lang]'>, { lang: string | undefined }>
-    >(true);
-    expectType<
-      TypeEqual<
-        LayoutParams<Config, '/[region]'>,
-        { region: string | undefined }
-      >
-    >(true);
-    expectType<
-      TypeEqual<LayoutParams<Config, '/[team]'>, { team: string | undefined }>
-    >(true);
-    expectType<
-      TypeEqual<
-        LayoutParams<Config, '/[country]'>,
-        { country: string | undefined }
-      >
-    >(true);
-    expectType<
-      TypeEqual<LayoutParams<Config, '/[org]'>, { org: string | undefined }>
-    >(true);
+    expectType<TypeEqual<LayoutParams<Config, '/[lang]'>, { lang: string | undefined }>>(true);
+    expectType<TypeEqual<LayoutParams<Config, '/[region]'>, { region: string | undefined }>>(true);
+    expectType<TypeEqual<LayoutParams<Config, '/[team]'>, { team: string | undefined }>>(true);
+    expectType<TypeEqual<LayoutParams<Config, '/[country]'>, { country: string | undefined }>>(
+      true,
+    );
+    expectType<TypeEqual<LayoutParams<Config, '/[org]'>, { org: string | undefined }>>(true);
   });
 
   it('is known with staticPaths, above static pages only, or when dynamic', () => {
-    expectType<
-      TypeEqual<LayoutParams<Config, '/[lang]/post'>, { lang: string }>
-    >(true);
-    expectType<
-      TypeEqual<LayoutParams<Config, '/blog/[slug]'>, { slug: string }>
-    >(true);
-    expectType<TypeEqual<LayoutParams<Config, '/app/[id]'>, { id: string }>>(
-      true,
-    );
-    expectType<
-      TypeEqual<LayoutParams<Config, '/[locale]'>, { locale: string }>
-    >(true);
+    expectType<TypeEqual<LayoutParams<Config, '/[lang]/post'>, { lang: string }>>(true);
+    expectType<TypeEqual<LayoutParams<Config, '/blog/[slug]'>, { slug: string }>>(true);
+    expectType<TypeEqual<LayoutParams<Config, '/app/[id]'>, { id: string }>>(true);
+    expectType<TypeEqual<LayoutParams<Config, '/[locale]'>, { locale: string }>>(true);
   });
 });

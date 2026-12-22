@@ -23,35 +23,21 @@ test('a private cancellation symbol and its Flight error share a digest', () => 
   const decoded = Object.assign(new Error('Flight error'), { digest });
   expect(isRenderCancellation(decoded)).toBe(false);
   expect(hasRenderCancellationDigest(decoded)).toBe(true);
-  expect(
-    getDigestIfRenderCancellation(
-      Object.assign(new Error('Flight error'), { digest }),
-    ),
-  ).toBe(digest);
-  expect(
-    getDigestIfRenderCancellation(Symbol('waku.render-cancellation')),
-  ).toBeUndefined();
-  expect(
-    getDigestIfRenderCancellation(Symbol.for('waku.render-cancellation')),
-  ).toBeUndefined();
-  expect(
-    getDigestIfRenderCancellation(new Error('application error')),
-  ).toBeUndefined();
-  expect(isRenderCancellation(new Error('application error'))).toBe(false);
-  expect(hasRenderCancellationDigest(new Error('application error'))).toBe(
-    false,
+  expect(getDigestIfRenderCancellation(Object.assign(new Error('Flight error'), { digest }))).toBe(
+    digest,
   );
-  expect(
-    getDigestIfRenderCancellation({ digest: 'unrelated' }),
-  ).toBeUndefined();
+  expect(getDigestIfRenderCancellation(Symbol('waku.render-cancellation'))).toBeUndefined();
+  expect(getDigestIfRenderCancellation(Symbol.for('waku.render-cancellation'))).toBeUndefined();
+  expect(getDigestIfRenderCancellation(new Error('application error'))).toBeUndefined();
+  expect(isRenderCancellation(new Error('application error'))).toBe(false);
+  expect(hasRenderCancellationDigest(new Error('application error'))).toBe(false);
+  expect(getDigestIfRenderCancellation({ digest: 'unrelated' })).toBeUndefined();
 });
 
 test('discarding a pending stream supplies a recognizable cancellation', async () => {
   const cancelled = Promise.withResolvers<unknown>();
   const stream = new ReadableStream({ cancel: cancelled.resolve });
   await cancelRenderStream(stream);
-  expect(getDigestIfRenderCancellation(await cancelled.promise)).toBe(
-    'WAKU_CANCEL_RENDER',
-  );
+  expect(getDigestIfRenderCancellation(await cancelled.promise)).toBe('WAKU_CANCEL_RENDER');
   expect(cancelRenderStream(null)).toBeUndefined();
 });

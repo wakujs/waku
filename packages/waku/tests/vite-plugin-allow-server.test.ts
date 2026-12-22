@@ -21,12 +21,7 @@ const runTransform = async (code: string, environmentName = 'rsc') => {
   if (!(typeof plugin.transform === 'function')) {
     throw new Error('Plugin transform is not defined');
   }
-  const output = await plugin.transform.call(
-    context as never,
-    code,
-    'dummy id',
-    {} as never,
-  );
+  const output = await plugin.transform.call(context as never, code, 'dummy id', {} as never);
   return output;
 };
 

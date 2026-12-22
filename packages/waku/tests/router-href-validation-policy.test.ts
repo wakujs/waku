@@ -42,30 +42,25 @@ afterEach(() => {
 });
 
 describe('outbound serialization and inbound parsing', () => {
-  test.each(['development', 'production'])(
-    'serializes without parsing in %s',
-    (mode) => {
-      vi.stubEnv('MODE', mode);
-      vi.stubEnv('DEV', mode === 'development');
-      vi.stubEnv('PROD', mode === 'production');
-      const searchCodec = {
-        parse: vi.fn(codec.parse),
-        serialize: vi.fn(codec.serialize),
-      };
-      const href = createRouteHref({
-        path: '/products',
-        search: searchCodec,
-      });
-      expect(href({ search: { q: 'camera', page: -1 } })).toBe(
-        '/products?q=camera&page=-1',
-      );
-      expect(searchCodec.serialize).toHaveBeenCalledExactlyOnceWith({
-        q: 'camera',
-        page: -1,
-      });
-      expect(searchCodec.parse).not.toHaveBeenCalled();
-    },
-  );
+  test.each(['development', 'production'])('serializes without parsing in %s', (mode) => {
+    vi.stubEnv('MODE', mode);
+    vi.stubEnv('DEV', mode === 'development');
+    vi.stubEnv('PROD', mode === 'production');
+    const searchCodec = {
+      parse: vi.fn(codec.parse),
+      serialize: vi.fn(codec.serialize),
+    };
+    const href = createRouteHref({
+      path: '/products',
+      search: searchCodec,
+    });
+    expect(href({ search: { q: 'camera', page: -1 } })).toBe('/products?q=camera&page=-1');
+    expect(searchCodec.serialize).toHaveBeenCalledExactlyOnceWith({
+      q: 'camera',
+      page: -1,
+    });
+    expect(searchCodec.parse).not.toHaveBeenCalled();
+  });
 
   test('preserves serialized encoding while incoming URLs use normalized queries', async () => {
     const search = { q: 'a b', page: 1 };
@@ -102,10 +97,7 @@ describe('outbound serialization and inbound parsing', () => {
       },
       makeRequestUtils(),
     );
-    expect(resolve).toHaveBeenCalledExactlyOnceWith(
-      '/products',
-      normalizedQuery,
-    );
+    expect(resolve).toHaveBeenCalledExactlyOnceWith('/products', normalizedQuery);
   });
 
   test.each(['invalid search', 'omitted search', 'inconsistent serializer'])(
@@ -119,9 +111,7 @@ describe('outbound serialization and inbound parsing', () => {
           return codec.parse(query);
         }),
         serialize: vi.fn((search: Search) =>
-          scenario === 'inconsistent serializer'
-            ? 'q=camera&page=bad'
-            : codec.serialize(search),
+          scenario === 'inconsistent serializer' ? 'q=camera&page=bad' : codec.serialize(search),
         ),
       };
       const href = createRouteHref({
@@ -146,9 +136,7 @@ describe('outbound serialization and inbound parsing', () => {
               },
             });
       expect(searchCodec.parse).not.toHaveBeenCalled();
-      expect(searchCodec.serialize).toHaveBeenCalledTimes(
-        scenario === 'omitted search' ? 0 : 1,
-      );
+      expect(searchCodec.serialize).toHaveBeenCalledTimes(scenario === 'omitted search' ? 0 : 1);
       const utils = makeRequestUtils();
       const error: unknown = await router
         .handleRequest(
@@ -162,9 +150,7 @@ describe('outbound serialization and inbound parsing', () => {
         .catch((cause: unknown) => cause);
       expect((error as Response).status).toBe(400);
       expect(error).toMatchObject({
-        cause: new Error(
-          scenario === 'omitted search' ? 'Missing page' : 'Invalid page',
-        ),
+        cause: new Error(scenario === 'omitted search' ? 'Missing page' : 'Invalid page'),
       });
       expect(searchCodec.parse).toHaveBeenCalledExactlyOnceWith(
         new URL(target, 'http://localhost').searchParams.toString(),
@@ -202,9 +188,7 @@ describe('outbound serialization and inbound parsing', () => {
       },
       utils,
     );
-    expect(searchCodec.parse).toHaveBeenCalledExactlyOnceWith(
-      'q=camera&page=2',
-    );
+    expect(searchCodec.parse).toHaveBeenCalledExactlyOnceWith('q=camera&page=2');
     expect(utils.renderHtml).toHaveBeenCalledOnce();
   });
 });

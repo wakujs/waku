@@ -9,8 +9,7 @@ const schema = z.object({
 type ZodSearch = z.infer<typeof schema>;
 
 export const zodSearchCodec = {
-  parse: (query: string): ZodSearch =>
-    schema.parse(Object.fromEntries(new URLSearchParams(query))),
+  parse: (query: string): ZodSearch => schema.parse(Object.fromEntries(new URLSearchParams(query))),
   serialize: (search: ZodSearch): string =>
     new URLSearchParams({ q: search.q, page: String(search.page) }).toString(),
 } satisfies Unstable_SearchCodec<ZodSearch>;

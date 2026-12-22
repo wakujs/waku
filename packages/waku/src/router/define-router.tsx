@@ -1,9 +1,6 @@
 import type { Unstable_Handlers as Handlers } from 'waku/minimal/server';
 import { createBuildHandler } from './define-router-utils/build-handler.js';
-import type {
-  BuildElementId,
-  BuildPath,
-} from './define-router-utils/build-handler.js';
+import type { BuildElementId, BuildPath } from './define-router-utils/build-handler.js';
 import { ROUTER_METADATA } from './define-router-utils/build-metadata.js';
 import { createRequestHandler } from './define-router-utils/request-handler.js';
 import {
@@ -47,9 +44,7 @@ export type { HandlerInterceptor };
 export function requestRefresh(): void {
   const context = getServerFunctionContext();
   if (!context.origin) {
-    throw new Error(
-      'The route this server function was called from is unknown',
-    );
+    throw new Error('The route this server function was called from is unknown');
   }
   context.refreshRequested = true;
 }
@@ -83,8 +78,7 @@ const getRedirectLocation = (
   to: NavigationHref | `http://${string}` | `https://${string}` | URL,
 ) => {
   let location = to instanceof URL ? to.href : to;
-  const leavesTheApp =
-    location.startsWith('http://') || location.startsWith('https://');
+  const leavesTheApp = location.startsWith('http://') || location.startsWith('https://');
   if (leavesTheApp ? !URL.canParse(location) : !staysInTheApp(location)) {
     throw new Error(`Invalid redirect location: ${JSON.stringify(location)}`);
   }
@@ -97,11 +91,7 @@ const getRedirectLocation = (
   for (let i = 0; i < location.length; ++i) {
     const charCode = location.charCodeAt(i);
     const isBackslash = charCode === 0x5c;
-    if (
-      charCode < 0x20 ||
-      charCode === 0x7f ||
-      (isBackslash && !leavesTheApp)
-    ) {
+    if (charCode < 0x20 || charCode === 0x7f || (isBackslash && !leavesTheApp)) {
       throw new Error(`Invalid redirect location: ${JSON.stringify(location)}`);
     }
   }
@@ -137,9 +127,7 @@ export function requestRedirect(
 }
 
 const throwNotBuilt = (id: string): never => {
-  throw new Error(
-    `defineRouter: ${id} is not in the build output; rebuild required`,
-  );
+  throw new Error(`defineRouter: ${id} is not in the build output; rebuild required`);
 };
 
 type RouterOptions = {
@@ -196,26 +184,18 @@ type RouterOptions = {
 export function defineRouter(fns: RouterOptions): Handlers & {
   unstable_routerOptions: RouterOptions;
 } {
-  let staticRouterDefinitionByRoutePath = new Map<
-    string,
-    StaticRouterDefinition
-  >();
+  let staticRouterDefinitionByRoutePath = new Map<string, StaticRouterDefinition>();
   let staticElementIds = new Set<string>();
   let staticHandlerRoutePaths = new Set<string>();
   // the build output comes first: once a static page is pruned, a broader
   // runtime route such as `/[slug]` would otherwise match its path
   const resolve: Resolve = async (pathname, query) => {
-    const staticRouterDefinition =
-      staticRouterDefinitionByRoutePath.get(pathname);
+    const staticRouterDefinition = staticRouterDefinitionByRoutePath.get(pathname);
     if (!staticRouterDefinition) {
-      return staticHandlerRoutePaths.has(pathname)
-        ? null
-        : fns.resolve(pathname, query);
+      return staticHandlerRoutePaths.has(pathname) ? null : fns.resolve(pathname, query);
     }
     const elements: Record<string, RouterDefinition['elements']['root']> = {};
-    for (const [id, source] of Object.entries(
-      staticRouterDefinition.elements,
-    )) {
+    for (const [id, source] of Object.entries(staticRouterDefinition.elements)) {
       elements[id] = {
         ...source,
         immutable: true,
@@ -235,9 +215,7 @@ export function defineRouter(fns: RouterOptions): Handlers & {
   const routeEntries = createRouteEntries(
     resolve,
     resolveElement,
-    getHas404 &&
-      (async () =>
-        staticRouterDefinitionByRoutePath.has('/404') || getHas404()),
+    getHas404 && (async () => staticRouterDefinitionByRoutePath.has('/404') || getHas404()),
   );
   const runHandled = <T,>(req: Request, fn: () => Promise<T>): Promise<T> =>
     runWithRouterStore({ req }, () =>
@@ -254,22 +232,15 @@ export function defineRouter(fns: RouterOptions): Handlers & {
       staticRouterDefinitionByRoutePath = new Map(
         Object.entries(
           JSON.parse(
-            (await loadBuildMetadata(
-              ROUTER_METADATA.staticRouterDefinitionByRoutePath,
-            )) || '{}',
+            (await loadBuildMetadata(ROUTER_METADATA.staticRouterDefinitionByRoutePath)) || '{}',
           ),
         ),
       );
       staticElementIds = new Set(
-        JSON.parse(
-          (await loadBuildMetadata(ROUTER_METADATA.staticElementIds)) || '[]',
-        ),
+        JSON.parse((await loadBuildMetadata(ROUTER_METADATA.staticElementIds)) || '[]'),
       );
       staticHandlerRoutePaths = new Set(
-        JSON.parse(
-          (await loadBuildMetadata(ROUTER_METADATA.staticHandlerRoutePaths)) ||
-            '[]',
-        ),
+        JSON.parse((await loadBuildMetadata(ROUTER_METADATA.staticHandlerRoutePaths)) || '[]'),
       );
     },
   });
@@ -381,9 +352,7 @@ export function combineRouters(
     },
     getBuildPaths: async () =>
       joinBuildTargets(
-        await Promise.all(
-          optionsList.map((options) => options.getBuildPaths?.() ?? []),
-        ),
+        await Promise.all(optionsList.map((options) => options.getBuildPaths?.() ?? [])),
         (target) => {
           const url = new URL('http://localhost:3000');
           url.pathname = typeof target === 'string' ? target : target.pathname;
@@ -394,9 +363,7 @@ export function combineRouters(
       ),
     getBuildElementIds: async () =>
       joinBuildTargets(
-        await Promise.all(
-          optionsList.map((options) => options.getBuildElementIds?.() ?? []),
-        ),
+        await Promise.all(optionsList.map((options) => options.getBuildElementIds?.() ?? [])),
         (target) => (typeof target === 'string' ? target : target.id),
       ),
     unstable_interceptors: [
@@ -404,10 +371,7 @@ export function combineRouters(
       <T,>(next: () => Promise<T>) =>
         optionsList
           .flatMap((options) => options.unstable_interceptors ?? [])
-          .reduceRight(
-            (inner, interceptor) => () => interceptor(inner),
-            next,
-          )(),
+          .reduceRight((inner, interceptor) => () => interceptor(inner), next)(),
     ],
     initialize: async () => {
       await Promise.all(optionsList.map((options) => options.initialize?.()));

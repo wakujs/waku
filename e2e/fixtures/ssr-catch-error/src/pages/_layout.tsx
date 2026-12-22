@@ -9,11 +9,7 @@ const CheckIfAccessDenied = ({ children }: { children: ReactNode }) => {
   return children;
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
     <ClientLayout>
       <CheckIfAccessDenied>{children}</CheckIfAccessDenied>

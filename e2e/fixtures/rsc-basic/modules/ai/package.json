@@ -1,8 +1,9 @@
 {
   "name": "ai",
-  "type": "module",
   "version": "1.0.0",
+  "private": true,
   "description": "Vercel AI mockup",
+  "type": "module",
   "exports": {
     "./rsc": {
       "types": "./src/index.d.ts",
@@ -16,6 +17,5 @@
   },
   "peerDependencies": {
     "react": "^18 || ^19"
-  },
-  "private": true
+  }
 }

@@ -1,8 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import {
-  base64ToBytes,
-  bytesToBase64,
-} from '../src/lib/utils-isomorphic/base64-web.js';
+import { base64ToBytes, bytesToBase64 } from '../src/lib/utils-isomorphic/base64-web.js';
 import {
   batchReadableStream,
   bytesToStream,
@@ -31,9 +28,7 @@ const concatUint8 = (chunks: readonly Uint8Array[]): Uint8Array => {
   return out;
 };
 
-const readAllChunks = async (
-  stream: ReadableStream<Uint8Array>,
-): Promise<Uint8Array[]> => {
+const readAllChunks = async (stream: ReadableStream<Uint8Array>): Promise<Uint8Array[]> => {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   while (true) {
@@ -82,9 +77,7 @@ describe('streamToBytes/bytesToBase64/base64ToBytes', () => {
     });
 
     const base64 = bytesToBase64(await streamToBytes(stream));
-    const decoded = concatUint8(
-      await readAllChunks(bytesToStream(base64ToBytes(base64))),
-    );
+    const decoded = concatUint8(await readAllChunks(bytesToStream(base64ToBytes(base64))));
     expect(Array.from(decoded)).toEqual(Array.from(bytes));
   });
 
@@ -103,9 +96,7 @@ describe('streamToBytes/bytesToBase64/base64ToBytes', () => {
     });
 
     const base64 = bytesToBase64(await streamToBytes(stream));
-    const decoded = concatUint8(
-      await readAllChunks(bytesToStream(base64ToBytes(base64))),
-    );
+    const decoded = concatUint8(await readAllChunks(bytesToStream(base64ToBytes(base64))));
     expect(Array.from(decoded)).toEqual(Array.from(bytes));
   });
 
@@ -117,17 +108,13 @@ describe('streamToBytes/bytesToBase64/base64ToBytes', () => {
       },
     }) as ReadableStream<Uint8Array>;
 
-    await expect(streamToBytes(stream)).rejects.toThrow(
-      'Unexpected buffer type',
-    );
+    await expect(streamToBytes(stream)).rejects.toThrow('Unexpected buffer type');
   });
 
   test('base64ToBytes yields the original bytes', async () => {
     const bytes = toUint8('waku');
     const base64 = bytesToBase64(bytes);
-    const decoded = concatUint8(
-      await readAllChunks(bytesToStream(base64ToBytes(base64))),
-    );
+    const decoded = concatUint8(await readAllChunks(bytesToStream(base64ToBytes(base64))));
     expect(Array.from(decoded)).toEqual(Array.from(bytes));
   });
 });
