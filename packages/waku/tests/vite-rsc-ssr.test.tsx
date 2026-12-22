@@ -79,6 +79,15 @@ test('delivers a large payload that is not UTF-8', async () => {
   expect(await new Blob(flightData).bytes()).toEqual(payload);
 });
 
+test('delivers a byte order mark at the start of a batch', async () => {
+  const payload = new Uint8Array(200_000).fill(0x61);
+  // keeps the first batch from being text, so the decoder has not started when it gets the mark
+  payload[0] = 0xff;
+  payload.set([0xef, 0xbb, 0xbf], 0x8000);
+  const flightData = await renderFlightData(bytesToStream(payload));
+  expect(await new Blob(flightData).bytes()).toEqual(payload);
+});
+
 test('delivers large multibyte text as text before binary data', async () => {
   // the leading "a" puts every offset that is a multiple of 4 inside a character
   const text = 'a' + '\u{1f600}'.repeat(50_000);

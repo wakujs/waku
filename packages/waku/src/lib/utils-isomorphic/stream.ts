@@ -54,20 +54,20 @@ export function concatUint8Array(chunks: readonly Uint8Array[]): Uint8Array {
 // rsc-html-stream spreads a chunk that is not UTF-8 into arguments, which can overflow the stack.
 const MAX_BATCH_BYTES = 0x8000;
 
-const isUtf8 = (bytes: Uint8Array): boolean => {
+const isLosslessText = (bytes: Uint8Array): boolean => {
   try {
-    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return true;
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return encoder.encode(text).byteLength === bytes.byteLength;
   } catch {
     return false;
   }
 };
 
-const findUtf8Batch = (bytes: Uint8Array): Uint8Array | undefined => {
+const findTextBatch = (bytes: Uint8Array): Uint8Array | undefined => {
   const limit = Math.min(bytes.byteLength, MAX_BATCH_BYTES);
   for (let end = limit; end > 0 && end > limit - 4; end--) {
     const batch = bytes.subarray(0, end);
-    if (isUtf8(batch)) {
+    if (isLosslessText(batch)) {
       return batch;
     }
   }
@@ -84,10 +84,10 @@ export function batchReadableStream(input: ReadableStream<Uint8Array>): Readable
       try {
         let rest = concatUint8Array(buffer);
         while (rest.byteLength) {
-          const utf8Batch = findUtf8Batch(rest);
-          const batch = utf8Batch ?? rest.subarray(0, MAX_BATCH_BYTES);
+          const textBatch = findTextBatch(rest);
+          const batch = textBatch ?? rest.subarray(0, MAX_BATCH_BYTES);
           // An array bypasses rsc-html-stream's decoder, which drops a character that a chunk cuts.
-          controller.enqueue(utf8Batch ?? (Array.from(batch) as unknown as Uint8Array));
+          controller.enqueue(textBatch ?? (Array.from(batch) as unknown as Uint8Array));
           rest = rest.subarray(batch.byteLength);
         }
       } catch {
