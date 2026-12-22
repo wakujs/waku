@@ -1,4 +1,5 @@
 import type { Etags } from '../../lib/utils-isomorphic/etags.js';
+import { collectEtags } from './element-etags.js';
 
 type Elements = Readonly<Record<string | symbol, unknown>>;
 
@@ -57,6 +58,25 @@ export function clearRootCachedEtags(): void {
   mountedRootStores.forEach((store) => {
     store.etags = {};
   });
+}
+
+export function publishEtags(store: RootStore, elements: Promise<Elements>) {
+  const saved = store.etags;
+  let target: RootStore | undefined = store;
+  void elements.then(
+    (resolved) => {
+      if (target?.etags === saved) {
+        target.etags = collectEtags(resolved);
+      }
+    },
+    () => {},
+  );
+  return () => {
+    if (target) {
+      target.etags = {};
+      target = undefined;
+    }
+  };
 }
 
 export function registerRootStore(store: RootStore) {
