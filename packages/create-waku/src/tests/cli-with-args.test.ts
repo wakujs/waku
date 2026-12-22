@@ -317,24 +317,24 @@ describe('create-waku CLI with args', () => {
         optional: true`);
   });
 
-  test.each(['npm/12.0.0', 'pnpm/10.5.0'] as const)(
-    'scaffolds files that pass oxfmt --check for %s',
-    (manager) => {
-      const cwd = createTempDir();
-      run(['--project-name', projectName, '--skip-install'], {
-        cwd,
-        extendEnv: false,
-        env: { PATH: process.env.PATH, npm_config_user_agent: manager },
-      });
-      const { stdout } = execaSync('oxfmt', ['--check'], {
-        cwd: path.join(cwd, projectName),
-        preferLocal: true,
-        localDir: import.meta.dirname,
-        reject: false,
-      });
-      expect(stdout).toContain('All matched files use the correct format.');
-    },
-  );
+  test.each([
+    ['npm/12.0.0', '01_basic'],
+    ['pnpm/10.5.0', '02_basic-js'],
+  ] as const)('scaffolds files that pass oxfmt --check for %s with %s', (manager, template) => {
+    const cwd = createTempDir();
+    run(['--project-name', projectName, '--template', template, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+    });
+    const { exitCode, stdout } = execaSync('oxfmt', ['--check'], {
+      cwd: path.join(cwd, projectName),
+      preferLocal: true,
+      localDir: import.meta.dirname,
+      reject: false,
+    });
+    expect(exitCode, stdout).toBe(0);
+  });
 
   test.each([
     ['pnpm-workspace.yaml', "packages:\n  - 'apps/*'\n"],
