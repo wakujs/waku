@@ -16,10 +16,7 @@ afterEach(() => {
 test('reloading .env applies edits without overriding the shell', () => {
   process.chdir(mkdtempSync(path.join(tmpdir(), 'waku-dotenv-')));
   vi.stubEnv('WAKU_TEST_SHELL', 'shell');
-  writeFileSync(
-    '.env',
-    'WAKU_TEST_EDITED=one\nWAKU_TEST_REMOVED=x\nWAKU_TEST_SHELL=file\n',
-  );
+  writeFileSync('.env', 'WAKU_TEST_EDITED=one\nWAKU_TEST_REMOVED=x\nWAKU_TEST_SHELL=file\n');
   loadDotEnv();
   expect(process.env.WAKU_TEST_EDITED).toBe('one');
 

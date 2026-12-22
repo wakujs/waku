@@ -22,12 +22,9 @@ registerHooks({
   },
 });
 
-const { unstable_createRouteHref } =
-  await import('../../../src/router/base-types.ts');
+const { unstable_createRouteHref } = await import('../../../src/router/base-types.ts');
 const { Link } = createClientModuleProxy('waku/router/client');
-const { ClientNavigation } = createClientModuleProxy(
-  'router-href-flight/client',
-);
+const { ClientNavigation } = createClientModuleProxy('router-href-flight/client');
 const productHref = unstable_createRouteHref({
   path: '/products/[id]',
   search: {

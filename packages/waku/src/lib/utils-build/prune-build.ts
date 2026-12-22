@@ -45,9 +45,7 @@ export async function pruneBuildOutput({
   if (prunableFiles.length === 0) {
     return { stubbedChunks: [], deletedAssets: [] };
   }
-  const prunableModuleIds = new Set(
-    prunableFiles.map((p) => joinPath(rootDir, srcDir, p)),
-  );
+  const prunableModuleIds = new Set(prunableFiles.map((p) => joinPath(rootDir, srcDir, p)));
 
   const chunks: Chunk[] = [];
   const assets: Asset[] = [];
@@ -79,8 +77,7 @@ export async function pruneBuildOutput({
   for (const chunk of chunks) {
     if (chunk.isDynamicEntry) {
       allDynamicEntryFiles.add(chunk.fileName);
-      const isPrunable =
-        chunk.facadeModuleId && prunableModuleIds.has(chunk.facadeModuleId);
+      const isPrunable = chunk.facadeModuleId && prunableModuleIds.has(chunk.facadeModuleId);
       if (!isPrunable) {
         keepRoots.push(chunk.fileName);
       }
@@ -120,19 +117,14 @@ export async function pruneBuildOutput({
   keepRoots.forEach(visit);
 
   const serverDir = joinPath(rootDir, distDir, DIST_SERVER);
-  const stubbedChunks = chunks
-    .map((c) => c.fileName)
-    .filter((f) => !keepFiles.has(f));
+  const stubbedChunks = chunks.map((c) => c.fileName).filter((f) => !keepFiles.has(f));
   const deletedAssets = assets
     .map((a) => a.fileName)
     .filter((f) => chunkImportedAssets.has(f) && !keepFiles.has(f));
 
   await Promise.all([
     ...stubbedChunks.map((f) =>
-      writeFile(
-        joinPath(serverDir, f),
-        '// Pruned by Waku - content cached at build time.\n',
-      ),
+      writeFile(joinPath(serverDir, f), '// Pruned by Waku - content cached at build time.\n'),
     ),
     ...deletedAssets.map((f) => rm(joinPath(serverDir, f), { force: true })),
   ]);

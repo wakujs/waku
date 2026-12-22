@@ -18,9 +18,7 @@ const rscEnhancer: Unstable_RscEnhancer = (next) => (path, params, options) =>
   });
 
 const routeInterceptor = (route: RouteProps) => {
-  const interceptor = new URL(window.location.href).searchParams.get(
-    '__interceptor',
-  );
+  const interceptor = new URL(window.location.href).searchParams.get('__interceptor');
   if (interceptor === 'block') {
     return false;
   }
@@ -32,10 +30,7 @@ const routeInterceptor = (route: RouteProps) => {
 
 const rootElement = (
   <StrictMode>
-    <Router
-      unstable_routeInterceptor={routeInterceptor}
-      unstable_rscEnhancers={[rscEnhancer]}
-    />
+    <Router unstable_routeInterceptor={routeInterceptor} unstable_rscEnhancers={[rscEnhancer]} />
   </StrictMode>
 );
 

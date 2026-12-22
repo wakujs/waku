@@ -1,10 +1,5 @@
 import { expect } from '@playwright/test';
-import {
-  createFetchResponseReader,
-  prepareNormalSetup,
-  test,
-  waitForHydration,
-} from './utils.js';
+import { createFetchResponseReader, prepareNormalSetup, test, waitForHydration } from './utils.js';
 
 const startApp = prepareNormalSetup('define-router');
 
@@ -29,9 +24,7 @@ test.describe(`define-router`, () => {
   });
 
   for (const kind of ['redirect', 'not-found']) {
-    test(`a cancelled mutable slot repeats its ${kind} intent on a revisit`, async ({
-      page,
-    }) => {
+    test(`a cancelled mutable slot repeats its ${kind} intent on a revisit`, async ({ page }) => {
       const readBody = await createFetchResponseReader(page);
       const etags: string[] = [];
       page.on('request', (request) => {
@@ -43,19 +36,14 @@ test.describe(`define-router`, () => {
       await waitForHydration(page);
       for (let visit = 0; visit < 2; visit++) {
         const response = page.waitForResponse(`**/RSC/R/etag-${kind}*`);
-        await page
-          .getByRole('link', { name: `Mutable ${kind}`, exact: true })
-          .click();
-        expect(await readBody((await response).url())).not.toContain(
-          'gated-v1',
-        );
+        await page.getByRole('link', { name: `Mutable ${kind}`, exact: true }).click();
+        expect(await readBody((await response).url())).not.toContain('gated-v1');
         await expect(page).toHaveURL(
           `http://localhost:${port}/${kind === 'redirect' ? 'foo' : 'etag-not-found'}`,
         );
         await expect(
           page.getByRole('heading', {
-            name:
-              kind === 'redirect' ? 'Foo' : 'Scoped Not Found: missing context',
+            name: kind === 'redirect' ? 'Foo' : 'Scoped Not Found: missing context',
             exact: true,
           }),
         ).toBeVisible();
@@ -66,21 +54,15 @@ test.describe(`define-router`, () => {
       expect(etags.join()).not.toContain('gated-v1');
     });
 
-    test(`an unavailable slice preserves its ${kind} intent`, async ({
-      request,
-    }) => {
-      const response = await request.get(
-        `http://localhost:${port}/RSC/S/guarded-${kind}.txt`,
-      );
+    test(`an unavailable slice preserves its ${kind} intent`, async ({ request }) => {
+      const response = await request.get(`http://localhost:${port}/RSC/S/guarded-${kind}.txt`);
       expect(response.status()).toBe(200);
       expect(response.headers()['cache-control']).toBe('private, no-store');
       expect(await response.text()).toContain('"INTENT"');
     });
   }
 
-  test('client navigation changes a fragment without another RSC request', async ({
-    page,
-  }) => {
+  test('client navigation changes a fragment without another RSC request', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (request) => {
       if (request.url().includes('/RSC/R/fragment.txt')) {
@@ -89,12 +71,8 @@ test.describe(`define-router`, () => {
     });
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
-    await page
-      .getByRole('link', { name: 'Client fragment', exact: true })
-      .click();
-    await expect(
-      page.getByRole('heading', { name: 'Client fragment' }),
-    ).toBeVisible();
+    await page.getByRole('link', { name: 'Client fragment', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Client fragment' })).toBeVisible();
     await page.getByRole('link', { name: 'Comments', exact: true }).click();
     await expect(page).toHaveURL(`http://localhost:${port}/fragment#comments`);
     expect(requests).toHaveLength(1);
@@ -112,28 +90,18 @@ test.describe(`define-router`, () => {
         heading: 'Scoped Not Found: missing context',
       },
     ]) {
-      test(`a ${kind} from the route source prevents executing the action`, async ({
-        page,
-      }) => {
+      test(`a ${kind} from the route source prevents executing the action`, async ({ page }) => {
         await page.goto(`http://localhost:${port}/guarded-form-${kind}`);
-        const posted = page.waitForResponse(
-          (response) => response.request().method() === 'POST',
-        );
-        await page
-          .getByRole('button', { name: 'Submit guarded action' })
-          .click();
+        const posted = page.waitForResponse((response) => response.request().method() === 'POST');
+        await page.getByRole('button', { name: 'Submit guarded action' }).click();
         expect((await posted).status()).toBe(status);
         await expect(page).toHaveURL(`http://localhost:${port}${destination}`);
-        await expect(
-          page.getByRole('heading', { name: heading, exact: true }),
-        ).toBeVisible();
+        await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
       });
     }
   });
 
-  test('an interceptor redirect is not replayed after access changes', async ({
-    page,
-  }) => {
+  test('an interceptor redirect is not replayed after access changes', async ({ page }) => {
     const readResponseBody = await createFetchResponseReader(page);
     const requests: string[] = [];
     page.on('request', (request) => {
@@ -144,45 +112,32 @@ test.describe(`define-router`, () => {
     await page.setExtraHTTPHeaders({ 'x-waku-test-gate': 'deny' });
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
-    await page
-      .locator('a[href="/interceptor-cache"]')
-      .click({ noWaitAfter: true });
+    await page.locator('a[href="/interceptor-cache"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('foo-title')).toHaveText('Foo');
 
     await page.setExtraHTTPHeaders({ 'x-waku-test-gate': 'allow' });
     await page.locator('a[href="/"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('home-title')).toHaveText('Home');
     const response = page.waitForResponse('**/RSC/R/interceptor-cache*');
-    await page
-      .locator('a[href="/interceptor-cache"]')
-      .click({ noWaitAfter: true });
+    await page.locator('a[href="/interceptor-cache"]').click({ noWaitAfter: true });
     await readResponseBody((await response).url());
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Allowed page',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Allowed page');
     expect(requests).toHaveLength(2);
     expect(page.url()).toBe(`http://localhost:${port}/interceptor-cache`);
 
     await page.setExtraHTTPHeaders({ 'x-waku-test-gate': 'deny' });
     await page.locator('a[href="/"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('home-title')).toHaveText('Home');
-    await page
-      .locator('a[href="/interceptor-cache"]')
-      .click({ noWaitAfter: true });
+    await page.locator('a[href="/interceptor-cache"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('foo-title')).toHaveText('Foo');
     expect(requests).toHaveLength(3);
   });
 
-  test('an interceptor can add cookies to the chosen redirect response', async ({
-    request,
-  }) => {
-    const response = await request.get(
-      `http://localhost:${port}/interceptor-cache`,
-      {
-        headers: { 'x-waku-test-gate': 'deny' },
-        maxRedirects: 0,
-      },
-    );
+  test('an interceptor can add cookies to the chosen redirect response', async ({ request }) => {
+    const response = await request.get(`http://localhost:${port}/interceptor-cache`, {
+      headers: { 'x-waku-test-gate': 'deny' },
+      maxRedirects: 0,
+    });
     expect(response.status()).toBe(307);
     expect(response.headers().location).toBe('/foo');
     expect(response.headers()['cache-control']).toBe('private, no-store');
@@ -192,15 +147,10 @@ test.describe(`define-router`, () => {
         .headersArray()
         .filter(({ name }) => name.toLowerCase() === 'set-cookie')
         .map(({ value }) => value),
-    ).toEqual([
-      'session=interceptor; HttpOnly; Path=/',
-      'preferences=compact; Path=/',
-    ]);
+    ).toEqual(['session=interceptor; HttpOnly; Path=/', 'preferences=compact; Path=/']);
   });
 
-  test('an interceptor can add cookies to its custom 404 response', async ({
-    browser,
-  }) => {
+  test('an interceptor can add cookies to its custom 404 response', async ({ browser }) => {
     const context = await browser.newContext({
       javaScriptEnabled: false,
       extraHTTPHeaders: {
@@ -210,9 +160,7 @@ test.describe(`define-router`, () => {
     });
     try {
       const page = await context.newPage();
-      const response = await page.goto(
-        `http://localhost:${port}/interceptor-cache`,
-      );
+      const response = await page.goto(`http://localhost:${port}/interceptor-cache`);
       expect(response?.status()).toBe(404);
       expect(response?.headers()['cache-control']).toBe('private, no-store');
       expect(response?.headers()['x-waku-test-interceptor']).toBe('kept');
@@ -226,12 +174,8 @@ test.describe(`define-router`, () => {
           expect.objectContaining({ name: 'preferences', value: 'compact' }),
         ]),
       );
-      await expect(
-        page.getByRole('heading', { name: 'Scoped Not Found: tenant-a' }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('heading', { name: 'Allowed page' }),
-      ).toBeHidden();
+      await expect(page.getByRole('heading', { name: 'Scoped Not Found: tenant-a' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Allowed page' })).toBeHidden();
     } finally {
       await context.close();
     }
@@ -241,10 +185,10 @@ test.describe(`define-router`, () => {
     test(`an intent recorded after next preserves the middleware-owned document (${gate})`, async ({
       request,
     }) => {
-      const response = await request.get(
-        `http://localhost:${port}/interceptor-cache`,
-        { headers: { 'x-waku-test-gate': gate }, maxRedirects: 0 },
-      );
+      const response = await request.get(`http://localhost:${port}/interceptor-cache`, {
+        headers: { 'x-waku-test-gate': gate },
+        maxRedirects: 0,
+      });
       expect(response.status()).toBe(200);
       expect(response.headers().location).toBeUndefined();
       expect(response.headers()['x-waku-test-interceptor']).toBe('kept');
@@ -252,9 +196,7 @@ test.describe(`define-router`, () => {
     });
   }
 
-  test('a static action redirect does not become the next visit intent', async ({
-    page,
-  }) => {
+  test('a static action redirect does not become the next visit intent', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (request) => {
       if (request.url().includes('/RSC/R/action-static')) {
@@ -268,16 +210,12 @@ test.describe(`define-router`, () => {
     await page.locator('a[href="/"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('home-title')).toHaveText('Home');
     await page.locator('a[href="/action-static"]').click({ noWaitAfter: true });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Static action page',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Static action page');
     expect(requests).toHaveLength(0);
     expect(page.url()).toBe(`http://localhost:${port}/action-static`);
   });
 
-  test('an async dynamic page checks access again on the next visit', async ({
-    page,
-  }) => {
+  test('an async dynamic page checks access again on the next visit', async ({ page }) => {
     const readResponseBody = await createFetchResponseReader(page);
     const requests: string[] = [];
     page.on('request', (request) => {
@@ -299,36 +237,26 @@ test.describe(`define-router`, () => {
     });
     await page.locator('a[href="/async-cache"]').click({ noWaitAfter: true });
     await readResponseBody((await response).url());
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Async page',
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Async page');
     expect(requests).toHaveLength(2);
     expect(page.url()).toBe(`http://localhost:${port}/async-cache`);
   });
 
-  test('an interceptor intent preserves ALS in the streamed 404 page', async ({
-    request,
-  }) => {
-    const response = await request.get(
-      `http://localhost:${port}/interceptor-missing`,
-      {
-        headers: { 'x-waku-test-context': 'tenant-a' },
-      },
-    );
+  test('an interceptor intent preserves ALS in the streamed 404 page', async ({ request }) => {
+    const response = await request.get(`http://localhost:${port}/interceptor-missing`, {
+      headers: { 'x-waku-test-context': 'tenant-a' },
+    });
     expect(response.status()).toBe(404);
-    expect(await response.text()).toContain(
-      'Scoped Not Found: <!-- -->tenant-a',
-    );
+    expect(await response.text()).toContain('Scoped Not Found: <!-- -->tenant-a');
   });
 
   for (const pathname of ['/missing', '/interceptor-missing']) {
     test(`a cancelled custom 404 for ${pathname} returns the generic 404 document`, async ({
       request,
     }) => {
-      const response = await request.get(
-        `http://localhost:${port}${pathname}`,
-        { headers: { 'x-waku-test-cancel-404': '1' } },
-      );
+      const response = await request.get(`http://localhost:${port}${pathname}`, {
+        headers: { 'x-waku-test-cancel-404': '1' },
+      });
       expect(response.status()).toBe(404);
       expect(response.headers()['cache-control']).toBe('private, no-store');
       expect(await response.text()).toContain('<h1>Not Found</h1>');
@@ -340,22 +268,15 @@ test.describe(`define-router`, () => {
     await expect(page.getByTestId('foo-title')).toHaveText('Foo');
   });
 
-  test('typed hrefs produce HTTP redirects without a codec registry', async ({
-    request,
-  }) => {
-    const response = await request.get(
-      `http://localhost:${port}/typed-redirect`,
-      {
-        maxRedirects: 0,
-      },
-    );
+  test('typed hrefs produce HTTP redirects without a codec registry', async ({ request }) => {
+    const response = await request.get(`http://localhost:${port}/typed-redirect`, {
+      maxRedirects: 0,
+    });
     expect(response.status()).toBe(307);
     expect(response.headers().location).toBe('/foo?q=redirected');
   });
 
-  test('a cancelled resolver redirects during client navigation', async ({
-    page,
-  }) => {
+  test('a cancelled resolver redirects during client navigation', async ({ page }) => {
     const gate = Promise.withResolvers<void>();
     await page.route('**/RSC/R/foo*', async (route) => {
       await gate.promise;
@@ -365,9 +286,7 @@ test.describe(`define-router`, () => {
     await waitForHydration(page);
     const destination = page.waitForRequest('**/RSC/R/foo*');
     try {
-      await page
-        .getByRole('link', { name: 'Resolver redirect', exact: true })
-        .click();
+      await page.getByRole('link', { name: 'Resolver redirect', exact: true }).click();
       await destination;
       await expect(page.getByTestId('home-title')).toHaveText('Home');
       await expect(page).toHaveURL(`http://localhost:${port}/`);
@@ -385,24 +304,18 @@ test.describe(`define-router`, () => {
       await page.goto(`http://localhost:${port}/foo`);
       await page.goto(`http://localhost:${port}/`);
       await waitForHydration(page);
-      await page
-        .getByRole('button', { name: `${mode} absolute redirect` })
-        .click();
+      await page.getByRole('button', { name: `${mode} absolute redirect` }).click();
       await expect(page).toHaveURL(`http://localhost:${port}/api/hi`);
       await expect(page.locator('body')).toHaveText('hello world!');
       await page.goBack();
-      await expect(page).toHaveURL(
-        `http://localhost:${port}/${mode === 'Push' ? '' : 'foo'}`,
+      await expect(page).toHaveURL(`http://localhost:${port}/${mode === 'Push' ? '' : 'foo'}`);
+      await expect(page.getByTestId(mode === 'Push' ? 'home-title' : 'foo-title')).toHaveText(
+        mode === 'Push' ? 'Home' : 'Foo',
       );
-      await expect(
-        page.getByTestId(mode === 'Push' ? 'home-title' : 'foo-title'),
-      ).toHaveText(mode === 'Push' ? 'Home' : 'Foo');
     });
   }
 
-  test('typed hrefs render and navigate from a Server Component', async ({
-    page,
-  }) => {
+  test('typed hrefs render and navigate from a Server Component', async ({ page }) => {
     const response = await page.goto(`http://localhost:${port}/server-search`);
     expect(await response!.text()).toContain('href="/foo?q=server"');
     await waitForHydration(page);
@@ -413,9 +326,7 @@ test.describe(`define-router`, () => {
     expect(page.url()).toBe(`http://localhost:${port}/foo?q=server`);
   });
 
-  test('Link remains a client reference passed through component props', async ({
-    page,
-  }) => {
+  test('Link remains a client reference passed through component props', async ({ page }) => {
     await page.goto(`http://localhost:${port}/server-search`);
     await waitForHydration(page);
     const link = page.getByRole('link', { name: 'Composed search' });
@@ -425,9 +336,7 @@ test.describe(`define-router`, () => {
     expect(page.url()).toBe(`http://localhost:${port}/foo?q=composed`);
   });
 
-  test('local search navigation after a direct noSsr load', async ({
-    page,
-  }) => {
+  test('local search navigation after a direct noSsr load', async ({ page }) => {
     const response = await page.goto(`http://localhost:${port}/no-ssr-search`);
     expect(await response!.text()).not.toContain('Search foo');
     const link = page.getByRole('link', { name: 'Search foo' });
@@ -441,17 +350,13 @@ test.describe(`define-router`, () => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await expect(page.getByTestId('home-title')).toHaveText('Home');
-    const sliceText = (await page
-      .getByTestId('slice001')
-      .textContent()) as string;
+    const sliceText = (await page.getByTestId('slice001').textContent()) as string;
     expect(sliceText.startsWith('Slice 001')).toBeTruthy();
     await page.locator("a[href='/bar1']").click();
     await expect(page.getByTestId('bar1-title')).toHaveText('Bar1');
     const sliceText2 = page.getByTestId('slice001');
     await expect(sliceText2).toHaveText(sliceText);
-    const randomText = (await page
-      .getByTestId('bar1-random')
-      .textContent()) as string;
+    const randomText = (await page.getByTestId('bar1-random').textContent()) as string;
     await page.reload();
     await expect(page.getByTestId('bar1-title')).toHaveText('Bar1');
     const sliceText3 = page.getByTestId('slice001');
@@ -467,12 +372,8 @@ test.describe(`define-router`, () => {
     await page.goto(`http://localhost:${port}/bar2`);
     await waitForHydration(page);
     await expect(page.getByTestId('bar2-title')).toHaveText('Bar2');
-    const randomText = (await page
-      .getByTestId('bar2-random')
-      .textContent()) as string;
-    const sliceText = (await page
-      .getByTestId('slice002')
-      .textContent()) as string;
+    const randomText = (await page.getByTestId('bar2-random').textContent()) as string;
+    const sliceText = (await page.getByTestId('slice002').textContent()) as string;
     expect(sliceText.startsWith('Slice 002')).toBeTruthy();
     await page.locator("a[href='/']").click();
     await expect(page.getByTestId('home-title')).toHaveText('Home');
@@ -491,15 +392,11 @@ test.describe(`define-router`, () => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await expect(page.getByTestId('home-title')).toHaveText('Home');
-    const sliceText = (await page
-      .getByTestId('slice001')
-      .textContent()) as string;
+    const sliceText = (await page.getByTestId('slice001').textContent()) as string;
     expect(sliceText.startsWith('Slice 001')).toBeTruthy();
     await page.locator("a[href='/baz1']").click();
     await expect(page.getByTestId('baz1-title')).toHaveText('Baz1');
-    const randomText = (await page
-      .getByTestId('baz1-random')
-      .textContent()) as string;
+    const randomText = (await page.getByTestId('baz1-random').textContent()) as string;
     const sliceText2 = page.getByTestId('slice001');
     await expect(sliceText2).toHaveText(sliceText);
     await page.reload();
@@ -515,12 +412,8 @@ test.describe(`define-router`, () => {
     await page.goto(`http://localhost:${port}/baz2`);
     await waitForHydration(page);
     await expect(page.getByTestId('baz2-title')).toHaveText('Baz2');
-    const randomText = (await page
-      .getByTestId('baz2-random')
-      .textContent()) as string;
-    const sliceText = (await page
-      .getByTestId('slice002')
-      .textContent()) as string;
+    const randomText = (await page.getByTestId('baz2-random').textContent()) as string;
+    const sliceText = (await page.getByTestId('slice002').textContent()) as string;
     expect(sliceText.startsWith('Slice 002')).toBeTruthy();
     await page.locator("a[href='/']").click();
     await expect(page.getByTestId('home-title')).toHaveText('Home');
@@ -581,9 +474,7 @@ test.describe(`define-router`, () => {
     expect(await res.text()).toBe('');
   });
 
-  test('a pre render redirect resolves as a soft navigation', async ({
-    page,
-  }) => {
+  test('a pre render redirect resolves as a soft navigation', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.evaluate(() => {
@@ -596,15 +487,11 @@ test.describe(`define-router`, () => {
     expect(page.url()).toBe(`http://localhost:${port}/foo`);
     // the marker survives only if the document was kept, not replaced
     expect(
-      await page.evaluate(
-        () => (window as unknown as { __beforeMoved?: true }).__beforeMoved,
-      ),
+      await page.evaluate(() => (window as unknown as { __beforeMoved?: true }).__beforeMoved),
     ).toBe(true);
   });
 
-  test('leaving replaces the entry, so back does not bounce', async ({
-    page,
-  }) => {
+  test('leaving replaces the entry, so back does not bounce', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     const before = await page.evaluate(() => history.length);
@@ -618,9 +505,7 @@ test.describe(`define-router`, () => {
     await expect(page.getByRole('heading').first()).not.toHaveText('Foo');
   });
 
-  test('a redirect no route can answer navigates the document', async ({
-    page,
-  }) => {
+  test('a redirect no route can answer navigates the document', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
 
@@ -653,27 +538,20 @@ test.describe('define-router: static server', { tag: '@prd' }, () => {
     await stopApp();
   });
 
-  test('loads a lazy immutable slice without a runtime server', async ({
-    page,
-  }) => {
+  test('loads a lazy immutable slice without a runtime server', async ({ page }) => {
     const [payload] = await Promise.all([
       page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === '/RSC/S/slice001.txt',
+        (response) => new URL(response.url()).pathname === '/RSC/S/slice001.txt',
       ),
       page.goto(`http://localhost:${port}/static-lazy`),
     ]);
-    await expect(page.getByTestId('static-lazy-title')).toHaveText(
-      'Static lazy',
-    );
+    await expect(page.getByTestId('static-lazy-title')).toHaveText('Static lazy');
     await expect(page.getByTestId('slice001')).toContainText('Slice 001');
     expect(payload.status()).toBe(200);
   });
 
   test('local search navigation from static noSsr HTML', async ({ page }) => {
-    const response = await page.goto(
-      `http://localhost:${port}/no-ssr-search-static`,
-    );
+    const response = await page.goto(`http://localhost:${port}/no-ssr-search-static`);
     expect(await response!.text()).not.toContain('Search foo');
     const link = page.getByRole('link', { name: 'Search foo' });
     await expect(link).toHaveAttribute('href', '/foo?q=after');
@@ -682,9 +560,7 @@ test.describe('define-router: static server', { tag: '@prd' }, () => {
     expect(page.url()).toBe(`http://localhost:${port}/foo?q=after`);
   });
 
-  test('typed hrefs work in static HTML without JavaScript', async ({
-    browser,
-  }) => {
+  test('typed hrefs work in static HTML without JavaScript', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {
       const page = await context.newPage();

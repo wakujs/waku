@@ -22,9 +22,7 @@ export function removeBase(url: string, base: string) {
 
 export function getGrouplessPath(path: string) {
   if (path.includes('(')) {
-    const withoutGroups = path
-      .split('/')
-      .filter((part) => !part.startsWith('('));
+    const withoutGroups = path.split('/').filter((part) => !part.startsWith('('));
     return withoutGroups.length > 1 ? withoutGroups.join('/') : '/';
   }
   return path;

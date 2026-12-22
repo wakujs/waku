@@ -2,10 +2,7 @@ import {
   unstable_formatRscUrl as formatRscUrl,
   unstable_parseRequest as parseRequest,
 } from 'waku/minimal/server';
-import {
-  addBase,
-  pathnameToRoutePath,
-} from '../isomorphic-utils/route-path.js';
+import { addBase, pathnameToRoutePath } from '../isomorphic-utils/route-path.js';
 import {
   decodeSliceId,
   encodeRoutePath,
@@ -57,9 +54,7 @@ export function parseRouterRequest(req: Request): RouterRequest | null {
     return { type: 'call', path: origin?.path, query: origin?.query };
   }
   const { rscPath, rscParams } = input;
-  const query = rscParams
-    ? normalizeQuery(rscParams.get(RSC_QUERY_PARAM) ?? '')
-    : undefined;
+  const query = rscParams ? normalizeQuery(rscParams.get(RSC_QUERY_PARAM) ?? '') : undefined;
   const sliceId = decodeSliceId(rscPath);
   if (sliceId !== null) {
     return { type: 'slice', id: sliceId };
@@ -77,11 +72,7 @@ export function parseRouterRequest(req: Request): RouterRequest | null {
  * router's params in its body — a redirect drops that body, and `query`
  * replaces the route query alone. Leave such a request as it is.
  */
-export function formatRouterRequest(
-  req: Request,
-  routePath: string,
-  query?: string,
-): URL | null {
+export function formatRouterRequest(req: Request, routePath: string, query?: string): URL | null {
   const parsed = parseRouterRequest(req);
   if (parsed?.type !== 'route' || parsed.query === undefined) {
     return null;

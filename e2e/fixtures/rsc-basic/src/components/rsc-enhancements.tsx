@@ -44,11 +44,7 @@ export const createRscEnhancer = (name: string): Unstable_RscEnhancer => {
   };
 };
 
-export const RscEnhancements = ({
-  fetchOnMount = false,
-}: {
-  fetchOnMount?: boolean;
-}) => {
+export const RscEnhancements = ({ fetchOnMount = false }: { fetchOnMount?: boolean }) => {
   const fetchRsc = useFetchRsc();
   const mergeElements = useMergeElements();
   const elements = use(useElementsPromise());

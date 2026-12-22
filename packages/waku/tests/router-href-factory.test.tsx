@@ -3,22 +3,10 @@
 import { act } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { RouterHostContext } from '../src/router/client-core-utils/host.js';
 import type { RouterHost } from '../src/router/client-core-utils/host.js';
-import {
-  useSearch,
-  useSetSearch,
-} from '../src/router/client-core-utils/search.js';
+import { useSearch, useSetSearch } from '../src/router/client-core-utils/search.js';
 import { createRouteHref } from '../src/router/href-factory.js';
 
 type Search = { page: number; tag: string };
@@ -94,9 +82,7 @@ describe('locally typed href factories', () => {
 
   test('builds parameter-only routes without a codec', () => {
     const post = createRouteHref({ path: '/posts/[id]' });
-    expect(post({ params: { id: 'a b' }, hash: 'comments' })).toBe(
-      '/posts/a%20b#comments',
-    );
+    expect(post({ params: { id: 'a b' }, hash: 'comments' })).toBe('/posts/a%20b#comments');
     const home = createRouteHref({ path: '/' });
     expect(home({})).toBe('/');
     expect(post.searchCodec).toBeUndefined();
@@ -122,9 +108,7 @@ describe('locally typed href factories', () => {
     expect(route({ params: { name: 'a/b', parts: ['one two', '%'] } })).toBe(
       '/@a%2Fb/one%20two/%25',
     );
-    expect(() => route({ params: { name: 'a', parts: [] } })).toThrow(
-      /Cannot build/,
-    );
+    expect(() => route({ params: { name: 'a', parts: [] } })).toThrow(/Cannot build/);
     // @ts-expect-error runtime callers can omit required params
     expect(() => product({})).toThrow(/Missing param/);
     // @ts-expect-error runtime callers can supply a non-string slug
@@ -138,16 +122,12 @@ describe('locally typed href factories', () => {
 
   test('rejects empty catch-all members that would produce a scheme-relative href', () => {
     const route = createRouteHref({ path: '/[...parts]' });
-    expect(() => route({ params: { parts: ['', 'evil.example'] } })).toThrow(
-      /catch-all param/,
-    );
+    expect(() => route({ params: { parts: ['', 'evil.example'] } })).toThrow(/catch-all param/);
   });
 
   test('rejects empty catch-all members within a prefixed route', () => {
     const docs = createRouteHref({ path: '/docs/[...parts]' });
-    expect(() =>
-      docs({ params: { parts: ['guides', '', 'routing'] } }),
-    ).toThrow(/catch-all param/);
+    expect(() => docs({ params: { parts: ['guides', '', 'routing'] } })).toThrow(/catch-all param/);
   });
 
   test('leaves raw-input validation to the serializer', () => {
@@ -164,9 +144,7 @@ describe('locally typed href factories', () => {
       },
     });
     // @ts-expect-error the serializer can hide a runtime input type error
-    expect(lossy({ search: { page: 'bad', tag: '' } })).toBe(
-      '/lossy?page=1&tag=',
-    );
+    expect(lossy({ search: { page: 'bad', tag: '' } })).toBe('/lossy?page=1&tag=');
     expect(parse).not.toHaveBeenCalled();
     const strict = createRouteHref({
       path: '/strict',
@@ -191,9 +169,7 @@ describe('locally typed href factories', () => {
     const docs = createRouteHref({ path: '/docs/[...parts]' });
     for (const id of ['.', '..', 'a/..']) {
       expect(() => post({ params: { id } })).toThrow(/dot-segment/);
-      expect(() => docs({ params: { parts: ['a', id, 'b'] } })).toThrow(
-        /dot-segment/,
-      );
+      expect(() => docs({ params: { parts: ['a', id, 'b'] } })).toThrow(/dot-segment/);
     }
     const prefixed = createRouteHref({ path: '/@[id]' });
     expect(prefixed({ params: { id: '..' } })).toBe('/@..');
@@ -296,10 +272,10 @@ describe('typed search over RouterHost', () => {
     expect(search).toEqual({ page: 3, tag: '' });
     expect(setSearch).not.toBe(firstSetter);
     await setSearch({ tag: 'next' });
-    expect(host.navigate).toHaveBeenCalledWith(
-      '/base/products/42?page=3&tag=next',
-      { history: 'push', scroll: false },
-    );
+    expect(host.navigate).toHaveBeenCalledWith('/base/products/42?page=3&tag=next', {
+      history: 'push',
+      scroll: false,
+    });
   });
 
   test('updates a structural route descriptor without rebuilding the path', async () => {
@@ -332,10 +308,10 @@ describe('typed search over RouterHost', () => {
     expect(serialize).toHaveBeenCalledWith({ page: 2, tag: 'a b' });
     expect(parse).toHaveBeenCalledTimes(2);
     expect(parse).toHaveBeenLastCalledWith('page=2');
-    expect(navigate).toHaveBeenCalledWith(
-      '/base/products/a%2Fb?tag=a%20b#details',
-      { history: 'push', scroll: false },
-    );
+    expect(navigate).toHaveBeenCalledWith('/base/products/a%2Fb?tag=a%20b#details', {
+      history: 'push',
+      scroll: false,
+    });
   });
 
   test('reads host state and preserves encoded path, base, hash, history, and scroll', async () => {
@@ -362,10 +338,10 @@ describe('typed search over RouterHost', () => {
     );
     expect(search).toEqual({ page: 2, tag: 'kept' });
     await setSearch((prev) => ({ page: prev.page + 1 }));
-    expect(navigate).toHaveBeenLastCalledWith(
-      '/base/products/a%2Fb?page=3&tag=kept#details',
-      { history: 'push', scroll: false },
-    );
+    expect(navigate).toHaveBeenLastCalledWith('/base/products/a%2Fb?page=3&tag=kept#details', {
+      history: 'push',
+      scroll: false,
+    });
     await rerender(
       <RouterHostContext
         value={{
@@ -378,10 +354,10 @@ describe('typed search over RouterHost', () => {
     );
     expect(search).toEqual({ page: 4, tag: 'next' });
     await setSearch({ page: 5 }, { history: 'replace', scroll: true });
-    expect(navigate).toHaveBeenLastCalledWith(
-      '/base/products/a%2Fb?page=5&tag=next#next',
-      { history: 'replace', scroll: true },
-    );
+    expect(navigate).toHaveBeenLastCalledWith('/base/products/a%2Fb?page=5&tag=next#next', {
+      history: 'replace',
+      scroll: true,
+    });
   });
 
   test('returns null and does not parse or update on a mismatched path', async () => {

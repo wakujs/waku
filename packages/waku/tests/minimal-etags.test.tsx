@@ -5,15 +5,7 @@
 import { act, use, useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ETAGS_HEADER,
   ETAGS_ID,
@@ -21,10 +13,7 @@ import {
   isValidEtag,
 } from '../src/lib/utils-isomorphic/etags.js';
 import { callServerRsc } from '../src/minimal/client-runtime.js';
-import {
-  adoptElements,
-  collectEtags,
-} from '../src/minimal/client-utils/element-etags.js';
+import { adoptElements, collectEtags } from '../src/minimal/client-utils/element-etags.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
 import {
   clearRootCachedEtags,
@@ -100,9 +89,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(null, { status: 200 }),
-  );
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
   clearInitialRscEntries();
 });
 
@@ -112,9 +99,7 @@ afterEach(() => {
 
 const sentEtags = () => {
   const lastCall = vi.mocked(globalThis.fetch).mock.calls.at(-1);
-  const headers = new Headers(
-    (lastCall?.[1] as RequestInit | undefined)?.headers,
-  );
+  const headers = new Headers((lastCall?.[1] as RequestInit | undefined)?.headers);
   return JSON.parse(headers.get(ETAGS_HEADER) ?? 'null');
 };
 
@@ -215,9 +200,7 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
       });
       expect(getDefaultRootStore()?.etags).toEqual({ page: 'new' });
       await act(async () => {
-        pending.resolve(
-          adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }),
-        );
+        pending.resolve(adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }));
       });
       testHoisted.elements = { _value: 'ok' };
       await callServerRsc('actions#do', []);
@@ -251,9 +234,7 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
       });
       clearRootCachedEtags();
       await act(async () => {
-        pending.resolve(
-          adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }),
-        );
+        pending.resolve(adoptElements({ page: 'old', [ETAGS_ID]: { page: 'old' } }));
       });
       testHoisted.elements = { _value: 'ok' };
       await callServerRsc('actions#do', []);
@@ -282,15 +263,10 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     expect(isImmutableElement(elements, 'static')).toBe(true);
     expect(isImmutableElement(elements, 'dynamic')).toBe(false);
     expect(isImmutableElement(elements, 'missing')).toBe(false);
-    expect(isImmutableElement(combineElements({}, elements), 'static')).toBe(
-      true,
+    expect(isImmutableElement(combineElements({}, elements), 'static')).toBe(true);
+    expect(isImmutableElement(combineElements(elements, { static: 'other' }), 'static')).toBe(
+      false,
     );
-    expect(
-      isImmutableElement(
-        combineElements(elements, { static: 'other' }),
-        'static',
-      ),
-    ).toBe(false);
   });
 
   it('a merged record keeps the etags its values arrived with', async () => {
@@ -395,9 +371,7 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     await fetchRsc('R/bar');
 
     const lastCall = vi.mocked(globalThis.fetch).mock.calls.at(-1);
-    const headers = new Headers(
-      (lastCall?.[1] as RequestInit | undefined)?.headers,
-    );
+    const headers = new Headers((lastCall?.[1] as RequestInit | undefined)?.headers);
     expect(JSON.parse(headers.get(ETAGS_HEADER) ?? 'null')).toEqual({});
   });
 
@@ -454,9 +428,7 @@ describe('minimal per-slot cache-validator (carry + replay)', () => {
     await fetchRsc('R/bar', undefined, { unstable_base: base });
 
     const lastCall = vi.mocked(globalThis.fetch).mock.calls.at(-1);
-    const headers = new Headers(
-      (lastCall?.[1] as RequestInit | undefined)?.headers,
-    );
+    const headers = new Headers((lastCall?.[1] as RequestInit | undefined)?.headers);
     expect(headers.get(ETAGS_HEADER)).toMatch(/^[\x20-\x7e]*$/);
     expect(sentEtags()).toEqual({ 'slice:日本': IMMUTABLE_ETAG });
   });

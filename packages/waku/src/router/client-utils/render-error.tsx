@@ -15,13 +15,8 @@ class MissingRouteBoundary extends Component<
     super(props);
     this.state = { error: null, resetKey: props.resetKey };
   }
-  static getDerivedStateFromProps(
-    props: { resetKey: unknown },
-    state: { resetKey: unknown },
-  ) {
-    return props.resetKey === state.resetKey
-      ? null
-      : { error: null, resetKey: props.resetKey };
+  static getDerivedStateFromProps(props: { resetKey: unknown }, state: { resetKey: unknown }) {
+    return props.resetKey === state.resetKey ? null : { error: null, resetKey: props.resetKey };
   }
   static getDerivedStateFromError(error: unknown) {
     return { error };
@@ -39,9 +34,5 @@ class MissingRouteBoundary extends Component<
 }
 
 export function MissingRouteHandler({ children }: { children: ReactNode }) {
-  return (
-    <MissingRouteBoundary resetKey={useElementsPromise()}>
-      {children}
-    </MissingRouteBoundary>
-  );
+  return <MissingRouteBoundary resetKey={useElementsPromise()}>{children}</MissingRouteBoundary>;
 }

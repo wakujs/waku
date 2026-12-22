@@ -1,19 +1,13 @@
 import type { Unstable_ElementSource as ElementSource } from 'waku/minimal/server';
 import type { defineRouter } from '../define-router.js';
 import { getPathMapping } from '../isomorphic-utils/path-spec.js';
-import {
-  getSliceSlotId,
-  isSliceSlotId,
-} from '../isomorphic-utils/router-protocol.js';
+import { getSliceSlotId, isSliceSlotId } from '../isomorphic-utils/router-protocol.js';
 import type { ConfigRegistry } from './config-registry.js';
 import type { RendererOptions, RouteConfig } from './config.js';
 import { getPathSpecCacheId } from './element-ids.js';
 
 type Resolve = Parameters<typeof defineRouter>[0]['resolve'];
-type RouterDefinition = Extract<
-  Awaited<ReturnType<Resolve>>,
-  { elements: unknown }
->;
+type RouterDefinition = Extract<Awaited<ReturnType<Resolve>>, { elements: unknown }>;
 
 export function createRouteResolver(registry: ConfigRegistry) {
   const resolveElement = async (
@@ -23,8 +17,7 @@ export function createRouteResolver(registry: ConfigRegistry) {
     if (!isSliceSlotId(id)) {
       return null;
     }
-    const found =
-      preResolved ?? registry.findSliceConfig(id.slice('slice:'.length));
+    const found = preResolved ?? registry.findSliceConfig(id.slice('slice:'.length));
     if (!found) {
       return null;
     }
@@ -62,15 +55,11 @@ export function createRouteResolver(registry: ConfigRegistry) {
         ...bind(config.routeElement),
         cacheKey: getPathSpecCacheId(config.pathSpec),
       },
-      ...Object.fromEntries(
-        Object.entries(config.elements).map(([id, spec]) => [id, bind(spec)]),
-      ),
+      ...Object.fromEntries(Object.entries(config.elements).map(([id, spec]) => [id, bind(spec)])),
     };
     for (const id of config.slices || []) {
       // a static slice pruned from the server bundle comes from the build output
-      elements[getSliceSlotId(id)] = (await resolveElement(
-        getSliceSlotId(id),
-      )) ?? {
+      elements[getSliceSlotId(id)] = (await resolveElement(getSliceSlotId(id))) ?? {
         immutable: true,
         render: () => {
           throw new Error('Slice not found: ' + id);

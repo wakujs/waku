@@ -1,11 +1,4 @@
-import {
-  cpSync,
-  existsSync,
-  readFileSync,
-  rmSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page, Request } from '@playwright/test';
@@ -14,9 +7,7 @@ import { prepareNormalSetup, test, waitForHydration } from './utils.js';
 
 const startApp = prepareNormalSetup('hot-reload');
 
-const minimalFixtureSrc = fileURLToPath(
-  new URL('./fixtures/minimal-examples', import.meta.url),
-);
+const minimalFixtureSrc = fileURLToPath(new URL('./fixtures/minimal-examples', import.meta.url));
 const minimalHmrFixtureDir = join(
   dirname(minimalFixtureSrc),
   `minimal-examples-hmr-tmp-${process.pid}`,
@@ -28,12 +19,7 @@ const startMinimalHmrApp = prepareNormalSetup('minimal-examples', {
 
 const originalFiles: { [key: string]: string | false } = {};
 
-function modifyFile(
-  standaloneDir: string,
-  file: string,
-  search: string,
-  replace: string,
-) {
+function modifyFile(standaloneDir: string, file: string, search: string, replace: string) {
   const filePath = join(standaloneDir, file);
   const content = readFileSync(filePath, 'utf-8');
   originalFiles[filePath] ??= content;
@@ -50,11 +36,7 @@ function createFile(standaloneDir: string, file: string, content: string) {
   writeFileSync(filePath, content);
 }
 
-async function expectBackgroundColor(
-  page: Page,
-  selector: string,
-  backgroundColor: string,
-) {
+async function expectBackgroundColor(page: Page, selector: string, backgroundColor: string) {
   await expect
     .poll(
       () =>
@@ -123,36 +105,21 @@ test.describe('hot reload', () => {
     await page.getByTestId('increment').click();
     await expect(page.getByTestId('count')).toHaveText('1');
     // Server component hot reload
-    modifyFile(
-      standaloneDir,
-      'src/pages/index.tsx',
-      'Home Page',
-      'Modified Page',
-    );
+    modifyFile(standaloneDir, 'src/pages/index.tsx', 'Home Page', 'Modified Page');
     await expectNoFullReloadFor(page);
     await expect(page.getByText('Modified Page')).toBeVisible();
     await expect(page.getByTestId('count')).toHaveText('1');
     await page.getByTestId('increment').click();
     await expect(page.getByTestId('count')).toHaveText('2');
     // Client component HMR
-    modifyFile(
-      standaloneDir,
-      'src/components/counter.tsx',
-      'Increment',
-      'Plus One',
-    );
+    modifyFile(standaloneDir, 'src/components/counter.tsx', 'Increment', 'Plus One');
     await expectNoFullReloadFor(page);
     await expect(page.getByTestId('increment')).toHaveText('Plus One');
     await expect(page.getByTestId('count')).toHaveText('2');
     await page.getByTestId('increment').click();
     await expect(page.getByTestId('count')).toHaveText('3');
     // Server component hot reload again
-    modifyFile(
-      standaloneDir,
-      'src/pages/index.tsx',
-      'Modified Page',
-      'Edited Page',
-    );
+    modifyFile(standaloneDir, 'src/pages/index.tsx', 'Modified Page', 'Edited Page');
     await expectNoFullReloadFor(page);
     await expect(page.getByText('Edited Page')).toBeVisible();
     await expect(page.getByTestId('count')).toHaveText('3');
@@ -161,31 +128,16 @@ test.describe('hot reload', () => {
     // Jump to another page and back
     await page.getByTestId('about').click();
     await expect(page.getByText('About Page')).toBeVisible();
-    modifyFile(
-      standaloneDir,
-      'src/pages/about.tsx',
-      'About Page',
-      'About2 Page',
-    );
+    modifyFile(standaloneDir, 'src/pages/about.tsx', 'About Page', 'About2 Page');
     await expectNoFullReloadFor(page);
     await expect(page.getByText('About2 Page')).toBeVisible();
     await page.getByTestId('home').click();
     await expect(page.getByText('Edited Page')).toBeVisible();
     // Modify with a JSX syntax error
-    modifyFile(
-      standaloneDir,
-      'src/pages/index.tsx',
-      '<p>Edited Page</p>',
-      '<pEdited Page</p>',
-    );
+    modifyFile(standaloneDir, 'src/pages/index.tsx', '<p>Edited Page</p>', '<pEdited Page</p>');
     await expectNoFullReloadFor(page);
     await expect(page.locator('vite-error-overlay')).toBeAttached();
-    modifyFile(
-      standaloneDir,
-      'src/pages/index.tsx',
-      '<pEdited Page</p>',
-      '<p>Fixed Page</p>',
-    );
+    modifyFile(standaloneDir, 'src/pages/index.tsx', '<pEdited Page</p>', '<p>Fixed Page</p>');
     await expectNoFullReloadFor(page);
     await expect(page.locator('vite-error-overlay')).toHaveCount(0);
     await expect(page.getByText('Fixed Page')).toBeVisible();
@@ -213,22 +165,14 @@ test.describe('hot reload', () => {
     expect(requests).toEqual([]);
   });
 
-  test('RSC hot reload retains an accepted destination before it paints', async ({
-    page,
-  }) => {
+  test('RSC hot reload retains an accepted destination before it paints', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
-    await page
-      .getByRole('button', { name: 'Start suspended navigation' })
-      .click();
+    await page.getByRole('button', { name: 'Start suspended navigation' }).click();
     await expect(page.getByTestId('accepted')).toHaveText('true');
-    await expect(
-      page.getByRole('button', { name: 'Finish suspended navigation' }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Finish suspended navigation' })).toBeVisible();
     const reloaded = page.waitForResponse(
-      (response) =>
-        response.url().includes('/RSC/') &&
-        response.request().method() === 'GET',
+      (response) => response.url().includes('/RSC/') && response.request().method() === 'GET',
     );
     modifyFile(
       standaloneDir,
@@ -238,30 +182,20 @@ test.describe('hot reload', () => {
     );
     const response = await reloaded;
     expect(response.url()).toContain('suspended');
-    await page
-      .getByRole('button', { name: 'Finish suspended navigation' })
-      .click();
+    await page.getByRole('button', { name: 'Finish suspended navigation' }).click();
     await expect(page).toHaveURL(`http://localhost:${port}/suspended`);
-    await expect(page.getByRole('heading')).toHaveText(
-      'Updated suspended destination',
-    );
+    await expect(page.getByRole('heading')).toHaveText('Updated suspended destination');
     await expect(page.getByText('Client ready')).toBeVisible();
   });
 
   test('css modules', async ({ page }) => {
     await page.goto(`http://localhost:${port}/css-modules`);
     await waitForHydration(page);
-    await expect(page.getByTestId('css-modules-header')).toHaveText(
-      'CSS Modules',
-    );
+    await expect(page.getByTestId('css-modules-header')).toHaveText('CSS Modules');
     await expect(page.getByTestId('count')).toHaveText('0');
     await page.getByTestId('increment').click();
     await expect(page.getByTestId('count')).toHaveText('1');
-    await expectBackgroundColor(
-      page,
-      '[data-testid="css-modules-header"]',
-      'rgb(0, 128, 0)',
-    );
+    await expectBackgroundColor(page, '[data-testid="css-modules-header"]', 'rgb(0, 128, 0)');
     modifyFile(
       standaloneDir,
       'src/pages/css-modules.module.css',
@@ -269,25 +203,15 @@ test.describe('hot reload', () => {
       'background-color: yellow;',
     );
     await expectNoFullReloadFor(page);
-    await expectBackgroundColor(
-      page,
-      '[data-testid="css-modules-header"]',
-      'rgb(255, 255, 0)',
-    );
+    await expectBackgroundColor(page, '[data-testid="css-modules-header"]', 'rgb(255, 255, 0)');
     await expect(page.getByTestId('count')).toHaveText('1');
   });
 
-  test('css modules in client components with a reload (#1328)', async ({
-    page,
-  }) => {
+  test('css modules in client components with a reload (#1328)', async ({ page }) => {
     await page.goto(`http://localhost:${port}/css-modules-client`);
     await waitForHydration(page);
     await expect(page.getByTestId('css-modules-client')).toHaveText('Hello');
-    await expectBackgroundColor(
-      page,
-      '[data-testid="css-modules-client"]',
-      'rgb(255, 0, 0)',
-    );
+    await expectBackgroundColor(page, '[data-testid="css-modules-client"]', 'rgb(255, 0, 0)');
 
     modifyFile(
       standaloneDir,
@@ -296,18 +220,10 @@ test.describe('hot reload', () => {
       'background-color: blue;',
     );
     await expectNoFullReloadFor(page);
-    await expectBackgroundColor(
-      page,
-      '[data-testid="css-modules-client"]',
-      'rgb(0, 0, 255)',
-    );
+    await expectBackgroundColor(page, '[data-testid="css-modules-client"]', 'rgb(0, 0, 255)');
 
     await page.reload();
-    await expectBackgroundColor(
-      page,
-      '[data-testid="css-modules-client"]',
-      'rgb(0, 0, 255)',
-    );
+    await expectBackgroundColor(page, '[data-testid="css-modules-client"]', 'rgb(0, 0, 255)');
   });
 
   test('indirect client components (#1491)', async ({ page }) => {
@@ -320,12 +236,7 @@ test.describe('hot reload', () => {
     await expect(page.getByTestId('count')).toHaveText('1');
     await expect(page.getByTestId('mesg')).toHaveText('Mesg 1000');
     // Client component HMR
-    modifyFile(
-      standaloneDir,
-      'src/components/message.tsx',
-      'Mesg 1000',
-      'Mesg 1001',
-    );
+    modifyFile(standaloneDir, 'src/components/message.tsx', 'Mesg 1000', 'Mesg 1001');
     await expect(page.getByTestId('mesg')).toHaveText('Mesg 1001');
     await expectNoFullReloadFor(page);
     await expect(page.getByTestId('count')).toHaveText('1');
@@ -379,9 +290,7 @@ defineConfig({
     }).toPass({ timeout: 10_000 });
   });
 
-  test('reload environment variables when .env changes', async ({
-    request,
-  }) => {
+  test('reload environment variables when .env changes', async ({ request }) => {
     // Create initial .env file with only one variable
     createFile(standaloneDir, '.env', 'TEST_MESSAGE=Hello from initial .env\n');
 
@@ -435,11 +344,7 @@ export default defineConfig({
     }).toPass({ timeout: 20_000 });
 
     // Add a new env variable
-    createFile(
-      standaloneDir,
-      '.env',
-      'TEST_MESSAGE=Hello from initial .env\nAPP_VERSION=1.0.0\n',
-    );
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=Hello from initial .env\nAPP_VERSION=1.0.0\n');
 
     // Wait for server restart and verify new env var is available
     await expect(async () => {
@@ -492,8 +397,7 @@ test.describe('minimal hot reload', () => {
     rmSync(minimalHmrFixtureDir, { recursive: true, force: true });
     cpSync(minimalFixtureSrc, minimalHmrFixtureDir, {
       recursive: true,
-      filter: (src) =>
-        src !== minimalDistDir && !src.startsWith(minimalDistDir + sep),
+      filter: (src) => src !== minimalDistDir && !src.startsWith(minimalDistDir + sep),
     });
     ({ port, stopApp } = await startMinimalHmrApp('DEV'));
   });
@@ -503,9 +407,7 @@ test.describe('minimal hot reload', () => {
     rmSync(minimalHmrFixtureDir, { recursive: true, force: true });
   });
 
-  test('refreshes the active RSC and invalidates the Root cache', async ({
-    page,
-  }) => {
+  test('refreshes the active RSC and invalidates the Root cache', async ({ page }) => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await page.getByRole('button', { name: 'Increment' }).click();
@@ -515,10 +417,7 @@ test.describe('minimal hot reload', () => {
 
     const appFile = join(minimalHmrFixtureDir, 'src/components/app.tsx');
     const original = readFileSync(appFile, 'utf-8');
-    writeFileSync(
-      appFile,
-      original.replace('Hello {name}', 'Hello HMR {name}'),
-    );
+    writeFileSync(appFile, original.replace('Hello {name}', 'Hello HMR {name}'));
 
     await expectNoFullReloadFor(page);
     await expect(page.getByTestId('title')).toHaveText('Hello HMR refetched');
@@ -545,10 +444,7 @@ test.describe('minimal hot reload', () => {
     });
     await expect(page.getByTestId('title')).toHaveText('Hello HMR Waku');
 
-    writeFileSync(
-      appFile,
-      original.replace('Hello {name}', 'Hello HMR2 {name}'),
-    );
+    writeFileSync(appFile, original.replace('Hello {name}', 'Hello HMR2 {name}'));
     await expectNoFullReloadFor(page);
     await expect(page.getByTestId('title')).toHaveText('Hello HMR2 Waku');
   });

@@ -55,10 +55,7 @@ export function htmlShellPlugin(): Plugin {
           // skip during scan build
           if (this.environment.config.build.write) {
             const config = this.environment.getTopLevelConfig();
-            const file = path.join(
-              config.environments.client!.build.outDir,
-              'index.html',
-            );
+            const file = path.join(config.environments.client!.build.outDir, 'index.html');
             html = fs.readFileSync(file, 'utf-8');
             // remove index.html from the build to avoid default preview server serving it
             fs.rmSync(file);

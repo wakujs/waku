@@ -39,8 +39,7 @@ export function Slice({
   const elementsPromise = useElementsPromise();
   const elements = use(elementsPromise);
   const needsToFetchSlice =
-    props.lazy &&
-    (!(slotId in elements) || !isImmutableElement(elements, slotId));
+    props.lazy && (!(slotId in elements) || !isImmutableElement(elements, slotId));
   useEffect(() => {
     if (props.lazy) {
       slices.registerLazySlice(id);

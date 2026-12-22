@@ -12,9 +12,7 @@ export function stringToStream(str: string): ReadableStream {
   });
 }
 
-export async function streamToBytes(
-  stream: ReadableStream,
-): Promise<Uint8Array> {
+export async function streamToBytes(stream: ReadableStream): Promise<Uint8Array> {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   while (true) {
@@ -53,15 +51,11 @@ export function concatUint8Array(chunks: readonly Uint8Array[]): Uint8Array {
   return out;
 }
 
-export function batchReadableStream(
-  input: ReadableStream<Uint8Array>,
-): ReadableStream<Uint8Array> {
+export function batchReadableStream(input: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
   const buffer: Uint8Array[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const flushBuffer = (
-    controller: TransformStreamDefaultController<Uint8Array>,
-  ): void => {
+  const flushBuffer = (controller: TransformStreamDefaultController<Uint8Array>): void => {
     clearTimeout(timer);
     timer = undefined;
     if (buffer.length) {
@@ -163,9 +157,7 @@ const createFrameDispatcher = (
       if (buffer.length < 3) {
         break;
       }
-      const keyLen = new DataView(buffer.buffer, buffer.byteOffset).getUint16(
-        1,
-      );
+      const keyLen = new DataView(buffer.buffer, buffer.byteOffset).getUint16(1);
       const headerLen = 1 + 2 + keyLen;
       if (buffer.length < headerLen) {
         break;
@@ -186,10 +178,7 @@ const createFrameDispatcher = (
       if (buffer.length < headerLen + 4) {
         break;
       }
-      const payloadLen = new DataView(
-        buffer.buffer,
-        buffer.byteOffset,
-      ).getUint32(headerLen);
+      const payloadLen = new DataView(buffer.buffer, buffer.byteOffset).getUint32(headerLen);
       const totalLen = headerLen + 4 + payloadLen;
       if (buffer.length < totalLen) {
         break;
@@ -209,9 +198,7 @@ const createFrameDispatcher = (
 };
 
 export function produceMultiplexedStream(
-  fn: (
-    callback: (key: string, stream: ReadableStream) => Promise<void>,
-  ) => Promise<void>,
+  fn: (callback: (key: string, stream: ReadableStream) => Promise<void>) => Promise<void>,
 ): ReadableStream<Uint8Array> {
   let controller: ReadableStreamDefaultController<Uint8Array>;
 
@@ -253,10 +240,7 @@ export async function consumeMultiplexedStream(
   frameStream: ReadableStream<Uint8Array>,
   callback: (key: string, stream: ReadableStream<Uint8Array>) => Promise<void>,
 ): Promise<void> {
-  const controllers = new Map<
-    string,
-    ReadableStreamDefaultController<Uint8Array>
-  >();
+  const controllers = new Map<string, ReadableStreamDefaultController<Uint8Array>>();
   const promises: Promise<void>[] = [];
   const dispatchFrame = createFrameDispatcher(
     // onStart

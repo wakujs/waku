@@ -16,9 +16,7 @@ export const WeakPromiseProbe = () => {
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    void Promise.resolve(
-      elements[INTENT_ID] as PromiseLike<string | undefined>,
-    ).then(
+    void Promise.resolve(elements[INTENT_ID] as PromiseLike<string | undefined>).then(
       (value) => {
         if (active && value !== undefined) {
           setIntent(value);

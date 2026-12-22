@@ -72,8 +72,7 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
           ...options,
           fetch: (input, init) => {
             const headers = new Headers(
-              init?.headers ??
-                (input instanceof Request ? input.headers : undefined),
+              init?.headers ?? (input instanceof Request ? input.headers : undefined),
             );
             headers.set(
               ACTION_LOCATION_HEADER,
@@ -91,8 +90,7 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
       if (!connection) {
         return { ...response, elements: {} };
       }
-      const { getSettledRoute, getPendingRoute, applyRouteResponse } =
-        connection;
+      const { getSettledRoute, getPendingRoute, applyRouteResponse } = connection;
       let responseElements = response.elements;
       if (IS_ORIGIN_ID in responseElements) {
         const pendingRoute = getPendingRoute();
@@ -109,9 +107,7 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
         return { ...response, elements: {} };
       }
       const elements = applyIntent?.(responseElements) ?? responseElements;
-      return elements === response.elements
-        ? response
-        : { ...response, elements };
+      return elements === response.elements ? response : { ...response, elements };
     },
   };
 }
@@ -131,11 +127,7 @@ export function createServerFunctionRouting(): ServerFunctionRouting {
  */
 export function useServerFunctionRouting(
   serverFunctionRouting: ServerFunctionRouting,
-  {
-    getSettledRoute,
-    getPendingRoute,
-    applyRouteResponse,
-  }: ServerFunctionRoutingCallbacks,
+  { getSettledRoute, getPendingRoute, applyRouteResponse }: ServerFunctionRoutingCallbacks,
 ): void {
   const cache = useRouterCache();
   useLayoutEffect(
@@ -146,12 +138,6 @@ export function useServerFunctionRouting(
         getPendingRoute,
         applyRouteResponse,
       }),
-    [
-      serverFunctionRouting,
-      cache,
-      getSettledRoute,
-      getPendingRoute,
-      applyRouteResponse,
-    ],
+    [serverFunctionRouting, cache, getSettledRoute, getPendingRoute, applyRouteResponse],
   );
 }

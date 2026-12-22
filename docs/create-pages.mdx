@@ -862,11 +862,7 @@ A dynamic slug slice is loaded lazily, since its concrete IDs are not known at b
 ```tsx
 // ./src/components/tooltip-slice.tsx
 
-export const TooltipSlice = ({
-  params: { id },
-}: {
-  params: { id: string };
-}) => {
+export const TooltipSlice = ({ params: { id } }: { params: { id: string } }) => {
   // fetch tooltip data based on id...
   return <p>Tooltip content for {id}</p>;
 };

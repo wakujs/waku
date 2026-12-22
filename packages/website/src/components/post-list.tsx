@@ -25,9 +25,7 @@ const PostListItem = ({
 }) => (
   <li
     key={postItem.slug}
-    className={cx(
-      layout === 'list' && '-mx-px first:-mt-4 sm:first:-mt-6 lg:first:-mt-12',
-    )}
+    className={cx(layout === 'list' && '-mx-px first:-mt-4 sm:first:-mt-6 lg:first:-mt-12')}
   >
     <Link
       to={`/${path}/${postItem.slug}`}
@@ -38,25 +36,20 @@ const PostListItem = ({
           {postItem.release && (
             <div>
               <div className="inline-block rounded-md bg-white px-2 py-1 font-simple text-[0.625rem] font-bold text-black sm:text-xs">
-                <span className="hidden uppercase sm:inline">Waku</span>{' '}
-                {postItem.release}
+                <span className="hidden uppercase sm:inline">Waku</span> {postItem.release}
               </div>
             </div>
           )}
           {(!!postItem.date || !!postItem.author) && (
             <div className="font-label inline-flex items-center gap-1 text-[11px] text-gray-400 sm:gap-4">
               {!!postItem.date && <span>{postItem.date}</span>}
-              {!!postItem.date && !!postItem.author && (
-                <span className="text-gray-600">/</span>
-              )}
+              {!!postItem.date && !!postItem.author && <span className="text-gray-600">/</span>}
               {!!postItem.author && <span>{postItem.author.name}</span>}
             </div>
           )}
         </div>
       )}
-      <h3 className="font-headline text-2xl leading-none sm:text-3xl">
-        {postItem.title}
-      </h3>
+      <h3 className="font-headline text-2xl leading-none sm:text-3xl">{postItem.title}</h3>
       <div className="mt-2 text-sm font-normal leading-snug text-white/60 sm:mt-1 sm:text-base">
         {postItem.description}
       </div>
@@ -77,17 +70,11 @@ export const PostList = ({
     className={cx(
       layout === 'grid' &&
         '-mx-4 grid grid-cols-1 gap-6 sm:-mx-6 lg:-mx-12 lg:grid-cols-2 lg:gap-8',
-      layout === 'list' &&
-        '-mx-4 -mt-px flex flex-col gap-6 sm:-mx-6 lg:-mx-12 lg:gap-12',
+      layout === 'list' && '-mx-4 -mt-px flex flex-col gap-6 sm:-mx-6 lg:-mx-12 lg:gap-12',
     )}
   >
     {posts.map((post) => (
-      <PostListItem
-        key={post.slug}
-        postItem={post}
-        path={path}
-        layout={layout}
-      />
+      <PostListItem key={post.slug} postItem={post} path={path} layout={layout} />
     ))}
   </ul>
 );

@@ -10,10 +10,7 @@ type LintCase = { file: string; code: string; rules: unknown };
 
 const cwd = fileURLToPath(new URL('../../../', import.meta.url));
 const require = createRequire(cwd);
-const oxlint = join(
-  dirname(require.resolve('oxlint/package.json')),
-  'bin/oxlint',
-);
+const oxlint = join(dirname(require.resolve('oxlint/package.json')), 'bin/oxlint');
 const { default: config } = await import(join(cwd, 'oxlint.config.ts'));
 
 const resolvePlugin = (plugin: string | { name: string; specifier: string }) =>
@@ -32,11 +29,9 @@ const lint = (cases: LintCase[]) => {
       const root = join(tmp, String(round));
       if (round === roundCount) {
         roundCount++;
-        cpSync(
-          join(cwd, 'packages/waku/src'),
-          join(root, 'packages/waku/src'),
-          { recursive: true },
-        );
+        cpSync(join(cwd, 'packages/waku/src'), join(root, 'packages/waku/src'), {
+          recursive: true,
+        });
         writeFileSync(
           join(root, '.oxlintrc.json'),
           JSON.stringify(config, (key, value) => {
@@ -76,11 +71,7 @@ const lint = (cases: LintCase[]) => {
   }
 };
 
-const createImportCase = (
-  file: string,
-  dependency: string,
-  rules: string[],
-) => {
+const createImportCase = (file: string, dependency: string, rules: string[]) => {
   const path = relative(dirname(file), dependency).split(sep).join('/');
   const specifier = path.startsWith('.') ? path : './' + path;
   return {
@@ -101,12 +92,8 @@ test('client consumers import only client and isomorphic utilities', () => {
     ].flatMap((file) => [
       createImportCase(file, 'lib/utils-isomorphic/log.ts', []),
       createImportCase(file, 'lib/utils-client/initial-rsc.ts', []),
-      createImportCase(file, 'lib/utils-server/render.ts', [
-        'import-js(no-restricted-paths)',
-      ]),
-      createImportCase(file, 'lib/utils-build/config.ts', [
-        'import-js(no-restricted-paths)',
-      ]),
+      createImportCase(file, 'lib/utils-server/render.ts', ['import-js(no-restricted-paths)']),
+      createImportCase(file, 'lib/utils-build/config.ts', ['import-js(no-restricted-paths)']),
       {
         file,
         code: "import * as fs from 'node:fs';\nvoid fs;\n",
@@ -120,10 +107,7 @@ test('client consumers import only client and isomorphic utilities', () => {
       {
         file,
         code: 'void process;\nvoid Buffer;\n',
-        rules: [
-          'eslint(no-restricted-globals)',
-          'eslint(no-restricted-globals)',
-        ],
+        rules: ['eslint(no-restricted-globals)', 'eslint(no-restricted-globals)'],
       },
     ]),
     {
@@ -153,12 +137,8 @@ test('server consumers import only server and isomorphic utilities', () => {
   ].flatMap((file) => [
     createImportCase(file, 'lib/utils-isomorphic/log.ts', []),
     createImportCase(file, 'lib/utils-server/render.ts', []),
-    createImportCase(file, 'lib/utils-client/initial-rsc.ts', [
-      'import-js(no-restricted-paths)',
-    ]),
-    createImportCase(file, 'lib/utils-build/config.ts', [
-      'import-js(no-restricted-paths)',
-    ]),
+    createImportCase(file, 'lib/utils-client/initial-rsc.ts', ['import-js(no-restricted-paths)']),
+    createImportCase(file, 'lib/utils-build/config.ts', ['import-js(no-restricted-paths)']),
   ]);
   expect(lint(cases)).toEqual(cases);
 }, 60_000);
@@ -220,10 +200,7 @@ test('client runtime consumers cannot import server or tooling entry points', ()
       'adapters/node.ts',
       'main.react-server.ts',
     ].flatMap((dependency) => {
-      const path = relative(dirname(file), dependency)
-        .split(sep)
-        .join('/')
-        .replace(/\.ts$/, '.js');
+      const path = relative(dirname(file), dependency).split(sep).join('/').replace(/\.ts$/, '.js');
       const specifier = path.startsWith('.') ? path : './' + path;
       return [
         { file, code: `export * from '${specifier}';\n`, rules },
@@ -237,28 +214,24 @@ test('client runtime consumers cannot import server or tooling entry points', ()
 test('runtime import syntax cannot bypass the client boundary', () => {
   const file = 'minimal/client-runtime.tsx';
   const cases = [
-    ...['waku/adapter-builders', '../adapter-builders.js'].flatMap(
-      (specifier) =>
-        [
-          `import '${specifier}';`,
-          `import {} from '${specifier}';`,
-          `export { unstable_createServerEntryAdapter } from '${specifier}';`,
-          `import { type Unstable_ServerEntry } from '${specifier}';\nexport type Entry = Unstable_ServerEntry;`,
-          `export { type Unstable_ServerEntry } from '${specifier}';`,
-          `void import(\`${specifier}\`);`,
-        ].map((code) => ({
-          file,
-          code,
-          rules: expect.arrayContaining(['eslint-js(no-restricted-syntax)']),
-        })),
+    ...['waku/adapter-builders', '../adapter-builders.js'].flatMap((specifier) =>
+      [
+        `import '${specifier}';`,
+        `import {} from '${specifier}';`,
+        `export { unstable_createServerEntryAdapter } from '${specifier}';`,
+        `import { type Unstable_ServerEntry } from '${specifier}';\nexport type Entry = Unstable_ServerEntry;`,
+        `export { type Unstable_ServerEntry } from '${specifier}';`,
+        `void import(\`${specifier}\`);`,
+      ].map((code) => ({
+        file,
+        code,
+        rules: expect.arrayContaining(['eslint-js(no-restricted-syntax)']),
+      })),
     ),
     {
       file,
       code: 'for (;;) { break; }\nexport type Node = React.ReactNode;\n',
-      rules: [
-        'eslint-js(no-restricted-syntax)',
-        'eslint-js(no-restricted-syntax)',
-      ],
+      rules: ['eslint-js(no-restricted-syntax)', 'eslint-js(no-restricted-syntax)'],
     },
   ];
   expect(lint(cases)).toEqual(cases);
@@ -283,39 +256,34 @@ test('public client APIs and erased server types remain available', () => {
       },
       { file, code: `void import('${specifier}');\n`, rules: [] },
     ]),
-    ...['waku/adapter-builders', '../adapter-builders.js'].flatMap(
-      (specifier) => [
-        {
-          file,
-          code: `import type { Unstable_ServerEntry } from '${specifier}';\nexport type Entry = Unstable_ServerEntry;\n`,
-          rules: [],
-        },
-        {
-          file,
-          code: `export type { Unstable_ServerEntry } from '${specifier}';\n`,
-          rules: [],
-        },
-      ],
-    ),
+    ...['waku/adapter-builders', '../adapter-builders.js'].flatMap((specifier) => [
+      {
+        file,
+        code: `import type { Unstable_ServerEntry } from '${specifier}';\nexport type Entry = Unstable_ServerEntry;\n`,
+        rules: [],
+      },
+      {
+        file,
+        code: `export type { Unstable_ServerEntry } from '${specifier}';\n`,
+        rules: [],
+      },
+    ]),
   ];
   expect(lint(cases)).toEqual(cases);
 }, 60_000);
 
 test('server and adapter consumers retain their public server imports', () => {
   const cases = [
-    ...[
-      'server.ts',
-      'minimal/server.ts',
-      'adapters/node.ts',
-      'router/define-router.tsx',
-    ].flatMap((file) => [
-      {
-        file,
-        code: "import * as server from 'waku/minimal/server';\nvoid server;\n",
-        rules: [],
-      },
-      { file, code: "void import('waku/server');\n", rules: [] },
-    ]),
+    ...['server.ts', 'minimal/server.ts', 'adapters/node.ts', 'router/define-router.tsx'].flatMap(
+      (file) => [
+        {
+          file,
+          code: "import * as server from 'waku/minimal/server';\nvoid server;\n",
+          rules: [],
+        },
+        { file, code: "void import('waku/server');\n", rules: [] },
+      ],
+    ),
     {
       file: 'adapters/node.ts',
       code: "import * as internals from 'waku/internals';\nvoid internals;\n",
@@ -343,10 +311,7 @@ test('Router keeps its public API boundary', () => {
     {
       file: 'router/client.tsx',
       code: "import * as internals from 'waku/internals';\nvoid internals;\n",
-      rules: [
-        'eslint(no-restricted-imports)',
-        'eslint-js(no-restricted-syntax)',
-      ],
+      rules: ['eslint(no-restricted-imports)', 'eslint-js(no-restricted-syntax)'],
     },
   ];
   expect(lint(cases)).toEqual(cases);
@@ -379,9 +344,7 @@ test('router implementations use the public API of the layer below', () => {
       'router/create-pages-utils/router.ts',
     ].flatMap((file) => {
       const specifier =
-        file === 'router/create-pages.tsx'
-          ? './define-router.js'
-          : '../define-router.js';
+        file === 'router/create-pages.tsx' ? './define-router.js' : '../define-router.js';
       return [
         {
           file,
@@ -398,12 +361,8 @@ test('router implementations use the public API of the layer below', () => {
           code: `export type { HandlerInterceptor } from '${specifier}';\n`,
           rules: ['eslint(no-restricted-imports)'],
         },
-        createImportCase(file, 'router/define-router.tsx', [
-          'eslint(no-restricted-imports)',
-        ]),
-        createImportCase(file, 'router/server.ts', [
-          'import-js(no-restricted-paths)',
-        ]),
+        createImportCase(file, 'router/define-router.tsx', ['eslint(no-restricted-imports)']),
+        createImportCase(file, 'router/server.ts', ['import-js(no-restricted-paths)']),
         {
           file,
           code: "import { unstable_defineRouter } from 'waku/router/server';\nvoid unstable_defineRouter;\n",
@@ -427,11 +386,9 @@ test('router implementations use the public API of the layer below', () => {
     createImportCase('router/fs-router.ts', 'router/define-router.tsx', [
       'import-js(no-restricted-paths)',
     ]),
-    createImportCase(
-      'router/fs-router.ts',
-      'router/create-pages-utils/router.ts',
-      ['import-js(no-restricted-paths)'],
-    ),
+    createImportCase('router/fs-router.ts', 'router/create-pages-utils/router.ts', [
+      'import-js(no-restricted-paths)',
+    ]),
     {
       file: 'router/fs-router.ts',
       code: "import { createPages } from './create-pages.js';\nvoid createPages;\n",
@@ -445,9 +402,7 @@ test('router implementations use the public API of the layer below', () => {
     createImportCase('router/fs-router.ts', 'router/create-pages.tsx', [
       'eslint(no-restricted-imports)',
     ]),
-    createImportCase('router/fs-router.ts', 'router/server.ts', [
-      'import-js(no-restricted-paths)',
-    ]),
+    createImportCase('router/fs-router.ts', 'router/server.ts', ['import-js(no-restricted-paths)']),
     {
       file: 'router/fs-router.ts',
       code: "import { createPages } from 'waku/router/server';\nvoid createPages;\n",

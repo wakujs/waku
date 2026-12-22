@@ -24,9 +24,7 @@ export function hasRenderCancellationDigest(error: unknown): boolean {
   );
 }
 
-export function getDigestIfRenderCancellation(
-  error: unknown,
-): string | undefined {
+export function getDigestIfRenderCancellation(error: unknown): string | undefined {
   return isRenderCancellation(error) || hasRenderCancellationDigest(error)
     ? CANCEL_RENDER_DIGEST
     : undefined;
@@ -55,8 +53,6 @@ export function cancelRender(): never {
  * error handler. Returns the cancellation promise, or undefined for a null body.
  * It does not record a redirect or not-found intent.
  */
-export function cancelRenderStream(
-  stream: ReadableStream | null,
-): Promise<void> | undefined {
+export function cancelRenderStream(stream: ReadableStream | null): Promise<void> | undefined {
   return stream?.cancel(cancellation);
 }

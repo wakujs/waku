@@ -1,8 +1,5 @@
 import { removeBase } from '../utils-isomorphic/path.js';
-import {
-  decodeRscPath,
-  decodeServerFunctionId,
-} from '../utils-isomorphic/rsc-path.js';
+import { decodeRscPath, decodeServerFunctionId } from '../utils-isomorphic/rsc-path.js';
 
 const getBasePath = () => import.meta.env?.WAKU_CONFIG_BASE_PATH ?? '/';
 const getRscBase = () => import.meta.env?.WAKU_CONFIG_RSC_BASE ?? 'RSC';

@@ -35,9 +35,7 @@ export function createHeadInsertionTransformStream(
       const idx = text.indexOf('</head>');
 
       if (idx !== -1) {
-        controller.enqueue(
-          encoder.encode(text.slice(0, idx) + toInsert + text.slice(idx)),
-        );
+        controller.enqueue(encoder.encode(text.slice(0, idx) + toInsert + text.slice(idx)));
         found = true;
         pending = '';
         toInsert = '';

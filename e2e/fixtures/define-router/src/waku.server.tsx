@@ -3,10 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFile } from 'node:fs/promises';
 // NOTE: I think we need one spec to use non-default adapter
 import adapter from 'waku/adapters/node';
-import {
-  Children_UNSTABLE as Children,
-  Slot_UNSTABLE as Slot,
-} from 'waku/minimal/client';
+import { Children_UNSTABLE as Children, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 import { unstable_cancelRender as cancelRender } from 'waku/minimal/server';
 import { Link, Slice } from 'waku/router/client';
 import {
@@ -51,10 +48,7 @@ const PATH_PAGE: Record<string, ReactNode> = {
   '/server-search': (
     <div>
       <Link to={fooRoute({ search: { q: 'server' } })}>Server search</Link>
-      <NavButton
-        component={Link}
-        to={fooRoute({ search: { q: 'composed' } })}
-      />
+      <NavButton component={Link} to={fooRoute({ search: { q: 'composed' } })} />
     </div>
   ),
   '/server-search-static': (
@@ -92,9 +86,7 @@ const sliceSources = {
 const requestContext = new AsyncLocalStorage<string>();
 const ContextNotFound = async () => {
   await Promise.resolve();
-  return (
-    <h1>Scoped Not Found: {requestContext.getStore() ?? 'missing context'}</h1>
-  );
+  return <h1>Scoped Not Found: {requestContext.getStore() ?? 'missing context'}</h1>;
 };
 
 const routerOptions: Parameters<typeof defineRouter>[0] = {
@@ -143,10 +135,7 @@ const routerOptions: Parameters<typeof defineRouter>[0] = {
         elements: { root, route: { render: () => <ContextNotFound /> } },
       };
     }
-    if (
-      path === '/guarded-form-redirect' ||
-      path === '/guarded-form-not-found'
-    ) {
+    if (path === '/guarded-form-redirect' || path === '/guarded-form-not-found') {
       return {
         elements: {
           root,
@@ -183,11 +172,7 @@ const routerOptions: Parameters<typeof defineRouter>[0] = {
             immutable: path === '/action-static',
             render: () => (
               <>
-                <h1>
-                  {path === '/interceptor-cache'
-                    ? 'Allowed page'
-                    : 'Static action page'}
-                </h1>
+                <h1>{path === '/interceptor-cache' ? 'Allowed page' : 'Static action page'}</h1>
                 <Link to="/">Home</Link>
                 {path === '/action-static' && (
                   <form
@@ -274,9 +259,7 @@ const routerOptions: Parameters<typeof defineRouter>[0] = {
         ...(path === '/' || path === '/bar1'
           ? { 'slice:slice001': sliceSources['slice:slice001'] }
           : {}),
-        ...(path === '/bar2'
-          ? { 'slice:slice002': sliceSources['slice:slice002'] }
-          : {}),
+        ...(path === '/bar2' ? { 'slice:slice002': sliceSources['slice:slice002'] } : {}),
       },
     };
   },
@@ -297,44 +280,35 @@ const interceptedRouter = defineRouter({
   ...routerOptions,
   unstable_interceptors: [
     (next) =>
-      requestContext.run(
-        getRequest().headers.get('x-waku-test-context') ?? 'default',
-        async () => {
-          const request = getRequest();
-          const route = parseRouterRequest(request);
-          if (
-            route?.type === 'route' &&
-            route.path === '/interceptor-missing'
-          ) {
-            requestNotFound();
-          }
-          const gate =
-            route?.type === 'route' && route.path === '/interceptor-cache'
-              ? request.headers.get('x-waku-test-gate')
-              : undefined;
-          if (gate === 'deny') {
-            requestRedirect('/foo');
-          }
-          if (gate === 'missing') {
-            requestNotFound();
-          }
-          const result = await next();
-          if (gate && result instanceof Response) {
-            result.headers.append(
-              'set-cookie',
-              'session=interceptor; HttpOnly; Path=/',
-            );
-            result.headers.append('set-cookie', 'preferences=compact; Path=/');
-            result.headers.set('x-waku-test-interceptor', 'kept');
-          }
-          if (gate === 'after') {
-            requestRedirect('/foo');
-          } else if (gate === 'after-not-found') {
-            requestNotFound();
-          }
-          return result;
-        },
-      ),
+      requestContext.run(getRequest().headers.get('x-waku-test-context') ?? 'default', async () => {
+        const request = getRequest();
+        const route = parseRouterRequest(request);
+        if (route?.type === 'route' && route.path === '/interceptor-missing') {
+          requestNotFound();
+        }
+        const gate =
+          route?.type === 'route' && route.path === '/interceptor-cache'
+            ? request.headers.get('x-waku-test-gate')
+            : undefined;
+        if (gate === 'deny') {
+          requestRedirect('/foo');
+        }
+        if (gate === 'missing') {
+          requestNotFound();
+        }
+        const result = await next();
+        if (gate && result instanceof Response) {
+          result.headers.append('set-cookie', 'session=interceptor; HttpOnly; Path=/');
+          result.headers.append('set-cookie', 'preferences=compact; Path=/');
+          result.headers.set('x-waku-test-interceptor', 'kept');
+        }
+        if (gate === 'after') {
+          requestRedirect('/foo');
+        } else if (gate === 'after-not-found') {
+          requestNotFound();
+        }
+        return result;
+      }),
   ],
 });
 
@@ -367,8 +341,7 @@ export default adapter({
     const route = parseRouterRequest(input.req);
     if (
       route?.type === 'route' &&
-      (route.path === '/interceptor-cache' ||
-        route.path === '/interceptor-missing')
+      (route.path === '/interceptor-cache' || route.path === '/interceptor-missing')
     ) {
       return interceptedRouter.handleRequest(input, utils);
     }

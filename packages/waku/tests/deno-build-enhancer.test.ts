@@ -13,7 +13,8 @@ test('the serve file imports hono from JSR at the range waku depends on, and ser
   const build = await buildEnhancer(async () => {});
   await build(undefined, { distDir });
   const serveCode = readFileSync(path.join(distDir, 'serve-deno.js'), 'utf-8');
-  expect(
-    Array.from(serveCode.matchAll(/'(jsr:[^']+)'/g), (match) => match[1]),
-  ).toEqual([hono, expect.stringMatching(/^jsr:@hono\/deno@/)]);
+  expect(Array.from(serveCode.matchAll(/'(jsr:[^']+)'/g), (match) => match[1])).toEqual([
+    hono,
+    expect.stringMatching(/^jsr:@hono\/deno@/),
+  ]);
 });

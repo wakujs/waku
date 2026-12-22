@@ -12,8 +12,7 @@ import {
   setServerFunctionContext,
 } from '../src/router/define-router-utils/request-store.js';
 
-const makeRequest = (url = 'http://localhost:3000/', init?: RequestInit) =>
-  new Request(url, init);
+const makeRequest = (url = 'http://localhost:3000/', init?: RequestInit) => new Request(url, init);
 
 describe('request-store', () => {
   it('getRequest throws outside a router store', () => {
@@ -78,9 +77,7 @@ describe('request-store', () => {
   it('server function context is only available until it is cleared', () => {
     const req = makeRequest();
     runWithRouterStore({ req }, () => {
-      expect(() => getServerFunctionContext()).toThrow(
-        'Server function context is not available.',
-      );
+      expect(() => getServerFunctionContext()).toThrow('Server function context is not available.');
       const context = {
         origin: ['R/x', undefined] as const,
         refreshRequested: false,
@@ -88,9 +85,7 @@ describe('request-store', () => {
       setServerFunctionContext(context);
       expect(getServerFunctionContext()).toBe(context);
       setServerFunctionContext(undefined);
-      expect(() => getServerFunctionContext()).toThrow(
-        'Server function context is not available.',
-      );
+      expect(() => getServerFunctionContext()).toThrow('Server function context is not available.');
     });
   });
 

@@ -15,13 +15,9 @@ type CreateDebugChannel = () => {
 
 type FinishDebugChannel = () => void;
 
-export type DebugChannelRegistry = Map<
-  string,
-  [CreateDebugChannel, FinishDebugChannel]
->;
+export type DebugChannelRegistry = Map<string, [CreateDebugChannel, FinishDebugChannel]>;
 
-const getDebugChannelRegistry = () =>
-  (globalThis.__WAKU_DEBUG_CHANNEL_REGISTRY__ ||= new Map());
+const getDebugChannelRegistry = () => (globalThis.__WAKU_DEBUG_CHANNEL_REGISTRY__ ||= new Map());
 
 const setRequestHeader = (
   req: {
@@ -54,10 +50,7 @@ export const MAX_WAITING_SESSIONS_FOR_TEST = MAX_WAITING_SESSIONS;
 const MAX_REMEMBERED_IDS = 1000;
 export const MAX_REMEMBERED_IDS_FOR_TEST = MAX_REMEMBERED_IDS;
 
-const removeOldestOverLimit = (
-  ids: Set<string> | Map<string, unknown>,
-  limit: number,
-) => {
+const removeOldestOverLimit = (ids: Set<string> | Map<string, unknown>, limit: number) => {
   if (ids.size <= limit) {
     return undefined;
   }
@@ -92,10 +85,7 @@ export function rscDevtoolsPlugin(): Plugin {
         waitingIds.delete(debugId);
       };
 
-      const sendDone = (
-        client: NormalizedHotChannelClient,
-        debugId: string,
-      ) => {
+      const sendDone = (client: NormalizedHotChannelClient, debugId: string) => {
         client.send(DEBUG_DATA_EVENT, {
           i: debugId,
           d: true,
@@ -137,10 +127,7 @@ export function rscDevtoolsPlugin(): Plugin {
           return;
         }
         waitingIds.add(debugId);
-        const oldestId = removeOldestOverLimit(
-          waitingIds,
-          MAX_WAITING_SESSIONS,
-        );
+        const oldestId = removeOldestOverLimit(waitingIds, MAX_WAITING_SESSIONS);
         if (oldestId) {
           stopSession(oldestId);
         }
@@ -183,12 +170,7 @@ export function rscDevtoolsPlugin(): Plugin {
       };
 
       const cleanupIfDone = (debugId: string, session: Session) => {
-        if (
-          session.dropped ||
-          !session.client ||
-          !session.streamClosed ||
-          !session.requestDone
-        ) {
+        if (session.dropped || !session.client || !session.streamClosed || !session.requestDone) {
           return;
         }
         dropSession(debugId);
@@ -322,26 +304,20 @@ export function rscDevtoolsPlugin(): Plugin {
           updateWaiting(debugId, session);
           cleanupIfDone(debugId, session);
         };
-        getDebugChannelRegistry().set(debugId, [
-          createDebugChannel,
-          finishDebugChannel,
-        ]);
+        getDebugChannelRegistry().set(debugId, [createDebugChannel, finishDebugChannel]);
       };
 
       return () => {
         server.middlewares.use((req, _res, next) => {
           const clientDebugId = req.headers[DEBUG_ID_HEADER.toLowerCase()];
-          const hasClientDebugId =
-            typeof clientDebugId === 'string' && isDebugId(clientDebugId);
+          const hasClientDebugId = typeof clientDebugId === 'string' && isDebugId(clientDebugId);
           const isHtmlRequest = req.headers.accept?.includes('text/html');
           if (clientDebugId === undefined && !isHtmlRequest) {
             next();
             return;
           }
 
-          const debugId = hasClientDebugId
-            ? clientDebugId
-            : crypto.randomUUID();
+          const debugId = hasClientDebugId ? clientDebugId : crypto.randomUUID();
           if (!hasClientDebugId) {
             setRequestHeader(req, DEBUG_ID_HEADER, debugId);
           }

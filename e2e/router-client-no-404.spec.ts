@@ -17,17 +17,11 @@ test.describe('router-client-no-404', () => {
     }
   });
 
-  test('direct not found renders the default fallback without /404 page', async ({
-    page,
-  }) => {
-    const response = await page.goto(
-      `http://localhost:${port}/trigger-not-found`,
-    );
+  test('direct not found renders the default fallback without /404 page', async ({ page }) => {
+    const response = await page.goto(`http://localhost:${port}/trigger-not-found`);
 
     expect(response?.status()).toBe(404);
-    await expect(
-      page.getByRole('heading', { name: 'Not Found' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Not Found' })).toBeVisible();
   });
 
   test('client navigation to missing route renders Not Found fallback without /404 page', async ({
@@ -38,34 +32,22 @@ test.describe('router-client-no-404', () => {
 
     await page.getByTestId('go-missing').click();
 
-    await expect(
-      page.getByRole('heading', { name: 'Not Found' }),
-    ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Custom 404' })).toHaveCount(
-      0,
-    );
+    await expect(page.getByRole('heading', { name: 'Not Found' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Custom 404' })).toHaveCount(0);
     await expect(page).toHaveURL(/\/missing$/);
     await expect(page.getByTestId('go-missing')).toHaveCount(0);
     await page.goBack();
     await expect(page.getByTestId('go-missing')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Not Found' })).toHaveCount(
-      0,
-    );
+    await expect(page.getByRole('heading', { name: 'Not Found' })).toHaveCount(0);
   });
 
-  test('direct not found renders the default document without JavaScript', async ({
-    browser,
-  }) => {
+  test('direct not found renders the default document without JavaScript', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     try {
       const page = await context.newPage();
-      const response = await page.goto(
-        `http://localhost:${port}/trigger-not-found`,
-      );
+      const response = await page.goto(`http://localhost:${port}/trigger-not-found`);
       expect(response?.status()).toBe(404);
-      await expect(
-        page.getByRole('heading', { name: 'Not Found' }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Not Found' })).toBeVisible();
     } finally {
       await context.close();
     }
@@ -79,12 +61,8 @@ test.describe('router-client-no-404', () => {
 
     await page.getByTestId('go-missing-trailing').click();
 
-    await expect(
-      page.getByRole('heading', { name: 'Not Found' }),
-    ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Custom 404' })).toHaveCount(
-      0,
-    );
+    await expect(page.getByRole('heading', { name: 'Not Found' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Custom 404' })).toHaveCount(0);
     await expect(page).toHaveURL(/\/missing\/$/);
   });
 });

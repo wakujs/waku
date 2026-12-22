@@ -25,10 +25,7 @@ export const handleWeakPromise: Unstable_HandleRequest = async (
   }
   if (
     !(input.type === 'rsc' && input.rscPath === 'weak') &&
-    !(
-      input.type === 'http' &&
-      (input.pathname === '/weak' || input.pathname === '/weak-flight')
-    )
+    !(input.type === 'http' && (input.pathname === '/weak' || input.pathname === '/weak-flight'))
   ) {
     return;
   }

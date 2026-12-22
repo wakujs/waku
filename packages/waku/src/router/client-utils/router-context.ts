@@ -14,18 +14,13 @@ export type ChangeRouteOptions = {
   onSuperseded?: (() => void) | undefined;
 };
 
-export type ChangeRoute = (
-  route: RouteProps,
-  options: ChangeRouteOptions,
-) => Promise<void>;
+export type ChangeRoute = (route: RouteProps, options: ChangeRouteOptions) => Promise<void>;
 
 export const RouterContext = createContext<{
   route: RouteProps;
   changeRoute: ChangeRoute;
   getElements?: () => Record<string, unknown>;
-  isCurrentRoute?: (
-    source: Readonly<Record<string | symbol, unknown>>,
-  ) => boolean;
+  isCurrentRoute?: (source: Readonly<Record<string | symbol, unknown>>) => boolean;
 } | null>(null);
 
 export function dispatchChangeRoute(

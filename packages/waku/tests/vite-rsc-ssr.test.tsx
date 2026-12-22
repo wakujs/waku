@@ -2,10 +2,7 @@ import { use } from 'react';
 import { expect, test, vi } from 'vitest';
 import { IMMUTABLE_ETAG } from '../src/lib/utils-isomorphic/etags.js';
 import { renderHtmlStream } from '../src/lib/vite-rsc/ssr.js';
-import {
-  isImmutableElement,
-  useElementsPromise,
-} from '../src/minimal/client-runtime.js';
+import { isImmutableElement, useElementsPromise } from '../src/minimal/client-runtime.js';
 
 const mocks = vi.hoisted(() => ({
   createFromReadableStream: vi.fn(),
@@ -38,8 +35,7 @@ test('does not leave a failed elements payload unhandled', async () => {
   try {
     mocks.createFromReadableStream
       .mockReturnValueOnce({
-        then: (_: unknown, reject: (e: unknown) => void) =>
-          reject(new Error('elements failed')),
+        then: (_: unknown, reject: (e: unknown) => void) => reject(new Error('elements failed')),
       })
       .mockReturnValueOnce(Promise.resolve(<p>html</p>));
     expect(await renderHtml()).toContain('<p>html</p>');
@@ -57,9 +53,7 @@ const AppImmutable = () => {
 
 test('reads immutable etags from the elements payload', async () => {
   mocks.createFromReadableStream
-    .mockReturnValueOnce(
-      Promise.resolve({ App: null, _etags: { App: IMMUTABLE_ETAG } }),
-    )
+    .mockReturnValueOnce(Promise.resolve({ App: null, _etags: { App: IMMUTABLE_ETAG } }))
     .mockReturnValueOnce(Promise.resolve(<AppImmutable />));
   expect(await renderHtml()).toContain('<p>true</p>');
 });

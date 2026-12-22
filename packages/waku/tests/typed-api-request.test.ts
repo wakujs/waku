@@ -2,10 +2,7 @@ import { expectType } from 'ts-expect';
 import type { TypeEqual } from 'ts-expect';
 import { describe, expect, it } from 'vitest';
 import type { ApiContext } from '../src/router/create-pages-utils/inferred-path-types.js';
-import {
-  getPathMapping,
-  parsePathWithSlug,
-} from '../src/router/isomorphic-utils/path-spec.js';
+import { getPathMapping, parsePathWithSlug } from '../src/router/isomorphic-utils/path-spec.js';
 
 /**
  * Tests for ApiContext<Path> - typed API route parameters
@@ -123,33 +120,22 @@ describe('ApiContext usage patterns', () => {
     };
 
     expectType<
-      (
-        req: Request,
-        ctx: ApiContext<'/posts/[postId]/comments/[commentId]'>,
-      ) => Promise<Response>
+      (req: Request, ctx: ApiContext<'/posts/[postId]/comments/[commentId]'>) => Promise<Response>
     >(handler);
   });
 
   it('works with wildcard destructuring', () => {
-    const handler = async (
-      _req: Request,
-      { params }: ApiContext<'/api/[...segments]'>,
-    ) => {
+    const handler = async (_req: Request, { params }: ApiContext<'/api/[...segments]'>) => {
       const { segments } = params;
       expectType<string[]>(segments);
       return new Response(`Segments: ${segments.join('/')}`);
     };
 
-    expectType<
-      (req: Request, ctx: ApiContext<'/api/[...segments]'>) => Promise<Response>
-    >(handler);
+    expectType<(req: Request, ctx: ApiContext<'/api/[...segments]'>) => Promise<Response>>(handler);
   });
 
   it('allows accessing both Request properties and params', () => {
-    const handler = async (
-      req: Request,
-      { params }: ApiContext<'/users/[id]'>,
-    ) => {
+    const handler = async (req: Request, { params }: ApiContext<'/users/[id]'>) => {
       const url = new URL(req.url);
       const { id } = params;
       const authHeader = req.headers.get('Authorization');
@@ -161,17 +147,12 @@ describe('ApiContext usage patterns', () => {
       return new Response(JSON.stringify({ id, path: url.pathname }));
     };
 
-    expectType<
-      (req: Request, ctx: ApiContext<'/users/[id]'>) => Promise<Response>
-    >(handler);
+    expectType<(req: Request, ctx: ApiContext<'/users/[id]'>) => Promise<Response>>(handler);
   });
 
   it('keeps Request as a plain Request type', () => {
     // The handler receives a standard Request, not a modified one
-    const handler = async (
-      req: Request,
-      { params }: ApiContext<'/users/[id]'>,
-    ) => {
+    const handler = async (req: Request, { params }: ApiContext<'/users/[id]'>) => {
       // Should have access to standard Request properties
       expectType<string>(req.url);
       expectType<string>(req.method);
@@ -191,9 +172,7 @@ describe('ApiContext usage patterns', () => {
       return new Response(`User: ${id}`);
     };
 
-    expectType<
-      (req: Request, ctx: ApiContext<'/users/[id]'>) => Promise<Response>
-    >(handler);
+    expectType<(req: Request, ctx: ApiContext<'/users/[id]'>) => Promise<Response>>(handler);
   });
 });
 
@@ -218,10 +197,7 @@ describe('Runtime params extraction', () => {
 
   it('extracts mixed slug and wildcard parameters', () => {
     const pathSpec = parsePathWithSlug('/users/[id]/files/[...path]');
-    const params = getPathMapping(
-      pathSpec,
-      '/users/user-1/files/docs/readme.md',
-    );
+    const params = getPathMapping(pathSpec, '/users/user-1/files/docs/readme.md');
     expect(params).toEqual({ id: 'user-1', path: ['docs', 'readme.md'] });
   });
 

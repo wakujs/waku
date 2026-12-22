@@ -142,9 +142,7 @@ The page it streams in is an ordinary dynamic route:
 ```tsx
 import type { PageProps } from 'waku/router';
 
-export default async function Post({
-  params: { id },
-}: PageProps<'/posts/[id]'>) {
+export default async function Post({ params: { id } }: PageProps<'/posts/[id]'>) {
   const post = await loadPost(id); // request-specific work
   return <article>{post.body}</article>;
 }
@@ -164,9 +162,7 @@ import { useRouter } from 'waku';
 export const PostButton = () => {
   const router = useRouter();
   return (
-    <button onClick={() => router.push('/posts/1', { unstable_instant: true })}>
-      Post 1
-    </button>
+    <button onClick={() => router.push('/posts/1', { unstable_instant: true })}>Post 1</button>
   );
 };
 ```
@@ -201,10 +197,7 @@ import { useNavigationStatus_UNSTABLE as useNavigationStatus } from 'waku/router
 export const PendingIndicator = () => {
   const { pending } = useNavigationStatus();
   return (
-    <span
-      aria-hidden
-      style={{ opacity: pending ? 1 : 0, pointerEvents: 'none' }}
-    >
+    <span aria-hidden style={{ opacity: pending ? 1 : 0, pointerEvents: 'none' }}>
       Loading...
     </span>
   );

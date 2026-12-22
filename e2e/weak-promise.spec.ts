@@ -26,10 +26,9 @@ test.describe('weak promises', () => {
     request,
   }) => {
     const expected = expectedVersion;
-    const response = await request.get(
-      `http://localhost:${port}/weak-flight?kind=unused`,
-      { timeout: 15_000 },
-    );
+    const response = await request.get(`http://localhost:${port}/weak-flight?kind=unused`, {
+      timeout: 15_000,
+    });
     expect(response.ok()).toBe(true);
     const payload = await response.text();
     expect(payload).not.toContain('waku-weak-');
@@ -39,15 +38,10 @@ test.describe('weak promises', () => {
     await page.goto(`http://localhost:${port}/weak?kind=unused`);
     await expect(page.getByTestId('weak-body')).toHaveText('complete');
     await expect(page.getByTestId('weak-intent')).toHaveText('none');
-    await expect(page.getByTestId('weak-counter')).toHaveAttribute(
-      'data-hydrated',
-      'true',
-    );
+    await expect(page.getByTestId('weak-counter')).toHaveAttribute('data-hydrated', 'true');
     await page.getByTestId('weak-counter').click();
     await expect(page.getByTestId('weak-counter')).toHaveText('1');
-    const runtime = JSON.parse(
-      await page.getByTestId('weak-runtime').innerText(),
-    ) as {
+    const runtime = JSON.parse(await page.getByTestId('weak-runtime').innerText()) as {
       server: {
         react: string;
         reactPackage: string;
@@ -79,16 +73,11 @@ test.describe('weak promises', () => {
     });
     await expect(page.getByTestId('weak-shell')).toHaveText('Weak promise');
     await expect(page.getByTestId('weak-intent')).toHaveText('none');
-    await expect(page.getByTestId('weak-counter')).toHaveAttribute(
-      'data-hydrated',
-      'true',
-    );
+    await expect(page.getByTestId('weak-counter')).toHaveAttribute('data-hydrated', 'true');
     // While the document loads, WebKit stalls a click and Firefox can drop one.
     await page.getByTestId('weak-counter').dispatchEvent('click');
     await expect(page.getByTestId('weak-counter')).toHaveText('1');
-    const release = await request.get(
-      `http://localhost:${port}/weak-release?id=${id}`,
-    );
+    const release = await request.get(`http://localhost:${port}/weak-release?id=${id}`);
     await expect(release).toBeOK();
     await expect(page.getByTestId('weak-intent')).toHaveText('late intent');
     await expect(page.getByTestId('weak-body')).toHaveText('complete');
@@ -106,11 +95,7 @@ test.describe('weak promises', () => {
     await expect(page.getByTestId('weak-intent')).toHaveText('early intent');
     await expect(page.getByTestId('weak-loading')).toBeVisible();
     await expect(page.getByTestId('weak-body')).toHaveCount(0);
-    expect(
-      (
-        await request.get(`http://localhost:${port}/weak-release?id=${id}`)
-      ).ok(),
-    ).toBe(true);
+    expect((await request.get(`http://localhost:${port}/weak-release?id=${id}`)).ok()).toBe(true);
     await expect(page.getByTestId('weak-body')).toHaveText('complete');
     await expect(page.getByTestId('weak-error')).toBeEmpty();
   });

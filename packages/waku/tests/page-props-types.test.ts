@@ -33,19 +33,11 @@ describe('PageProps route constraint', () => {
 describe('PropsForPages path', () => {
   it('types the path as the URL pathname', () => {
     expectType<TypeEqual<PropsForPages<'/about'>['path'], '/about'>>(true);
-    expectType<
-      TypeEqual<
-        PropsForPages<'/blog/[slug]/edit'>['path'],
-        `/blog/${string}/edit`
-      >
-    >(true);
+    expectType<TypeEqual<PropsForPages<'/blog/[slug]/edit'>['path'], `/blog/${string}/edit`>>(true);
     expectType<TypeEqual<PropsForPages<'/caf\u00e9'>['path'], string>>(true);
     expectType<TypeEqual<PropsForPages<'/a b/[slug]'>['path'], string>>(true);
     expectType<
-      TypeEqual<
-        PropsForPages<'/products/[caf\u00e9]/edit'>['path'],
-        `/products/${string}/edit`
-      >
+      TypeEqual<PropsForPages<'/products/[caf\u00e9]/edit'>['path'], `/products/${string}/edit`>
     >(true);
   });
 });
@@ -57,30 +49,20 @@ describe('PageExactPath', () => {
       | { path: '/maybe/[slug]'; render: 'dynamic'; exactPath: boolean }
       | { path: '/blog/[slug]'; render: 'dynamic' };
   };
-  type Props<Path extends string> = PropsForPages<
-    Path,
-    PageExactPath<Config, Path>
-  >;
+  type Props<Path extends string> = PropsForPages<Path, PageExactPath<Config, Path>>;
   it('drops params from a page that is or may be exact', () => {
-    type HasSlug<Path extends string> =
-      'slug' extends keyof Props<Path>['params'] ? true : false;
+    type HasSlug<Path extends string> = 'slug' extends keyof Props<Path>['params'] ? true : false;
     expectType<TypeEqual<HasSlug<'/exact/[slug]'>, false>>(true);
     expectType<TypeEqual<HasSlug<'/maybe/[slug]'>, false>>(true);
-    expectType<TypeEqual<HasSlug<'/exact/[slug]' | '/blog/[slug]'>, false>>(
-      true,
-    );
-    expectType<TypeEqual<Props<'/blog/[slug]'>['params']['slug'], string>>(
-      true,
-    );
+    expectType<TypeEqual<HasSlug<'/exact/[slug]' | '/blog/[slug]'>, false>>(true);
+    expectType<TypeEqual<Props<'/blog/[slug]'>['params']['slug'], string>>(true);
   });
   it('keeps exactPath from a getConfig without as const', () => {
     type GetConfig = () => { render: string; exactPath: boolean };
     type WidenedConfig = {
       pages: { path: '/exact/[slug]' } & GetConfigResponse<GetConfig>;
     };
-    expectType<
-      TypeEqual<PageExactPath<WidenedConfig, '/exact/[slug]'>, boolean>
-    >(true);
+    expectType<TypeEqual<PageExactPath<WidenedConfig, '/exact/[slug]'>, boolean>>(true);
   });
   it('keeps exactPath from a getConfig that returns either config', () => {
     type GetConfig = () =>
@@ -89,9 +71,7 @@ describe('PageExactPath', () => {
     type MixedConfig = {
       pages: { path: '/blog/[slug]' } & GetConfigResponse<GetConfig>;
     };
-    expectType<TypeEqual<PageExactPath<MixedConfig, '/blog/[slug]'>, boolean>>(
-      true,
-    );
+    expectType<TypeEqual<PageExactPath<MixedConfig, '/blog/[slug]'>, boolean>>(true);
   });
   it('treats a path with no page as not exact', () => {
     expectType<TypeEqual<PageExactPath<{ pages: never }, '/a'>, false>>(true);
@@ -100,9 +80,7 @@ describe('PageExactPath', () => {
 
 describe('PageRender', () => {
   type Config = {
-    pages:
-      | { path: '/static'; render: 'static' }
-      | { path: '/dynamic'; render: 'dynamic' };
+    pages: { path: '/static'; render: 'static' } | { path: '/dynamic'; render: 'dynamic' };
   };
   type Props<Path extends string> = PropsForPages<
     Path,
@@ -112,17 +90,13 @@ describe('PageRender', () => {
   it('types query by the render mode of the page', () => {
     expectType<TypeEqual<Props<'/dynamic'>['query'], string>>(true);
     expectType<'query' extends keyof Props<'/static'> ? false : true>(true);
-    expectType<
-      TypeEqual<Props<'/static' | '/dynamic'>['query'], string | undefined>
-    >(true);
+    expectType<TypeEqual<Props<'/static' | '/dynamic'>['query'], string | undefined>>(true);
   });
   it('treats a getConfig without as const as either render mode', () => {
     type GetConfig = () => { render: string };
     type Page = { path: '/blog/[slug]' } & GetConfigResponse<GetConfig>;
     type WidenedConfig = { pages: Page };
-    expectType<
-      TypeEqual<PageRender<WidenedConfig, '/blog/[slug]'>, 'static' | 'dynamic'>
-    >(true);
+    expectType<TypeEqual<PageRender<WidenedConfig, '/blog/[slug]'>, 'static' | 'dynamic'>>(true);
     expectType<TypeEqual<PathsForPages<Page>, `/blog/${string}`>>(true);
   });
   it('has no render mode for a path with no page', () => {

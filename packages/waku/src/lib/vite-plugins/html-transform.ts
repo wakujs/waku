@@ -26,9 +26,7 @@ const MODULE_ID = 'virtual:vite-rsc-waku/html-transform';
  * Merges the metadata React renders into a server-rendered head, so that a
  * page's `<title>` and `<meta>` tags override the ones its layout declared.
  */
-export function htmlTransformPlugin(
-  options: HtmlTransformOptions = {},
-): Plugin {
+export function htmlTransformPlugin(options: HtmlTransformOptions = {}): Plugin {
   const { mergeMetadata, maxBufferedHead } = options;
   const runtime = normalizePath(
     fileURLToPath(new URL('../utils-server/html-metadata.js', import.meta.url)),

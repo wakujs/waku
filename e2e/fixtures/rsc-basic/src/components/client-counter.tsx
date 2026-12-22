@@ -2,18 +2,14 @@
 
 import { useCallback, useState, useTransition } from 'react';
 import { unstable_allowServer as allowServer } from 'waku/client';
-import {
-  useFetchRsc_UNSTABLE,
-  useMergeElements_UNSTABLE,
-} from 'waku/minimal/client';
+import { useFetchRsc_UNSTABLE, useMergeElements_UNSTABLE } from 'waku/minimal/client';
 import { ClientBox } from './box.js';
 
 const useRefetch = () => {
   const fetchRsc = useFetchRsc_UNSTABLE();
   const mergeElements = useMergeElements_UNSTABLE();
   return useCallback(
-    (rscPath: string, rscParams?: unknown) =>
-      mergeElements(fetchRsc(rscPath, rscParams)),
+    (rscPath: string, rscParams?: unknown) => mergeElements(fetchRsc(rscPath, rscParams)),
     [fetchRsc, mergeElements],
   );
 };
@@ -37,10 +33,7 @@ export const ClientCounter = ({ params }: { params: unknown }) => {
       <button data-testid="refetch3" onClick={() => refetch('baz/qux')}>
         Refetch3
       </button>
-      <button
-        data-testid="refetch4"
-        onClick={() => refetch('params', { foo: 'bar' })}
-      >
+      <button data-testid="refetch4" onClick={() => refetch('params', { foo: 'bar' })}>
         Refetch with params
       </button>
       <div data-testid="refetch-params">{JSON.stringify(params)}</div>
@@ -54,9 +47,7 @@ export const ClientCounter = ({ params }: { params: unknown }) => {
       >
         Refetch with transition
       </button>
-      <div data-testid="refetch-transition">
-        {isPending ? 'pending' : 'idle'}
-      </div>
+      <div data-testid="refetch-transition">{isPending ? 'pending' : 'idle'}</div>
     </ClientBox>
   );
 };

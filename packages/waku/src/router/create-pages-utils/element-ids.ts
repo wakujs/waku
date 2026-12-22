@@ -1,8 +1,5 @@
 import type { PathSpec } from '../isomorphic-utils/path-spec.js';
-import {
-  isRouteSlotId,
-  isSliceSlotId,
-} from '../isomorphic-utils/router-protocol.js';
+import { isRouteSlotId, isSliceSlotId } from '../isomorphic-utils/router-protocol.js';
 import { getPathSpecKey } from './config.js';
 
 export function getPathSpecCacheId(pathSpec: PathSpec) {

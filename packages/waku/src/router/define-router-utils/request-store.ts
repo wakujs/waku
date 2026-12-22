@@ -118,9 +118,7 @@ export function getRscParams(): unknown {
   return routerStorage.getStore()?.rscParams;
 }
 
-export function setServerFunctionContext(
-  context: ServerFunctionContext | undefined,
-) {
+export function setServerFunctionContext(context: ServerFunctionContext | undefined) {
   const store = routerStorage.getStore();
   if (store) {
     store.serverFunction = context;

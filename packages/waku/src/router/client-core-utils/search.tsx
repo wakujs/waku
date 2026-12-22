@@ -11,10 +11,7 @@ type SetSearch<Search> = (
   options?: { history?: 'push' | 'replace'; scroll?: boolean },
 ) => Promise<void>;
 
-type SearchRoute<
-  Path extends string,
-  Search extends Record<string, unknown>,
-> = {
+type SearchRoute<Path extends string, Search extends Record<string, unknown>> = {
   path: NormalizePath<Path> extends NormalizePath<PathPattern> ? Path : never;
   searchCodec: SearchCodec<Search>;
   exactPath?: boolean | undefined;
@@ -26,10 +23,11 @@ type SearchRoute<
  * result is memoized by path, codec and query. Generated route types reject
  * unknown patterns; route groups are ignored.
  */
-export function useSearch<
-  const Path extends string,
-  Search extends Record<string, unknown>,
->({ path, searchCodec, exactPath }: SearchRoute<Path, Search>): Search | null {
+export function useSearch<const Path extends string, Search extends Record<string, unknown>>({
+  path,
+  searchCodec,
+  exactPath,
+}: SearchRoute<Path, Search>): Search | null {
   const { route } = useRouterHost();
   return useMemo(
     () =>
@@ -47,10 +45,7 @@ export function useSearch<
  * A mismatched path is a no-op. Codec and navigation errors reject the promise.
  * Outbound validation belongs in `serialize`; only the current query is parsed.
  */
-export function useSetSearch<
-  const Path extends string,
-  Search extends Record<string, unknown>,
->({
+export function useSetSearch<const Path extends string, Search extends Record<string, unknown>>({
   path,
   searchCodec,
   exactPath,
@@ -58,10 +53,7 @@ export function useSetSearch<
   const { route, navigate } = useRouterHost();
   return useCallback<SetSearch<Search>>(
     async (update, options) => {
-      if (
-        matchRouteParams(path as PathPattern, route.path, { exactPath }) ===
-        null
-      ) {
+      if (matchRouteParams(path as PathPattern, route.path, { exactPath }) === null) {
         return;
       }
       const prev = searchCodec.parse(route.query);
@@ -76,14 +68,6 @@ export function useSetSearch<
         scroll: options?.scroll ?? false,
       });
     },
-    [
-      path,
-      searchCodec,
-      exactPath,
-      route.path,
-      route.query,
-      route.hash,
-      navigate,
-    ],
+    [path, searchCodec, exactPath, route.path, route.query, route.hash, navigate],
   );
 }

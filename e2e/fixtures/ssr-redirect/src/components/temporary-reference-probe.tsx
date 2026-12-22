@@ -16,15 +16,8 @@ export function TemporaryReferenceProbe({
   return (
     <div>
       <h1>Temporary reference</h1>
-      <p>
-        {value === reference
-          ? 'Original object received'
-          : 'Waiting for object'}
-      </p>
-      <button
-        disabled={pending}
-        onClick={() => startTransition(() => roundTrip(reference))}
-      >
+      <p>{value === reference ? 'Original object received' : 'Waiting for object'}</p>
+      <button disabled={pending} onClick={() => startTransition(() => roundTrip(reference))}>
         Round trip
       </button>
     </div>

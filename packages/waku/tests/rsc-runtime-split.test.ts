@@ -33,8 +33,7 @@ const RSC_ENTRIES = [
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
 
-const rel = (file: string) =>
-  path.relative(SRC, file).replaceAll(path.sep, '/');
+const rel = (file: string) => path.relative(SRC, file).replaceAll(path.sep, '/');
 
 const existing = (base: string) =>
   ['.ts', '.tsx'].map((ext) => base + ext).find((c) => fs.existsSync(c));
@@ -44,10 +43,7 @@ const existing = (base: string) =>
 const SELF_IMPORTS = new Map<string, string>();
 {
   const pkg = JSON.parse(
-    fs.readFileSync(
-      fileURLToPath(new URL('../package.json', import.meta.url)),
-      'utf8',
-    ),
+    fs.readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'),
   ) as { exports: Record<string, Record<string, string>> };
   for (const [subpath, target] of Object.entries(pkg.exports)) {
     if (subpath.includes('*') || typeof target !== 'object') {
@@ -57,9 +53,7 @@ const SELF_IMPORTS = new Map<string, string>();
     if (typeof dist !== 'string') {
       continue;
     }
-    const file = existing(
-      path.join(SRC, dist.replace('./dist/', '').replace(/\.js$/, '')),
-    );
+    const file = existing(path.join(SRC, dist.replace('./dist/', '').replace(/\.js$/, '')));
     if (file) {
       SELF_IMPORTS.set(subpath.replace(/^\./, 'waku'), file);
     }
@@ -69,16 +63,14 @@ const SELF_IMPORTS = new Map<string, string>();
 // Captures the statement head and the specifier of static `import`/`export ...
 // from` forms only. Dynamic `import('...')` is deliberately not matched:
 // deferring the client runtime behind one is the mechanism under test.
-const STATIC_IMPORT_RE =
-  /(?:^|[\s;}])((?:import|export)\s(?:[\s\S]*?\sfrom\s)?)['"]([^'"]+)['"]/g;
+const STATIC_IMPORT_RE = /(?:^|[\s;}])((?:import|export)\s(?:[\s\S]*?\sfrom\s)?)['"]([^'"]+)['"]/g;
 
 const isTypeOnly = (head: string) => /^(?:import|export)\s+type\s/.test(head);
 
 // A `'use client'` module is a client-reference boundary: the rsc environment
 // turns it into references and never evaluates its body, so its imports are not
 // rsc-environment edges.
-const isClientBoundary = (source: string) =>
-  /^\s*(['"])use client\1/.test(source);
+const isClientBoundary = (source: string) => /^\s*(['"])use client\1/.test(source);
 
 const resolve = (fromFile: string, specifier: string) => {
   if (specifier.startsWith('./') || specifier.startsWith('../')) {
@@ -136,14 +128,10 @@ describe('rsc environment does not statically load the RSC client runtime', () =
   // reaching it proves the guard inspects the module that would regress first.
   test('the walk reaches the modules that would regress first', () => {
     const router = walkStaticGraph('router/server.ts');
-    expect(router.modules).toContain(
-      'router/define-router-utils/element-cache.ts',
-    );
+    expect(router.modules).toContain('router/define-router-utils/element-cache.ts');
     expect(router.modules).toContain('server.ts');
 
-    expect(walkStaticGraph('adapter-builders.ts').modules).toContain(
-      'lib/vite-rsc/handler.ts',
-    );
+    expect(walkStaticGraph('adapter-builders.ts').modules).toContain('lib/vite-rsc/handler.ts');
   });
 
   test('self-imports are followed and client boundaries are not', () => {
@@ -161,8 +149,6 @@ describe('rsc environment does not statically load the RSC client runtime', () =
     const source = fs.readFileSync(path.join(SRC, 'server.ts'), 'utf8');
     expect(source).toContain('await import(');
     expect(source).toContain('@vitejs/plugin-rsc/react/rsc/client');
-    expect([...walkStaticGraph('server.ts').clientRuntimeImporters]).toEqual(
-      [],
-    );
+    expect([...walkStaticGraph('server.ts').clientRuntimeImporters]).toEqual([]);
   });
 });

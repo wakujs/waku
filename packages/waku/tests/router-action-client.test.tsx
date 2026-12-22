@@ -1,13 +1,6 @@
 // @vitest-environment happy-dom
 
-import {
-  StrictMode,
-  Suspense,
-  act,
-  startTransition,
-  use,
-  useEffect,
-} from 'react';
+import { StrictMode, Suspense, act, startTransition, use, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ETAGS_HEADER, ETAGS_ID } from '../src/lib/utils-isomorphic/etags.js';
@@ -450,9 +443,7 @@ test('a resolved navigation is not cancelled when another starts before it rende
   });
   const onSuperseded = vi.fn();
   await act(async () => {
-    await view
-      .getRouter()
-      .push('/next', { unstable_onSuperseded: onSuperseded });
+    await view.getRouter().push('/next', { unstable_onSuperseded: onSuperseded });
   });
   expect(view.container.textContent).toBe('start');
   expect(onSuperseded).not.toHaveBeenCalled();
@@ -528,9 +519,7 @@ test('an HMR refetch cancels a pending navigation without reporting it supersede
     const onSuperseded = vi.fn();
     let slow!: Promise<void>;
     await act(async () => {
-      slow = view
-        .getRouter()
-        .push('/slow', { unstable_onSuperseded: onSuperseded });
+      slow = view.getRouter().push('/slow', { unstable_onSuperseded: onSuperseded });
       await slowFetched.promise;
     });
     await act(async () => {
@@ -596,9 +585,7 @@ test('an enhancer can discard an action response without cancelling navigation',
   const view = await mount([
     (next) => async (path, params, options) => {
       const result = await next(path, params, options);
-      return options.type === 'call'
-        ? { elements: {}, value: result.value }
-        : result;
+      return options.type === 'call' ? { elements: {}, value: result.value } : result;
     },
   ]);
   const response = deferred<Record<string, unknown>>({});
@@ -659,9 +646,7 @@ test('a rejected enhancer response cannot navigate or cancel pending work', asyn
     [IS_STATIC_ID]: false,
   });
   await act(async () => {
-    await expect(callServerRsc('action#test', [])).rejects.toThrow(
-      'response rejected',
-    );
+    await expect(callServerRsc('action#test', [])).rejects.toThrow('response rejected');
   });
   expect.soft(signal.aborted).toBe(false);
   await act(async () => {
@@ -743,9 +728,9 @@ test('an action reports the route it was called from and applies its rerender', 
     expect(await callServerRsc('action#test', [])).toBe('done');
   });
 
-  expect(
-    new Headers(request.mock.lastCall![1]?.headers).get(ACTION_LOCATION_HEADER),
-  ).toBe('/start?q=1');
+  expect(new Headers(request.mock.lastCall![1]?.headers).get(ACTION_LOCATION_HEADER)).toBe(
+    '/start?q=1',
+  );
   expect(view.container.textContent).toBe('refreshed start');
   expect(window.location.pathname).toBe('/start');
 
@@ -753,9 +738,9 @@ test('an action reports the route it was called from and applies its rerender', 
   await act(async () => {
     await callServerRsc('action#test', []);
   });
-  expect(
-    new Headers(request.mock.lastCall![1]?.headers).get(ETAGS_HEADER),
-  ).toBe(JSON.stringify({ [getRouteSlotId('/start')]: 'v1' }));
+  expect(new Headers(request.mock.lastCall![1]?.headers).get(ETAGS_HEADER)).toBe(
+    JSON.stringify({ [getRouteSlotId('/start')]: 'v1' }),
+  );
   expect(view.errors).not.toHaveBeenCalled();
 });
 
@@ -862,9 +847,7 @@ test('a stale action rerender is dropped while Suspense hides the Router', async
     hidden = true;
     render();
   });
-  expect(container.querySelector('[data-fallback]')?.textContent).toBe(
-    'pending',
-  );
+  expect(container.querySelector('[data-fallback]')?.textContent).toBe('pending');
   await act(async () => {
     response.resolve({
       [getRouteSlotId('/start')]: 'stale start',
@@ -923,21 +906,16 @@ test('a rerender of the route an action came from is dropped over a navigation i
 
 test('an action keeps the headers of a request an inner enhancer builds', async () => {
   let sent: Headers | undefined;
-  vi.stubGlobal(
-    'fetch',
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      sent = new Request(input, init).headers;
-      return new Response('{}');
-    },
-  );
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    sent = new Request(input, init).headers;
+    return new Response('{}');
+  });
   await mount([
     (next) => (path, params, options) =>
       next(path, params, {
         ...options,
         fetch: (input, init) =>
-          options.fetch(
-            new Request(new URL(String(input), window.location.href), init),
-          ),
+          options.fetch(new Request(new URL(String(input), window.location.href), init)),
       }),
   ]);
   decode.mockReturnValueOnce({ _value: 'done' });
@@ -993,11 +971,7 @@ test('same-route and partial responses leave History API changes alone', async (
     await view.getRouter().replace('/start?filter=1');
   });
   expect(view.container.textContent).toBe('filtered start');
-  window.history.replaceState(
-    window.history.state,
-    '',
-    '/start?filter=1&tab=b',
-  );
+  window.history.replaceState(window.history.state, '', '/start?filter=1&tab=b');
 
   decode.mockReturnValueOnce({
     [getRouteSlotId('/start')]: 'refreshed start',
@@ -1012,11 +986,7 @@ test('same-route and partial responses leave History API changes alone', async (
   expect(view.container.textContent).toBe('refreshed start');
   expect(window.location.search).toBe('?filter=1&tab=b');
 
-  window.history.replaceState(
-    window.history.state,
-    '',
-    '/start?filter=1&tab=c',
-  );
+  window.history.replaceState(window.history.state, '', '/start?filter=1&tab=c');
   decode.mockReturnValueOnce({ unrelated: 'x', _value: 'again' });
   await act(async () => {
     expect(await callServerRsc('action#test', [])).toBe('again');

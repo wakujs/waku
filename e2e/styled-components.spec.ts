@@ -13,10 +13,7 @@ const defineTests = (getPort: () => number) => {
     await page.goto(`http://localhost:${port}/`);
     const counterButton = page.getByRole('button', { name: 'Count: 0' });
     await expect(counterButton).toBeVisible();
-    await expect(counterButton).toHaveCSS(
-      'border-top-color',
-      'rgb(255, 165, 0)',
-    );
+    await expect(counterButton).toHaveCSS('border-top-color', 'rgb(255, 165, 0)');
     await page.close();
     await context.close();
   });

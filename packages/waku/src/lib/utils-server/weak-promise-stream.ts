@@ -3,9 +3,7 @@ import { getWeakPromise } from './weak-promise.js';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-const lengthTags = new Set(
-  Array.from('TAOoUSsLlGgMmVb', (tag) => tag.charCodeAt(0)),
-);
+const lengthTags = new Set(Array.from('TAOoUSsLlGgMmVb', (tag) => tag.charCodeAt(0)));
 const MARKER_PREFIX = 'waku-weak-';
 const MARKER_BODY_LENGTH = MARKER_PREFIX.length + 36 + 2;
 
@@ -34,9 +32,7 @@ const createFlightRecordScanner = (
       }
     },
     push(chunk: Uint8Array) {
-      const input = buffered.length
-        ? concatUint8Array([buffered, chunk])
-        : chunk;
+      const input = buffered.length ? concatUint8Array([buffered, chunk]) : chunk;
       buffered = new Uint8Array(0);
       let offset = 0;
       while (offset < input.length) {
@@ -60,10 +56,7 @@ const createFlightRecordScanner = (
             if (comma === -1) {
               break;
             }
-            remaining = parseInt(
-              decoder.decode(input.subarray(colon + 2, comma)),
-              16,
-            );
+            remaining = parseInt(decoder.decode(input.subarray(colon + 2, comma)), 16);
             emit(input.subarray(offset, comma + 1));
             offset = comma + 1;
             if (!remaining) {
@@ -84,10 +77,7 @@ const createFlightRecordScanner = (
         const body = row.subarray(colon + 1, -1);
         if (
           body.length !== MARKER_BODY_LENGTH ||
-          !consumeMarker(
-            decoder.decode(row.subarray(0, colon)),
-            decoder.decode(body),
-          )
+          !consumeMarker(decoder.decode(row.subarray(0, colon)), decoder.decode(body))
         ) {
           emit(row);
         }
@@ -213,9 +203,7 @@ export function renderWithWeakPromises(
           outputChunks = [];
           records.push(part.value);
           if (outputChunks.length) {
-            output.enqueue(
-              concatUint8Array(outputChunks) as Uint8Array<ArrayBuffer>,
-            );
+            output.enqueue(concatUint8Array(outputChunks) as Uint8Array<ArrayBuffer>);
           }
           outputChunks = undefined;
         }

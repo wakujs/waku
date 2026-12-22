@@ -23,37 +23,25 @@ test.describe('performance-track', () => {
       // Trace the initial SSR render on its own.
       await startTracing(session);
       await page.goto(`http://localhost:${port}/`);
-      await expect(
-        page.getByText('HomeSlowServerComponent resolved after 500ms'),
-      ).toBeVisible();
+      await expect(page.getByText('HomeSlowServerComponent resolved after 500ms')).toBeVisible();
       await waitForHydration(page);
       await waitForPerformanceFlush(page);
-      const initialNames = serverComponentTrackNames(
-        await stopTracing(session),
-      );
+      const initialNames = serverComponentTrackNames(await stopTracing(session));
 
       // Trace the client navigation and its on-demand RSC request on its own.
       await startTracing(session);
       await page.getByRole('link', { name: 'About' }).click();
       await expect(page.getByRole('heading', { name: 'About' })).toBeVisible();
-      await expect(
-        page.getByText('AboutSlowServerComponent resolved after 500ms'),
-      ).toBeVisible();
+      await expect(page.getByText('AboutSlowServerComponent resolved after 500ms')).toBeVisible();
       await waitForPerformanceFlush(page);
-      const navigationNames = serverComponentTrackNames(
-        await stopTracing(session),
-      );
+      const navigationNames = serverComponentTrackNames(await stopTracing(session));
 
       // Each route renders a distinctly named component twice (300ms, 500ms),
       // so each phase must contribute its own two track entries. The per-route
       // name means neither phase can be satisfied by the other, or by an About
       // prefetch landing in the initial trace.
-      const homeEntries = initialNames.filter(
-        (name) => name === 'HomeSlowServerComponent',
-      );
-      const aboutEntries = navigationNames.filter(
-        (name) => name === 'AboutSlowServerComponent',
-      );
+      const homeEntries = initialNames.filter((name) => name === 'HomeSlowServerComponent');
+      const aboutEntries = navigationNames.filter((name) => name === 'AboutSlowServerComponent');
       expect(homeEntries.length).toBeGreaterThanOrEqual(2);
       expect(aboutEntries.length).toBeGreaterThanOrEqual(2);
     } finally {

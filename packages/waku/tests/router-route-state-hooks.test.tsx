@@ -3,16 +3,7 @@
 import { act } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as minimalClientRuntime from '../src/minimal/client-runtime.js';
 import { INTERNAL_ServerRoot } from '../src/minimal/client-runtime.js';
 import type { FetchRsc } from '../src/minimal/client-utils/root-store.js';
@@ -24,10 +15,7 @@ import {
   useInitialRoute,
   useInitialRscParams,
 } from '../src/router/client-core-utils/initial-route.js';
-import {
-  ROUTE_ID,
-  encodeRoutePath,
-} from '../src/router/isomorphic-utils/router-protocol.js';
+import { ROUTE_ID, encodeRoutePath } from '../src/router/isomorphic-utils/router-protocol.js';
 
 const resolvedThenable = <T,>(value: T): Promise<T> =>
   Object.assign(Promise.resolve(value), {
@@ -199,11 +187,9 @@ describe('useHmrRefetch', () => {
       order.push('refetch');
       return {};
     });
-    const fetchSlice = vi
-      .spyOn(cache.slices, 'fetchSlice')
-      .mockImplementation(() => {
-        order.push('slice');
-      });
+    const fetchSlice = vi.spyOn(cache.slices, 'fetchSlice').mockImplementation(() => {
+      order.push('slice');
+    });
     cache.slices.registerLazySlice('slice-a');
     cache.slices.registerLazySlice('slice-b');
 
@@ -238,22 +224,12 @@ describe('useHmrRefetch', () => {
     expect(order).toContain('refetch');
     expect(order).toContain('slice');
     expect(order.indexOf('clear')).toBeLessThan(order.indexOf('refetch'));
-    const refetchCall = refetch.mock.calls.find(
-      ([rscPath]) => rscPath === encodeRoutePath('/hot'),
-    );
+    const refetchCall = refetch.mock.calls.find(([rscPath]) => rscPath === encodeRoutePath('/hot'));
     expect(refetchCall).toBeDefined();
     expect(refetchCall?.[1]).toBeInstanceOf(URLSearchParams);
     expect((refetchCall![1] as URLSearchParams).get('query')).toBe('q=1');
-    expect(fetchSlice).toHaveBeenCalledWith(
-      'slice-a',
-      expect.any(Function),
-      true,
-    );
-    expect(fetchSlice).toHaveBeenCalledWith(
-      'slice-b',
-      expect.any(Function),
-      true,
-    );
+    expect(fetchSlice).toHaveBeenCalledWith('slice-a', expect.any(Function), true);
+    expect(fetchSlice).toHaveBeenCalledWith('slice-b', expect.any(Function), true);
 
     view.unmount();
   });

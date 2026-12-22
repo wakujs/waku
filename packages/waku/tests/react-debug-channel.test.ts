@@ -48,10 +48,7 @@ const createClient = (sent: Sent): Client => ({
 });
 
 const setupPlugin = async () => {
-  const hotListeners = new Map<
-    string,
-    (data: unknown, client?: Client) => void
-  >();
+  const hotListeners = new Map<string, (data: unknown, client?: Client) => void>();
   const sent: Sent = [];
   const defaultClient = createClient(sent);
   const broadcast: Sent = [];
@@ -61,9 +58,7 @@ const setupPlugin = async () => {
       client: {
         hot: {
           on(event: string, cb: (data: unknown, client: Client) => void) {
-            hotListeners.set(event, (data, client = defaultClient) =>
-              cb(data, client),
-            );
+            hotListeners.set(event, (data, client = defaultClient) => cb(data, client));
           },
           send(event: string, data: unknown) {
             broadcast.push({ event, data });
@@ -84,9 +79,7 @@ const setupPlugin = async () => {
     throw new Error('configureServer is not defined');
   }
   const serverHook =
-    typeof configureServer === 'function'
-      ? configureServer
-      : configureServer.handler;
+    typeof configureServer === 'function' ? configureServer : configureServer.handler;
   const postConfigure = await serverHook.call({} as never, server as never);
   if (typeof postConfigure === 'function') {
     postConfigure();
@@ -105,9 +98,7 @@ const readAll = async (stream: ReadableStream<Uint8Array>) => {
     }
     chunks.push(value);
   }
-  const bytes = new Uint8Array(
-    chunks.reduce((total, chunk) => total + chunk.byteLength, 0),
-  );
+  const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
   let offset = 0;
   for (const chunk of chunks) {
     bytes.set(chunk, offset);
@@ -117,8 +108,7 @@ const readAll = async (stream: ReadableStream<Uint8Array>) => {
 };
 
 const openDebugChannel = (debugId: string) => {
-  const channel =
-    debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.get(debugId)?.[0]();
+  const channel = debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.get(debugId)?.[0]();
   if (!channel) {
     throw new Error(`Missing debug channel: ${debugId}`);
   }
@@ -152,35 +142,25 @@ describe('react debug channel', () => {
     expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__).toBeUndefined();
   });
 
-  test.each([
-    { i: 1 },
-    { i: 'debug-id', b: 1 },
-    { i: 'debug-id', d: false },
-    null,
-  ])('plugin ignores the malformed command %j', async (payload) => {
-    const { hotListeners, middleware } = await setupPlugin();
-    middleware(
-      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
-      {},
-      () => {},
-    );
-    const channel = openDebugChannel('debug-id');
+  test.each([{ i: 1 }, { i: 'debug-id', b: 1 }, { i: 'debug-id', d: false }, null])(
+    'plugin ignores the malformed command %j',
+    async (payload) => {
+      const { hotListeners, middleware } = await setupPlugin();
+      middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } }, {}, () => {});
+      const channel = openDebugChannel('debug-id');
 
-    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
-    hotListeners.get(DEBUG_CMD_EVENT)?.(payload);
-    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
-    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
+      hotListeners.get(DEBUG_CMD_EVENT)?.(payload);
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
+      hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
 
-    expect(await readAll(channel.readable)).toBe('Q:1\n');
-  });
+      expect(await readAll(channel.readable)).toBe('Q:1\n');
+    },
+  );
 
   test('plugin ignores commands for a session that no client has asked for', async () => {
     const { hotListeners, middleware } = await setupPlugin();
-    middleware(
-      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
-      {},
-      () => {},
-    );
+    middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } }, {}, () => {});
     const channel = openDebugChannel('debug-id');
 
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('early') });
@@ -195,15 +175,8 @@ describe('react debug channel', () => {
   test('plugin sends debug data only to the client that asked for it', async () => {
     const { hotListeners, sent, broadcast, middleware } = await setupPlugin();
     const otherSent: Sent = [];
-    hotListeners.get(DEBUG_CMD_EVENT)?.(
-      { i: 'other-debug-id' },
-      createClient(otherSent),
-    );
-    middleware(
-      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
-      {},
-      () => {},
-    );
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'other-debug-id' }, createClient(otherSent));
+    middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } }, {}, () => {});
     const writer = openDebugChannel('debug-id').writable.getWriter();
 
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
@@ -224,29 +197,20 @@ describe('react debug channel', () => {
     const { hotListeners, sent, middleware } = await setupPlugin();
     const otherSent: Sent = [];
     const other = createClient(otherSent);
-    middleware(
-      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
-      {},
-      () => {},
-    );
+    middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } }, {}, () => {});
     const channel = openDebugChannel('debug-id');
     const writer = channel.writable.getWriter();
 
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' }, other);
-    hotListeners.get(DEBUG_CMD_EVENT)?.(
-      { i: 'debug-id', b: btoa('other') },
-      other,
-    );
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('other') }, other);
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true }, other);
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', b: btoa('Q:1\n') });
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id', d: true });
     await writer.write(enc.encode('reply'));
 
     expect(await readAll(channel.readable)).toBe('Q:1\n');
-    expect(sent).toEqual([
-      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
-    ]);
+    expect(sent).toEqual([{ event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } }]);
     expect(otherSent).toEqual([]);
   });
 
@@ -255,21 +219,12 @@ describe('react debug channel', () => {
     const otherSent: Sent = [];
 
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
-    hotListeners.get(DEBUG_CMD_EVENT)?.(
-      { i: 'debug-id' },
-      createClient(otherSent),
-    );
-    middleware(
-      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
-      {},
-      () => {},
-    );
+    hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' }, createClient(otherSent));
+    middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } }, {}, () => {});
     const writer = openDebugChannel('debug-id').writable.getWriter();
     await writer.write(enc.encode('reply'));
 
-    expect(sent).toEqual([
-      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } },
-    ]);
+    expect(sent).toEqual([{ event: DEBUG_DATA_EVENT, data: { i: 'debug-id', b: btoa('reply') } }]);
     expect(otherSent).toEqual([]);
   });
 
@@ -278,43 +233,26 @@ describe('react debug channel', () => {
     for (const debugId of ['debug-id', 'early-debug-id']) {
       hotListeners.get(DEBUG_CMD_EVENT)?.({ i: debugId });
     }
-    middleware(
-      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
-      {},
-      () => {},
-    );
+    middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } }, {}, () => {});
     const channel = openDebugChannel('debug-id');
 
     hotListeners.get('vite:client:disconnect')?.(undefined);
-    middleware(
-      { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'early-debug-id' } },
-      {},
-      () => {},
-    );
+    middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'early-debug-id' } }, {}, () => {});
     const writer = openDebugChannel('early-debug-id').writable.getWriter();
     await writer.write(enc.encode('reply'));
 
     expect(await readAll(channel.readable)).toBe('');
-    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(
-      false,
-    );
-    expect(
-      sent.filter(({ data }) => (data as { i: string }).i === 'early-debug-id'),
-    ).toEqual([]);
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(false);
+    expect(sent.filter(({ data }) => (data as { i: string }).i === 'early-debug-id')).toEqual([]);
   });
 
   test('plugin keeps a newer session when a stopped one finishes', async () => {
     const { hotListeners, sent, middleware } = await setupPlugin();
     const request = () =>
-      middleware(
-        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } },
-        {},
-        () => {},
-      );
+      middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: 'debug-id' } }, {}, () => {});
     request();
     const stoppedWriter = openDebugChannel('debug-id').writable.getWriter();
-    const finishStopped =
-      debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.get('debug-id')![1];
+    const finishStopped = debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.get('debug-id')![1];
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: 'debug-id' });
     hotListeners.get('vite:client:disconnect')?.(undefined);
 
@@ -323,12 +261,8 @@ describe('react debug channel', () => {
     await stoppedWriter.close();
     await wait();
 
-    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(
-      true,
-    );
-    expect(sent).toEqual([
-      { event: DEBUG_DATA_EVENT, data: { i: 'debug-id', d: true } },
-    ]);
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has('debug-id')).toBe(true);
+    expect(sent).toEqual([{ event: DEBUG_DATA_EVENT, data: { i: 'debug-id', d: true } }]);
   });
 
   test('plugin keeps a session with one connection of a Vite server', async () => {
@@ -343,9 +277,7 @@ describe('react debug channel', () => {
         {
           name: 'echo',
           configureServer({ environments }) {
-            environments.client.hot.on('test:echo', (_payload, client) =>
-              client.send('test:echo'),
-            );
+            environments.client.hot.on('test:echo', (_payload, client) => client.send('test:echo'));
           },
         },
       ],
@@ -433,12 +365,7 @@ describe('react debug channel', () => {
         accept: 'text/x-component',
         [DEBUG_ID_HEADER.toLowerCase()]: 'early-debug-id',
       },
-      rawHeaders: [
-        DEBUG_ID_HEADER,
-        'early-debug-id',
-        'Accept',
-        'text/x-component',
-      ],
+      rawHeaders: [DEBUG_ID_HEADER, 'early-debug-id', 'Accept', 'text/x-component'],
     };
     middleware(req, {}, () => {});
 
@@ -714,12 +641,8 @@ describe('react debug channel', () => {
 
     Array.from({ length: MAX_WAITING_SESSIONS_FOR_TEST }, requestHtml);
 
-    expect(sent).toEqual([
-      { event: DEBUG_DATA_EVENT, data: { i: debugId, d: true } },
-    ]);
-    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has(debugId)).toBe(
-      false,
-    );
+    expect(sent).toEqual([{ event: DEBUG_DATA_EVENT, data: { i: debugId, d: true } }]);
+    expect(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__?.has(debugId)).toBe(false);
   });
 
   test('plugin keeps a bounded number of sessions waiting for a browser', async () => {
@@ -735,10 +658,7 @@ describe('react debug channel', () => {
 
     const readyId = requestHtml();
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: readyId });
-    const unreadyIds = Array.from(
-      { length: MAX_WAITING_SESSIONS_FOR_TEST + 1 },
-      requestHtml,
-    );
+    const unreadyIds = Array.from({ length: MAX_WAITING_SESSIONS_FOR_TEST + 1 }, requestHtml);
 
     const registry = debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!;
     expect(registry.size).toBe(MAX_WAITING_SESSIONS_FOR_TEST + 1);
@@ -764,15 +684,14 @@ describe('react debug channel', () => {
     Array.from({ length: MAX_WAITING_SESSIONS_FOR_TEST }, requestHtml);
 
     const commands = channel.readable.getReader();
-    expect(
-      await Promise.race([commands.read(), wait().then(() => 'open')]),
-    ).toEqual({ done: true, value: undefined });
+    expect(await Promise.race([commands.read(), wait().then(() => 'open')])).toEqual({
+      done: true,
+      value: undefined,
+    });
 
     await writer.write(enc.encode('after'));
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: droppedId });
-    expect(sent).toEqual([
-      { event: DEBUG_DATA_EVENT, data: { i: droppedId, d: true } },
-    ]);
+    expect(sent).toEqual([{ event: DEBUG_DATA_EVENT, data: { i: droppedId, d: true } }]);
   });
 
   test('plugin ends a late ready for a dropped session whose request finished', async () => {
@@ -794,24 +713,15 @@ describe('react debug channel', () => {
 
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: droppedId });
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: droppedId });
-    expect(sent).toEqual([
-      { event: DEBUG_DATA_EVENT, data: { i: droppedId, d: true } },
-    ]);
+    expect(sent).toEqual([{ event: DEBUG_DATA_EVENT, data: { i: droppedId, d: true } }]);
   });
 
   test('plugin keeps a bounded number of sessions', async () => {
     const { hotListeners, sent, middleware } = await setupPlugin();
-    const ids = Array.from(
-      { length: MAX_SESSIONS_FOR_TEST + 1 },
-      (_, index) => `debug-${index}`,
-    );
+    const ids = Array.from({ length: MAX_SESSIONS_FOR_TEST + 1 }, (_, index) => `debug-${index}`);
     const takeDebugChannel = (debugId: string) => {
       hotListeners.get(DEBUG_CMD_EVENT)?.({ i: debugId });
-      middleware(
-        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } },
-        {},
-        () => {},
-      );
+      middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } }, {}, () => {});
       const channel = openDebugChannel(debugId);
       debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.delete(debugId);
       return channel;
@@ -831,11 +741,7 @@ describe('react debug channel', () => {
   test('plugin stops one session when both limits are reached', async () => {
     const { hotListeners, middleware } = await setupPlugin();
     const request = (debugId: string) =>
-      middleware(
-        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } },
-        {},
-        () => {},
-      );
+      middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } }, {}, () => {});
     const readyIds = Array.from(
       { length: MAX_SESSIONS_FOR_TEST - MAX_WAITING_SESSIONS_FOR_TEST },
       (_, index) => `ready-${index}`,
@@ -864,10 +770,7 @@ describe('react debug channel', () => {
 
     middleware(req, {}, () => {});
 
-    expect(req.rawHeaders).toEqual([
-      DEBUG_ID_HEADER,
-      req.headers[DEBUG_ID_HEADER.toLowerCase()],
-    ]);
+    expect(req.rawHeaders).toEqual([DEBUG_ID_HEADER, req.headers[DEBUG_ID_HEADER.toLowerCase()]]);
   });
 
   test.each([
@@ -876,11 +779,7 @@ describe('react debug channel', () => {
   ])('plugin ignores %s debug id', async (_, invalidId) => {
     const { hotListeners, sent, middleware } = await setupPlugin();
     const request = (debugId: string) =>
-      middleware(
-        { headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } },
-        {},
-        () => {},
-      );
+      middleware({ headers: { [DEBUG_ID_HEADER.toLowerCase()]: debugId } }, {}, () => {});
     const longestId = 'x'.repeat(MAX_DEBUG_ID_LENGTH_FOR_TEST);
 
     const req: Req = {
@@ -889,13 +788,9 @@ describe('react debug channel', () => {
     };
     middleware(req, {}, () => {});
     const replacedId = req.headers[DEBUG_ID_HEADER.toLowerCase()] as string;
-    expect(replacedId).toMatch(
-      new RegExp(`^.{1,${MAX_DEBUG_ID_LENGTH_FOR_TEST}}$`),
-    );
+    expect(replacedId).toMatch(new RegExp(`^.{1,${MAX_DEBUG_ID_LENGTH_FOR_TEST}}$`));
     expect(req.rawHeaders).toEqual([DEBUG_ID_HEADER, replacedId]);
-    expect(
-      Array.from(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.keys()),
-    ).toEqual([replacedId]);
+    expect(Array.from(debugGlobal.__WAKU_DEBUG_CHANNEL_REGISTRY__!.keys())).toEqual([replacedId]);
 
     hotListeners.get(DEBUG_CMD_EVENT)?.({ i: longestId });
     for (let index = 1; index < MAX_REMEMBERED_IDS_FOR_TEST; index++) {
@@ -906,9 +801,7 @@ describe('react debug channel', () => {
     const writer = openDebugChannel(longestId).writable.getWriter();
     await writer.write(enc.encode('reply'));
 
-    expect(sent).toEqual([
-      { event: DEBUG_DATA_EVENT, data: { i: longestId, b: btoa('reply') } },
-    ]);
+    expect(sent).toEqual([{ event: DEBUG_DATA_EVENT, data: { i: longestId, b: btoa('reply') } }]);
   });
 
   test('plugin remembers a bounded number of ready ids without a request', async () => {
