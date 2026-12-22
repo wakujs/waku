@@ -676,7 +676,7 @@ Important behavior:
 
 - `refetch(...)` requests a new RSC payload for the given `rscPath` and optional `rscParams`.
 - The returned payload is merged into the current element map by key.
-- Each slot's etag stays with the element map Minimal made it in. Passing a map as `unstable_base` to `fetchRsc` sends its etags, so the server can skip the slots it holds. A map made by `combineElements` keeps them; a copy made with a spread or `Object.assign` does not.
+- Each slot's etag stays with the element map Minimal made it in. Passing a map as `unstable_base` to `fetchRsc` sends its etags, so the server can skip the slots it holds. A map made by `combineElements` keeps them; a copy made with a spread or `Object.assign` does not. A request sends up to 4 KB of etags; the server renders the slots of the others again.
 - If you return only `InnerApp`, previously rendered elements such as `App` stay mounted.
 - If the refetch fails, the existing element map stays in place.
 - If the response comes from a different build, such as after a deploy, `fetchRsc` rejects. Reload the page to load the new build when `unstable_shouldReloadForBuildIdMismatch` returns `true` for the error. It does so at most once per build in a tab, so a response that stays mismatched cannot reload the page forever; where `sessionStorage` is unavailable, it does so every time. Pass `true` as its second argument for a reload that a user action starts, such as a navigation, to get `true` every time. The Root's initial fetch and server function calls reload on their own, once per build.
