@@ -116,14 +116,6 @@ export default function TestRouter() {
           router.reload below the fold
         </button>
       </p>
-      <p>
-        <button
-          data-testid="router-reload-no-scroll"
-          onClick={() => router.reload({ scroll: false })}
-        >
-          router.reload without scrolling
-        </button>
-      </p>
     </>
   );
 }

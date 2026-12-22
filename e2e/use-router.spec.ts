@@ -1,14 +1,7 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { prepareNormalSetup, test, waitForHydration } from './utils.js';
 
 const startApp = prepareNormalSetup('use-router');
-
-const readRenderCount = async (page: Page) => {
-  const text =
-    (await page.getByTestId('dynamic-render-count').textContent()) || '';
-  return parseInt(text.replace('Render count: ', ''), 10);
-};
 
 test.describe('useRouter', () => {
   let port: number;
@@ -157,34 +150,19 @@ test.describe('useRouter', () => {
         .toBeGreaterThan(before);
     });
 
-    test('router.reload scrolls to the top by default', async ({ page }) => {
+    test('router.reload keeps the scroll position', async ({ page }) => {
       await page.goto(`http://localhost:${port}/dynamic`);
       await waitForHydration(page);
-      const before = await readRenderCount(page);
+      const renderCount = page.getByTestId('dynamic-render-count');
+      const before = (await renderCount.textContent())!;
       const button = page.getByTestId('router-reload-below-fold');
-      await button.scrollIntoViewIfNeeded();
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-
-      await button.click();
-
-      await expect.poll(() => readRenderCount(page)).toBeGreaterThan(before);
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-    });
-
-    test('router.reload with scroll: false keeps the scroll position', async ({
-      page,
-    }) => {
-      await page.goto(`http://localhost:${port}/dynamic`);
-      await waitForHydration(page);
-      const before = await readRenderCount(page);
-      const button = page.getByTestId('router-reload-no-scroll');
       await button.scrollIntoViewIfNeeded();
       const scrollY = await page.evaluate(() => window.scrollY);
       expect(scrollY).toBeGreaterThan(0);
 
       await button.click();
 
-      await expect.poll(() => readRenderCount(page)).toBeGreaterThan(before);
+      await expect(renderCount).not.toHaveText(before);
       // Let a post-commit scroll run, if any, before asserting it did not.
       await page.evaluate(
         () =>
