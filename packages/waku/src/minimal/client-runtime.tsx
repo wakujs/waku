@@ -36,6 +36,7 @@ import {
 } from './client-utils/initial-rsc-store.js';
 import {
   getDefaultRootStore,
+  publishEtags,
   registerRootStore,
 } from './client-utils/root-store.js';
 import type {
@@ -450,14 +451,7 @@ export function Root({
       unregisterReload?.();
     };
   }, [initialElements, initialInput, store]);
-  useEffect(() => {
-    elements.then(
-      (resolved) => {
-        store.etags = collectEtags(resolved);
-      },
-      () => {},
-    );
-  }, [elements, store]);
+  useEffect(() => publishEtags(store, elements), [elements, store]);
   return (
     <RootStoreContext value={store}>
       <ElementsContext value={elements}>
