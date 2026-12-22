@@ -174,6 +174,7 @@ export default defineConfig({
     'react/no-string-refs': 'error',
     'react/no-unescaped-entities': 'error',
     'react/no-unknown-property': 'error',
+    'react/require-render-return': 'error',
     'react/rules-of-hooks': 'error',
     'react/exhaustive-deps': 'warn',
     'react/static-components': 'error',
@@ -237,6 +238,7 @@ export default defineConfig({
       env: { browser: true },
       rules: {
         'no-undef': 'error',
+        'import/named': 'error',
         'import-js/no-unresolved': 'error',
       },
     },
