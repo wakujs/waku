@@ -150,6 +150,14 @@ describe('create-waku CLI with args', () => {
     expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe('{ "foo": "bar" }');
   });
 
+  test('asks to overwrite a non-empty target directory named through a missing directory', () => {
+    createNonEmptyDir();
+    const { stdout } = run(['--project-name', `missing/../${projectName}`], {
+      cwd: import.meta.dirname,
+    });
+    expect(stdout).toContain('is not empty. Remove existing files and continue?');
+  });
+
   test('keeps existing files when the overwrite prompt gets a bare Enter', async () => {
     createNonEmptyDir();
     const cmd = runAsync(['--project-name', projectName, '--skip-install'], {

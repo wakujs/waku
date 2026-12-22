@@ -51,6 +51,28 @@ export function concatUint8Array(chunks: readonly Uint8Array[]): Uint8Array {
   return out;
 }
 
+// rsc-html-stream spreads a chunk that is not UTF-8 into arguments, which can overflow the stack.
+const MAX_BATCH_BYTES = 0x8000;
+
+const isLosslessText = (bytes: Uint8Array): boolean => {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return encoder.encode(text).byteLength === bytes.byteLength;
+  } catch {
+    return false;
+  }
+};
+
+const findTextBatch = (bytes: Uint8Array): Uint8Array | undefined => {
+  const limit = Math.min(bytes.byteLength, MAX_BATCH_BYTES);
+  for (let end = limit; end > 0 && end > limit - 4; end--) {
+    const batch = bytes.subarray(0, end);
+    if (isLosslessText(batch)) {
+      return batch;
+    }
+  }
+};
+
 export function batchReadableStream(input: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
   const buffer: Uint8Array[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -60,7 +82,14 @@ export function batchReadableStream(input: ReadableStream<Uint8Array>): Readable
     timer = undefined;
     if (buffer.length) {
       try {
-        controller.enqueue(concatUint8Array(buffer));
+        let rest = concatUint8Array(buffer);
+        while (rest.byteLength) {
+          const textBatch = findTextBatch(rest);
+          const batch = textBatch ?? rest.subarray(0, MAX_BATCH_BYTES);
+          // An array bypasses rsc-html-stream's decoder, which drops a character that a chunk cuts.
+          controller.enqueue(textBatch ?? (Array.from(batch) as unknown as Uint8Array));
+          rest = rest.subarray(batch.byteLength);
+        }
       } catch {
         // ignore errors
         // ref: https://github.com/wakujs/waku/pull/1863#discussion_r2634546953
