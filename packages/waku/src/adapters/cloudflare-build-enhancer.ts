@@ -80,9 +80,6 @@ const getWranglerConfig = (
   serverless: boolean,
   assetsDirectory: string,
   main?: string,
-  // Under `no_bundle`, wrangler finds the chunks only through `rules`, which
-  // plain workerd refuses. Without both, each tool bundles `main` itself.
-  noBundle = true,
 ): string => {
   const rootConfig = readRootWranglerConfig();
   const config: Record<string, unknown> = {
@@ -101,10 +98,8 @@ const getWranglerConfig = (
       directory: assetsDirectory,
       html_handling: DEFAULT_HTML_HANDLING,
     },
-    ...(noBundle && {
-      rules: [{ type: 'ESModule', globs: ['**/*.js', '**/*.mjs'] }],
-      no_bundle: true,
-    }),
+    rules: [{ type: 'ESModule', globs: ['**/*.js', '**/*.mjs'] }],
+    no_bundle: true,
   };
   return JSON.stringify(config, null, 2) + '\n';
 };
@@ -141,31 +136,30 @@ const preBuild = async ({
 };
 
 const postBuild = async (
-  { distDir, DIST_PUBLIC, serverless }: BuildOptions,
+  { srcDir, distDir, DIST_PUBLIC, serverless }: BuildOptions,
   userConfigFile: string | undefined,
 ) => {
   if (!serverless) {
     return;
   }
-  // Posix paths: Node accepts them on Windows, and they read the same in logs.
-  const previewConfigFile = path.posix.join(distDir, 'server', 'wrangler.json');
-  const writesFallback = !fs.existsSync(previewConfigFile);
+  const distServerWranglerJson = path.join(distDir, 'server', 'wrangler.json');
+  const writesFallback = !fs.existsSync(distServerWranglerJson);
   if (writesFallback) {
-    fs.mkdirSync(path.dirname(previewConfigFile), { recursive: true });
+    fs.mkdirSync(path.dirname(distServerWranglerJson), { recursive: true });
     const assetsDirectory = path.posix.relative(
       path.posix.join(distDir, 'server'),
       path.posix.join(distDir, DIST_PUBLIC),
     );
     // Fallback for the case without @cloudflare/vite-plugin.
     fs.writeFileSync(
-      previewConfigFile,
-      getWranglerConfig(true, assetsDirectory, 'index.js', false),
+      distServerWranglerJson,
+      getWranglerConfig(true, assetsDirectory, 'index.js'),
     );
   }
-  const deployConfigFile = '.wrangler/deploy/config.json';
+  const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
   const configPath = path.posix.relative(
-    path.posix.dirname(deployConfigFile),
-    previewConfigFile,
+    path.posix.join('.wrangler', 'deploy'),
+    path.posix.join(distDir, 'server', 'wrangler.json'),
   );
   if (!fs.existsSync(deployConfigFile)) {
     fs.mkdirSync(path.dirname(deployConfigFile), { recursive: true });
@@ -177,10 +171,11 @@ const postBuild = async (
     readRedirect(deployConfigFile) === configPath
   ) {
     console.warn(
-      `[waku] ${deployConfigFile} sends a plain \`wrangler deploy\` to ${previewConfigFile}, ` +
-        `which Waku generated with only the ASSETS binding, not to ${userConfigFile}. ` +
-        `To deploy ${userConfigFile} instead, run \`wrangler deploy --config ${userConfigFile}\`; ` +
-        `its \`main\` must then be built code, such as a Worker that imports ${path.posix.join(distDir, 'server', 'index.js')}.`,
+      `[waku] \`wrangler deploy\` will use the generated ${distDir}/server/wrangler.json, not your ${userConfigFile}, ` +
+        `so any bindings in ${userConfigFile} are left out. ` +
+        `To include them, add \`@cloudflare/vite-plugin\`. ` +
+        `If you have your own Worker entry, you can run \`wrangler deploy --config ${userConfigFile}\` instead; ` +
+        `it fails while \`main\` is still \`./${srcDir}/waku.server\`.`,
     );
   }
 };
