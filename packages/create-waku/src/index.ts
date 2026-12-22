@@ -126,7 +126,7 @@ async function doPrompts() {
           if (!targetDir) {
             throw new Error('Project name must not be empty');
           }
-          if (!canSafelyOverwrite(targetDir)) {
+          if (!canSafelyOverwrite(path.resolve(targetDir))) {
             return p.confirm({
               message: `${results.projectName} is not empty. Remove existing files and continue?`,
               initialValue: false,
@@ -273,7 +273,7 @@ async function init() {
   const installProcess = spawn(packageManager, ['install'], {
     stdio: 'inherit',
     shell: process.platform === 'win32',
-    cwd: targetDir,
+    cwd: root,
   });
 
   installProcess.on('close', (code) => {
