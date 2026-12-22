@@ -26,7 +26,7 @@ cd waku-project
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser. You should see a small demo app with an interactive counter.
+Open [http://localhost:3000](http://localhost:3000) in your browser. You should see a small static site made of React Server Components, with an interactive counter.
 
 ## Project structure
 
@@ -37,11 +37,12 @@ waku-project/
 ├── public/            # static assets served as-is
 ├── src/
 │   ├── components/    # reusable React components
-│   ├── middleware/    # optional server middleware
+│   ├── lib/           # data loading
 │   ├── pages/         # file-based routes
 │   │   ├── _layout.tsx
-│   │   ├── about.tsx
-│   │   └── index.tsx
+│   │   ├── 404.tsx
+│   │   ├── index.tsx
+│   │   └── topics/[slug].tsx
 │   ├── global.d.ts
 │   └── styles.css
 ├── package.json
@@ -51,7 +52,6 @@ waku-project/
 
 - `src/pages` is the router: each file becomes a route, and `_layout.tsx` wraps the pages next to and below it.
 - `src/components` holds regular React components that pages import.
-- `src/middleware` contains optional [Hono](https://hono.dev) middleware that the default setup picks up automatically. The starter ships one that removes trailing slashes. In production, statically generated pages are served before middleware runs, so it only applies to dynamic routes; see [Redirect Maps](/guides/redirect-maps).
 - `public` files are copied to the site root unchanged, such as images and fonts.
 - `waku.config.ts` configures Waku and Vite. The starter enables Tailwind CSS and React Compiler plugins.
 
@@ -64,23 +64,15 @@ Open `src/pages/index.tsx`:
 ```tsx
 // ./src/pages/index.tsx (excerpt)
 export default async function HomePage() {
-  const data = await getData();
+  const topics = await getTopics();
 
   return (
-    <div>
-      <title>{data.title}</title>
-      <h1 className="text-4xl font-bold tracking-tight">{data.headline}</h1>
-      <p>{data.body}</p>
-      <Counter />
-      <Link to="/about" className="mt-4 inline-block underline">
-        About page
-      </Link>
-    </div>
-  );
-}
+    <>
+      <title>Waku</title>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Welcome to Waku</h1>
 ```
 
-The content comes from a `getData` function defined below the component. Change its `body` text and save. The browser updates instantly without a full reload.
+Change the text of the heading and save. The browser updates instantly without a full reload.
 
 ## Commands
 

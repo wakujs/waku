@@ -733,7 +733,7 @@ See [Security](https://waku.gg/guides/security) for keeping these files private.
 
 ## Middleware
 
-In the default Waku setup, files in `./src/middleware` are automatically loaded as [Hono middleware](https://hono.dev/docs/guides/middleware). Each file should default export a function that returns a `MiddlewareHandler`.
+In the default Waku setup, files in `./src/middleware` are automatically loaded as [Hono middleware](https://hono.dev/docs/guides/middleware). Each file should default export a function that returns a `MiddlewareHandler`. The starter doesn't include `hono`, so run `npm install hono` for these imports.
 
 ```ts
 // ./src/middleware/logger.ts

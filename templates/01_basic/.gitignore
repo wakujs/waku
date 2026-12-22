@@ -1,5 +1,8 @@
 node_modules
 dist
+.vercel
+.wrangler
+netlify-functions
 .env*
 *.tsbuildinfo
 .cache

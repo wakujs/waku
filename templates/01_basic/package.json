@@ -12,7 +12,6 @@
     "format": "oxfmt"
   },
   "dependencies": {
-    "hono": "^5.0.3",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1",
@@ -20,7 +19,7 @@
   },
   "devDependencies": {
     "@rolldown/plugin-babel": "^0.3.2",
-    "@tailwindcss/vite": "4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.0",
