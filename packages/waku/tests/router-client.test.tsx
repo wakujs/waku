@@ -108,7 +108,8 @@ type IntersectionObserverMockInstance = IntersectionObserver & {
 const testHoisted = vi.hoisted(() => ({
   elements: {} as Record<string, unknown>,
   inner: null as
-    ((...args: unknown[]) => Promise<Record<string, unknown>>) | null,
+    | ((...args: unknown[]) => Promise<Record<string, unknown>>)
+    | null,
   prefetch: vi.fn(
     async (..._args: unknown[]): Promise<Record<string, unknown>> => ({}),
   ),
@@ -792,7 +793,8 @@ describe('router/client utilities', () => {
       },
     };
     let setSearch:
-      ReturnType<typeof useSetSearch<string, { tab: string }>> | undefined;
+      | ReturnType<typeof useSetSearch<string, { tab: string }>>
+      | undefined;
     const Probe = () => {
       setSearch = useSetSearch(descriptor);
       return null;
@@ -985,12 +987,14 @@ describe('useRouter + Link with context', () => {
     );
     const firstUrl = (
       (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+        | { url?: URL }
+        | undefined
     )?.url;
     expect(firstUrl?.href).toContain('/start?query=1');
     const secondUrl = (
       (changeRoute.mock.calls[1] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+        | { url?: URL }
+        | undefined
     )?.url;
     expect(secondUrl?.href).toContain('/start?query=2');
     expect(pushStateSpy).not.toHaveBeenCalled();
@@ -1070,7 +1074,8 @@ describe('useRouter + Link with context', () => {
     );
     const pushedUrl = (
       (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+        | { url?: URL }
+        | undefined
     )?.url;
     expect(pushedUrl?.href).toContain('/posts/a%20b%2Fc?tab=comments#top');
 
@@ -1187,7 +1192,8 @@ describe('useRouter + Link with context', () => {
       params: undefined as unknown,
       search: undefined as unknown,
       setSearch: undefined as
-        ReturnType<typeof useSetSearch<string, { tab: string }>> | undefined,
+        | ReturnType<typeof useSetSearch<string, { tab: string }>>
+        | undefined,
     };
     const Probe = () => {
       capture.params = useParams({ from: exactRoute.path, exactPath: true });
@@ -1420,7 +1426,8 @@ describe('useRouter + Link with context', () => {
     );
     const firstUrl = (
       (changeRoute.mock.calls[0] as unknown[] | undefined)?.[1] as
-        { url?: URL } | undefined
+        | { url?: URL }
+        | undefined
     )?.url;
     expect(firstUrl?.href).toContain('/next');
 
@@ -2261,10 +2268,12 @@ describe('Router integration', () => {
     );
 
     const rootProps = vi.mocked(Root).mock.calls[0]?.[0] as
-      Parameters<typeof Root>[0] | undefined;
+      | Parameters<typeof Root>[0]
+      | undefined;
     expect(rootProps?.initialRscPath).toBe(unstable_encodeRoutePath('/start'));
     const initialParams = rootProps?.initialRscParams as
-      URLSearchParams | undefined;
+      | URLSearchParams
+      | undefined;
     expect(initialParams).toBeDefined();
     expect(initialParams!.get('query')).toBe('a=1');
     expect(capture.router?.hash).toBe('#hash');

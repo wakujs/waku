@@ -116,7 +116,8 @@ type CollectPathsForStaticSlugPage<Page extends StaticSlugPage> = Page extends {
   path: infer Path extends string;
   render: 'static';
   staticPaths: infer StaticPaths extends
-    readonly string[] | ReadOnlyStringTupleList;
+    | readonly string[]
+    | ReadOnlyStringTupleList;
 }
   ? StaticPaths extends readonly string[]
     ? ReplaceSlugSet<NormalizePath<Path>, StaticPaths[number]>

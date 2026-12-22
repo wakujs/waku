@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import { env } from 'cloudflare:workers';
 import { queueState } from '../../queue-state.js';
 

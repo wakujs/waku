@@ -8,11 +8,10 @@ import {
   Slot_UNSTABLE as Slot,
 } from 'waku/minimal/client';
 import { unstable_cancelRender as cancelRender } from 'waku/minimal/server';
+import { App } from '@/components/app';
 import { CancelRender } from './components/cancel-render';
 import { DynamicIsland } from './components/dynamic-island';
 import { handleWeakPromise } from './weak-promise';
-// eslint-disable-next-line import/no-unresolved
-import { App } from '@/components/app';
 
 const cookieStorage = new AsyncLocalStorage<{
   count: number;

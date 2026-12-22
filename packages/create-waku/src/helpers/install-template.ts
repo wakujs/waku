@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
-import fse from 'fs-extra/esm';
+import { copySync } from 'fs-extra/esm';
 
 function hasPnpmWorkspace(dir: string): boolean {
   const packageJsonPath = path.join(dir, 'package.json');
@@ -69,7 +69,7 @@ export async function installTemplate(
     await fsPromises.readFile(newPackageJsonPath, 'utf-8'),
   );
 
-  fse.copySync(templateDir, root);
+  copySync(templateDir, root);
 
   if (packageManager === 'npm' || packageManager === 'bun') {
     if (supportsPackageExtensions(packageManager, packageManagerVersion)) {

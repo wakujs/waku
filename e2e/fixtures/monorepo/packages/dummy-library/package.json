@@ -1,13 +1,13 @@
 {
   "name": "dummy-library",
-  "type": "module",
   "version": "0.0.0",
+  "private": true,
   "description": "Dummy package for testing",
+  "type": "module",
   "exports": {
     "./entry-point": {
       "types": "./src/index.d.ts",
       "import": "./src/index.js"
     }
-  },
-  "private": true
+  }
 }

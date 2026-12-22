@@ -8,6 +8,7 @@ export default function Test({
 }) {
   // HACK record render time for testing purpose
   fs.mkdirSync('dist/e2e/render', { recursive: true });
+  // eslint-disable-next-line react-hooks/purity
   fs.writeFileSync(`dist/e2e/render/${title}.txt`, new Date().toISOString());
 
   return <div data-testid="title">{title}</div>;

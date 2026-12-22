@@ -1,23 +1,30 @@
 {
   "name": "waku",
-  "description": "⛩️ The minimal React framework",
   "version": "1.0.0-rc.7",
-  "type": "module",
-  "author": "Daishi Kato",
-  "homepage": "https://waku.gg",
+  "description": "⛩️ The minimal React framework",
   "keywords": [
-    "react",
+    "framework",
     "minimal",
-    "framework"
+    "react"
   ],
+  "homepage": "https://waku.gg",
+  "bugs": {
+    "url": "https://github.com/wakujs/waku/issues"
+  },
+  "license": "MIT",
+  "author": "Daishi Kato",
   "repository": {
     "type": "git",
     "url": "https://github.com/wakujs/waku.git",
     "directory": "packages/waku"
   },
-  "bugs": {
-    "url": "https://github.com/wakujs/waku/issues"
+  "bin": {
+    "waku": "./cli.js"
   },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "exports": {
     "./package.json": "./package.json",
     ".": {
@@ -78,12 +85,6 @@
       "default": "./dist/router/server.js"
     }
   },
-  "bin": {
-    "waku": "./cli.js"
-  },
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "dev": "swc src -d dist -w --strip-leading-paths",
     "test": "vitest run && pnpm run test:weak-promise",
@@ -92,10 +93,6 @@
     "compile": "rm -rf dist *.tsbuildinfo && pnpm run compile:code && pnpm run compile:types && cp ../../README.md .",
     "compile:code": "swc src -d dist --strip-leading-paths",
     "compile:types": "tsc --project tsconfig.json"
-  },
-  "license": "MIT",
-  "engines": {
-    "node": "^26.0.0 || ^24.0.0 || ^22.15.0"
   },
   "dependencies": {
     "@hono/aws-lambda": "^1.0.3",
@@ -124,5 +121,8 @@
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1"
+  },
+  "engines": {
+    "node": "^26.0.0 || ^24.0.0 || ^22.15.0"
   }
 }

@@ -23,7 +23,8 @@ declare global {
   var __WAKU_RSC_RELOAD_LISTENERS__: (() => void)[] | undefined;
   var __WAKU_REFETCH_RSC__: (() => void) | undefined;
   var __WAKU_TEST_FETCH_BODIES_BY_URL__:
-    Map<string, Promise<string | undefined>> | undefined;
+    | Map<string, Promise<string | undefined>>
+    | undefined;
 }
 
 const execAsync = promisify(exec);
