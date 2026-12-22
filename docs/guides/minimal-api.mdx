@@ -550,9 +550,10 @@ Important behavior:
 - Each `Root` owns its client store. Bare server function calls use the `Root`
   that was most recently mounted when the request starts.
 - A server function call sends the etags of the `Root`'s elements, so the server
-  can skip those slots. Right after the elements change, a call from a
-  descendant's `useEffect` sends none, and one from `useLayoutEffect` sends
-  those of the previous elements, so call server functions from `useEffect`.
+  can skip those slots. In an effect, use `useEffect`, not `useLayoutEffect`.
+  Right after the elements change, a call from a descendant's `useEffect` sends
+  no etags, so nothing is skipped, but one from `useLayoutEffect` sends those of
+  the previous elements, so the server can skip a slot the `Root` needs.
 - `Root` injects a `generator` meta tag. Charset and viewport are yours to
   declare.
 - For SSR or SSG, use `hydrateRoot(document, rootElement)` when `globalThis.__WAKU_HYDRATE__` is set. Hydration requires the streamed RSC payload supplied with Waku's rendered HTML; use `createRoot` for a fallback shell without it.
