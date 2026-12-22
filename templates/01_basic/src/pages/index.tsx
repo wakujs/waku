@@ -1,7 +1,7 @@
 import { Link } from 'waku';
 import { Card } from '../components/card';
 import { Counter } from '../components/counter';
-import { getTopics } from '../lib/topics';
+import { getTopics } from '../data/topics';
 
 export default async function HomePage() {
   const topics = await getTopics();

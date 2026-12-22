@@ -51,7 +51,7 @@ Open [http://localhost:8080](http://localhost:8080) and check the two pages from
 - `/built` shows the moment the build ran, and reloading never changes it. The page executed once, during `npm run build`; you are now being served its artifact.
 - `/now` shows a new timestamp on every reload. The page executes on each request, and Waku does not implicitly cache the result.
 
-This is the whole freshness model, observed: **static at build time, fresh at request time**. To update prerendered content, such as a blog post in `src/lib/posts.ts`, run `npm run build` again: a rebuild produces new artifacts. Restart `npm run start` afterwards, because the running server still refers to the previous build.
+This is the whole freshness model, observed: **static at build time, fresh at request time**. To update prerendered content, such as a blog post in `src/data/posts.ts`, run `npm run build` again: a rebuild produces new artifacts. Restart `npm run start` afterwards, because the running server still refers to the previous build.
 
 The server listens on all network interfaces, which a container needs, so other machines on your network can reach it. Run `npm run start -- --host localhost` to keep it to your machine.
 

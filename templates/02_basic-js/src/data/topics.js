@@ -2,7 +2,7 @@ const topics = [
   {
     slug: 'pages',
     title: 'Pages and layouts',
-    body: 'Each file in src/pages becomes a page. This page comes from topics/[slug].jsx, and its data from src/lib/topics.js.',
+    body: 'Each file in src/pages becomes a page. This page comes from topics/[slug].jsx, and its data from src/data/topics.js.',
     guide: 'https://waku.gg/guides/pages-and-layouts',
   },
   {

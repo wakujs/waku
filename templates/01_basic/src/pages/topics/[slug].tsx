@@ -1,6 +1,6 @@
 import { Link } from 'waku';
 import type { PageProps } from 'waku/router';
-import { getTopic, getTopics } from '../../lib/topics';
+import { getTopic, getTopics } from '../../data/topics';
 
 export default async function TopicPage({ params: { slug } }: PageProps<'/topics/[slug]'>) {
   const topic = await getTopic(slug);

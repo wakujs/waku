@@ -14,7 +14,7 @@ This project was created with [`create-waku`](https://www.npmjs.com/package/crea
 
 - `src/pages` contains the pages. Each file becomes a route.
 - `src/components` contains the components that the pages use.
-- `src/lib` contains the code that loads data.
+- `src/data` contains the data and the code that loads it.
 - `public` contains the files that are served as they are.
 
 ## Static and dynamic pages

@@ -118,7 +118,7 @@ Record the redirect after the mutation completes, then return:
 // src/pages/posts/new.tsx
 import { unstable_createRouteHref as createRouteHref } from 'waku/router';
 import { requestRedirect } from 'waku/router/server';
-import { createPost } from '../../lib/posts';
+import { createPost } from '../../data/posts';
 
 const postHref = createRouteHref({ path: '/posts/[slug]' });
 
@@ -158,7 +158,7 @@ Use `requestNotFound` in a dynamic route when it matches but the backing data do
 // src/pages/posts/[slug].tsx
 import type { PageProps } from 'waku/router';
 import { requestNotFound } from 'waku/router/server';
-import { getPost } from '../../lib/posts';
+import { getPost } from '../../data/posts';
 
 export default async function PostPage({ params: { slug } }: PageProps<'/posts/[slug]'>) {
   const post = await getPost(slug);

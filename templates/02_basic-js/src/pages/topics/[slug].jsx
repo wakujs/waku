@@ -1,5 +1,5 @@
 import { Link } from 'waku';
-import { getTopic, getTopics } from '../../lib/topics';
+import { getTopic, getTopics } from '../../data/topics';
 
 export default async function TopicPage({ params: { slug } }) {
   const topic = await getTopic(slug);
