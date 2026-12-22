@@ -59,27 +59,51 @@ test('reads immutable etags from the elements payload', async () => {
   expect(await renderHtml()).toContain('<p>true</p>');
 });
 
-const renderPayload = async (payload: Uint8Array) => {
+const renderFlightData = async (rscStream: ReadableStream<Uint8Array>) => {
   mocks.createFromReadableStream
     .mockReturnValueOnce(Promise.resolve({}))
     .mockReturnValueOnce(Promise.resolve(<p>html</p>));
-  const html = await renderHtml(bytesToStream(payload));
-  const chunks: BlobPart[] = [];
+  const html = await renderHtml(rscStream);
+  const flightData: BlobPart[] = [];
   for (const [, script] of html.matchAll(/<script>(.*?)<\/script>/gs)) {
-    new Function('self', script!)({ __FLIGHT_DATA: chunks });
+    new Function('self', script!)({ __FLIGHT_DATA: flightData });
   }
-  return new Blob(chunks).bytes();
+  return flightData;
 };
 
-test('delivers a large binary payload', async () => {
-  const payload = new Uint8Array(200_000).fill(0x80);
-  expect(await renderPayload(payload)).toEqual(payload);
+test('delivers a large payload that is not UTF-8', async () => {
+  const payload = new Uint8Array(200_000).fill(0x61);
+  // the first byte of a multibyte character, at the end of the first batch
+  payload[0x7fff] = 0xc2;
+  const flightData = await renderFlightData(bytesToStream(payload));
+  expect(await new Blob(flightData).bytes()).toEqual(payload);
 });
 
-test('delivers binary data after large multibyte text', async () => {
-  // rsc-html-stream drops the start of a character that is split before a binary chunk.
-  // The leading "a" puts every offset that is a multiple of 4 inside a character.
-  const text = new TextEncoder().encode('a' + '\u{1f600}'.repeat(50_000));
-  const payload = new Uint8Array([...text, 0xff]);
-  expect(await renderPayload(payload)).toEqual(payload);
+test('delivers large multibyte text as text before binary data', async () => {
+  // the leading "a" puts every offset that is a multiple of 4 inside a character
+  const text = 'a' + '\u{1f600}'.repeat(50_000);
+  const payload = new Uint8Array([...new TextEncoder().encode(text), 0xff]);
+  const flightData = await renderFlightData(bytesToStream(payload));
+  expect(await new Blob(flightData).bytes()).toEqual(payload);
+  expect(flightData.slice(0, -1).every((data) => typeof data === 'string')).toBe(true);
+});
+
+test('delivers a character that arrives in two parts', async () => {
+  // the second part starts with the header of its own row, as in a stream of bytes
+  const parts = [new Uint8Array([0x31, 0x3a, 0xe3, 0x81]), new Uint8Array([0x31, 0x3a, 0x82])];
+  const rscStream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const part = parts.shift();
+      if (part) {
+        controller.enqueue(part);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      } else {
+        controller.close();
+      }
+    },
+  });
+  const flightData = await renderFlightData(rscStream);
+  expect(await new Blob(flightData).bytes()).toEqual(
+    new Uint8Array([0x31, 0x3a, 0xe3, 0x81, 0x31, 0x3a, 0x82]),
+  );
 });
