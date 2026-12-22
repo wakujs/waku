@@ -74,6 +74,25 @@ export default async function HomePage() {
 
 Change the text of the heading and save. The browser updates instantly without a full reload.
 
+## Start from an example
+
+The [waku-examples](https://github.com/wakujs/waku-examples) repository has small apps that each show one topic. Pass an example's path to `--example` to create a project from it:
+
+```sh
+npm create waku@latest -- --example fs-router/form
+```
+
+| Example                      | What it shows                                                         |
+| ---------------------------- | --------------------------------------------------------------------- |
+| `fs-router/form`             | Forms with server functions                                           |
+| `fs-router/data-fetching`    | Async server components that fetch data                               |
+| `fs-router/css-modules`      | Styling with CSS Modules                                              |
+| `fs-router/jotai`            | Shared client state with Jotai                                        |
+| `fs-router/cloudflare`       | Deployment to Cloudflare Workers                                      |
+| `fs-router/nextjs-dashboard` | A dashboard with authentication and a database, migrated from Next.js |
+
+`--example` also accepts the URL of a GitHub repository, or of a folder in one.
+
 ## Commands
 
 - `npm run dev` starts the development server at [http://localhost:3000](http://localhost:3000)

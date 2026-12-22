@@ -23,6 +23,12 @@ Start a new Waku project with the `create` command for your preferred package ma
 npm create waku@latest
 ```
 
+To start from one of the [examples](https://github.com/wakujs/waku-examples) instead, pass its path:
+
+```sh
+npm create waku@latest -- --example fs-router/form
+```
+
 #### Commands
 
 - `waku dev` to start the local development server

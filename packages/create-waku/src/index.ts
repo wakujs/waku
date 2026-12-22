@@ -26,7 +26,7 @@ const commands = {
   pnpm: {
     install: 'pnpm install',
     dev: 'pnpm dev',
-    create: 'pnpm create waku',
+    create: 'pnpm create waku@latest',
   },
   yarn: {
     install: 'yarn',
@@ -36,20 +36,21 @@ const commands = {
   npm: {
     install: 'npm install',
     dev: 'npm run dev',
-    create: 'npm create waku',
+    create: 'npm create waku@latest',
   },
   bun: {
     install: 'bun install',
     dev: 'bun dev',
-    create: 'bun create waku',
+    create: 'bun create waku@latest',
   },
 }[packageManager];
 
 const templateRoot = path.join(fileURLToPath(import.meta.url), '../../templates');
 
 // FIXME is there a better way with prompts?
-const { values } = parseArgs({
+const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
+  allowPositionals: true,
   options: {
     choose: {
       type: 'boolean',
@@ -104,15 +105,27 @@ async function doPrompts() {
     process.exit(1);
   }
 
+  if (positionals.length > 1) {
+    p.cancel(
+      `${pc.red('✖')} Unexpected argument "${positionals[1]}". ` +
+        `With npm, put the options after "--".`,
+    );
+    process.exit(1);
+  }
+
   const defaultProjectName = 'waku-project';
-  let targetDir = values['project-name'] || defaultProjectName;
+  const projectName =
+    values['project-name'] ??
+    positionals[0] ??
+    (process.stdin.isTTY ? undefined : defaultProjectName);
+  let targetDir = projectName || defaultProjectName;
 
   try {
     const results = await p.group(
       {
         projectName: () => {
-          if (values['project-name'] !== undefined) {
-            return Promise.resolve(values['project-name']);
+          if (projectName !== undefined) {
+            return Promise.resolve(projectName);
           }
           return p.text({
             defaultValue: targetDir,
@@ -184,12 +197,12 @@ async function doPrompts() {
 
 function displayUsage() {
   console.log(`
-Usage: ${commands.create} [options]
+Usage: ${commands.create} [project-name] ${packageManager === 'npm' ? '-- ' : ''}[options]
 
 Options:
   --choose              Choose from the template list
   --template            Specify a template
-  --example             Specify an example use as a template
+  --example             Specify an example, such as fs-router/form or a GitHub URL
   --project-name        Specify a project name
   --skip-install        Skip installation of dependencies
   --help                Display this help message
@@ -213,9 +226,9 @@ async function notifyUpdate() {
     .catch(() => {});
   if (typeof latest === 'string' && version.localeCompare(latest, 'en-US', { numeric: true }) < 0) {
     console.log(`A new version of 'create-waku' is available!`);
-    console.log('You can update by running: ');
+    console.log('You can use it by running: ');
     console.log();
-    console.log(`    npm i -g create-waku`);
+    console.log(`    ${commands.create}`);
   }
 }
 
