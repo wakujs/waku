@@ -428,18 +428,15 @@ describe('create-waku CLI with args', () => {
     'accepts example option %s from command line',
     { timeout: 30000, retry: process.env.CI ? 3 : 0 },
     (example) => {
-      const { stdout } = run(
-        ['--project-name', projectName, '--example', example, '--skip-install'],
-        {
-          cwd: import.meta.dirname,
-          env: {
-            NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'github-token-preload.js')).href}`,
-          },
-          timeout: 30000,
-          reject: false,
+      run(['--project-name', projectName, '--example', example, '--skip-install'], {
+        cwd: import.meta.dirname,
+        env: {
+          NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'github-token-preload.js')).href}`,
         },
-      );
-      expect(stdout).toContain('Setting up project...');
+        timeout: 30000,
+        reject: false,
+      });
+      expect(fs.readdirSync(genPath)).toContain('package.json');
     },
   );
 
