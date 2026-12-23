@@ -297,6 +297,7 @@ async function init() {
       console.log(`${pc.bold(pc.green(commands.install))}`);
       console.log(`${pc.bold(pc.green(commands.dev))}`);
       console.log();
+      process.exitCode = 1;
     } else {
       console.log(`\nDone. Now run:\n`);
       console.log(`${pc.bold(pc.green(`cd ${targetDir}`))}`);
@@ -310,4 +311,5 @@ init()
   .then(notifyUpdate)
   .catch((e) => {
     console.log(e);
+    process.exitCode = 1;
   });
