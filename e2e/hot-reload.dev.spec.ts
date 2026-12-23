@@ -188,6 +188,46 @@ test.describe('hot reload', () => {
     await expect(page.getByText('Client ready')).toBeVisible();
   });
 
+  test('shows an error thrown by a static page', async ({ page }) => {
+    const overlay = page.locator('vite-error-overlay');
+    createFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      "export default async function BrokenPage() {\n  throw new Error('first error');\n}\n",
+    );
+    const response = await page.goto(`http://localhost:${port}/broken`);
+    expect(response?.status()).toBe(500);
+    await expect(overlay).toContainText('first error');
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      "throw new Error('first error');",
+      'return <p>Repaired</p>;',
+    );
+    await expect(page.getByText('Repaired')).toBeVisible();
+    await expect(overlay).toHaveCount(0);
+    await waitForHydration(page);
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      'return <p>Repaired</p>;',
+      "throw new Error('second error');",
+    );
+    await expectNoFullReloadFor(page);
+    await expect(overlay).toContainText('second error');
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      "throw new Error('second error');",
+      'return <p>Repaired again</p>;',
+    );
+    await expect(page.getByText('Repaired again')).toBeVisible();
+    await expect(overlay).toHaveCount(0);
+  });
+
   test('css modules', async ({ page }) => {
     await page.goto(`http://localhost:${port}/css-modules`);
     await waitForHydration(page);

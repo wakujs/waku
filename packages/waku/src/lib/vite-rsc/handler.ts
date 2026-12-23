@@ -65,6 +65,16 @@ const loadServerFunction = async (id: string) => {
   }
 };
 
+const DEV_ERROR_HTML = `<!doctype html>
+<title>Internal Server Error</title>
+<body>Internal Server Error</body>
+<script type="module">
+import { createHotContext } from '${config.basePath}@vite/client';
+const hot = createHotContext('/waku-dev-error');
+hot.on('rsc:update', () => location.reload());
+hot.send('waku:dev-error');
+</script>`;
+
 const toProcessRequest =
   (handleRequest: HandleRequest): ProcessRequest =>
   async (req) => {
@@ -123,6 +133,16 @@ const toProcessRequest =
         return e;
       } else {
         console.warn(sanitizeLog(e));
+        // The caller of a server function handles its error
+        if (import.meta.hot && e instanceof Error && input?.type !== 'call') {
+          import.meta.hot.send('waku:dev-error', { message: e.message, stack: e.stack ?? '' });
+          if (req.headers.get('accept')?.includes('text/html')) {
+            return new Response(DEV_ERROR_HTML, {
+              status: 500,
+              headers: { 'content-type': 'text/html; charset=utf-8' },
+            });
+          }
+        }
         return new Response('Internal Server Error', { status: 500 });
       }
     } finally {

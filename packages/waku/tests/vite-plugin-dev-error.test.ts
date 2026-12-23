@@ -1,0 +1,61 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import rsc from '@vitejs/plugin-rsc';
+import type { ErrorPayload } from 'vite';
+import { createServer, isRunnableDevEnvironment, normalizePath } from 'vite';
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { devErrorPlugin } from '../src/lib/vite-plugins/dev-error.js';
+
+const reportModuleError = async (file: string, source: string) => {
+  const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), 'waku-dev-error-')));
+  // macOS keeps temporary folders under `/private`, so the root can have the name of privateDir
+  const root = normalizePath(path.join(tempDir, 'private/app'));
+  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  writeFileSync(path.join(root, file), source);
+  const server = await createServer({
+    root,
+    configFile: false,
+    logLevel: 'silent',
+    server: { middlewareMode: true, ws: false },
+    plugins: [rsc({ serverHandler: false }), devErrorPlugin({ privateDir: 'private' })],
+  });
+  onTestFinished(async () => {
+    await server.close();
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+  const sendToBrowser = vi.spyOn(server.environments.client.hot, 'send');
+  const environment = server.environments.rsc!;
+  if (!isRunnableDevEnvironment(environment)) {
+    throw new Error('expected a runnable environment');
+  }
+  const error: Error = await environment.runner.import(`/${file}`).then(
+    () => {
+      throw new Error('expected the module to fail');
+    },
+    (e) => e,
+  );
+  environment.hot.api.innerEmitter.emit(
+    'waku:dev-error',
+    { message: error.message, stack: error.stack },
+    { send: () => {} },
+  );
+  expect(sendToBrowser).toHaveBeenCalledOnce();
+  return sendToBrowser.mock.calls[0]![0] as unknown as ErrorPayload;
+};
+
+test('sends the message and the stack of an error', async () => {
+  const payload = await reportModuleError('src/page.ts', "throw new Error('no such post');");
+  expect(payload.type).toBe('error');
+  expect(payload.err.message).toBe('no such post');
+  expect(payload.err.stack).toContain('src/page.ts');
+});
+
+test.each(['private/secret.ts', 'private/secret.mjs'])(
+  'keeps the source of %s from the browser',
+  async (file) => {
+    const payload = await reportModuleError(file, 'export const secret = 1 +;');
+    expect(payload.err.message).toContain('See the terminal');
+    expect(JSON.stringify(payload)).not.toContain('secret = 1');
+  },
+);
