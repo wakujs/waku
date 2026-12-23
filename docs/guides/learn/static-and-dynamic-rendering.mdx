@@ -84,7 +84,7 @@ Reload `/built` and the timestamp does not change: even in development, a static
 
 ## Prerender dynamic segments with staticPaths
 
-The blog post page from the previous chapters is `render: 'dynamic'`, executing on every request. But blog posts are stable content, ideal for prerendering. A segment route can be static if you provide the list of paths to prerender. In `src/pages/blog/[slug].tsx`, replace the `getConfig` export (and add `getPosts` to the existing import from `../../lib/posts`):
+The blog post page from the previous chapters is `render: 'dynamic'`, executing on every request. But blog posts are stable content, ideal for prerendering. A segment route can be static if you provide the list of paths to prerender. In `src/pages/blog/[slug].tsx`, replace the `getConfig` export (and add `getPosts` to the existing import from `../../data/posts`):
 
 ```tsx
 export const getConfig = async () => {

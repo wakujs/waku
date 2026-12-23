@@ -26,7 +26,7 @@ cd waku-project
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser. You should see a small demo app with an interactive counter.
+Open [http://localhost:3000](http://localhost:3000) in your browser. You should see a small static site made of React Server Components, with an interactive counter.
 
 ## Project structure
 
@@ -37,11 +37,12 @@ waku-project/
 ├── public/            # static assets served as-is
 ├── src/
 │   ├── components/    # reusable React components
-│   ├── middleware/    # optional server middleware
+│   ├── data/          # data and the code that loads it
 │   ├── pages/         # file-based routes
 │   │   ├── _layout.tsx
-│   │   ├── about.tsx
-│   │   └── index.tsx
+│   │   ├── 404.tsx
+│   │   ├── index.tsx
+│   │   └── topics/[slug].tsx
 │   ├── global.d.ts
 │   └── styles.css
 ├── package.json
@@ -51,7 +52,6 @@ waku-project/
 
 - `src/pages` is the router: each file becomes a route, and `_layout.tsx` wraps the pages next to and below it.
 - `src/components` holds regular React components that pages import.
-- `src/middleware` contains optional [Hono](https://hono.dev) middleware that the default setup picks up automatically. The starter ships one that removes trailing slashes. In production, statically generated pages are served before middleware runs, so it only applies to dynamic routes; see [Redirect Maps](/guides/redirect-maps).
 - `public` files are copied to the site root unchanged, such as images and fonts.
 - `waku.config.ts` configures Waku and Vite. The starter enables Tailwind CSS and React Compiler plugins.
 
@@ -64,29 +64,46 @@ Open `src/pages/index.tsx`:
 ```tsx
 // ./src/pages/index.tsx (excerpt)
 export default async function HomePage() {
-  const data = await getData();
+  const topics = await getTopics();
 
   return (
-    <div>
-      <title>{data.title}</title>
-      <h1 className="text-4xl font-bold tracking-tight">{data.headline}</h1>
-      <p>{data.body}</p>
-      <Counter />
-      <Link to="/about" className="mt-4 inline-block underline">
-        About page
-      </Link>
-    </div>
+    <>
+      <title>Waku</title>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Welcome to Waku</h1>
+      {/* ... */}
+    </>
   );
 }
 ```
 
-The content comes from a `getData` function defined below the component. Change its `body` text and save. The browser updates instantly without a full reload.
+Change the text of the heading and save. The browser updates instantly without a full reload.
+
+## Start from an example
+
+The [waku-examples](https://github.com/wakujs/waku-examples) repository has small apps that each show one topic. Pass an example's path to `--example` to create a project from it:
+
+```sh
+npm create waku@latest -- --example fs-router/form
+```
+
+| Example                      | What it shows                                                         |
+| ---------------------------- | --------------------------------------------------------------------- |
+| `fs-router/form`             | Forms with server functions                                           |
+| `fs-router/data-fetching`    | Async server components that fetch data                               |
+| `fs-router/css-modules`      | Styling with CSS Modules                                              |
+| `fs-router/jotai`            | Shared client state with Jotai                                        |
+| `fs-router/cloudflare`       | Deployment to Cloudflare Workers                                      |
+| `fs-router/nextjs-dashboard` | A dashboard with authentication and a database, migrated from Next.js |
+
+`--example` also accepts the URL of a GitHub repository, or of a folder in one.
 
 ## Commands
 
 - `npm run dev` starts the development server at [http://localhost:3000](http://localhost:3000)
 - `npm run build` creates a production build in `dist`
 - `npm run start` serves the production build at [http://localhost:8080](http://localhost:8080)
+- `npm run lint` checks the code with [Oxlint](https://oxc.rs/docs/guide/usage/linter), including the React hooks and React Compiler rules
+- `npm run format` formats the files with [Oxfmt](https://oxc.rs/docs/guide/usage/formatter)
 
 ## Next Step
 

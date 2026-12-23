@@ -81,7 +81,7 @@ export async function installTemplate(
     await fsPromises.writeFile(
       path.join(root, 'pnpm-workspace.yaml'),
       `packageExtensions:
-  "react-server-dom-webpack@*":
+  'react-server-dom-webpack@*':
     peerDependenciesMeta:
       webpack:
         optional: true
@@ -98,7 +98,7 @@ export async function installTemplate(
       },
       null,
       2,
-    ),
+    ) + '\n',
   );
 
   if (existsSync(path.join(root, 'gitignore'))) {

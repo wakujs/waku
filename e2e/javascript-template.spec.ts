@@ -22,43 +22,19 @@ test.describe('javascript template', () => {
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
     await expect(page).toHaveTitle('Waku');
-    await expect(page.getByRole('heading', { level: 1, name: 'Waku', exact: true })).toBeVisible();
-    await expect(page.getByText('Hello world!')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Waku' })).toBeVisible();
 
-    await expect(page.getByText('Count: 0')).toBeVisible();
-    await page.getByRole('button', { name: 'Increment' }).click();
-    await expect(page.getByText('Count: 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Count: 0' }).click();
+    await expect(page.getByRole('button', { name: 'Count: 1' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'About page' }).click();
-    await expect(page).toHaveURL(`http://localhost:${port}/about`);
-    await expect(page.getByRole('heading', { level: 1, name: 'About Waku' })).toBeVisible();
+    await page.getByRole('link', { name: 'Pages and layouts' }).click();
+    await expect(page).toHaveURL(`http://localhost:${port}/topics/pages`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Pages and layouts' })).toBeVisible();
   });
 
-  test(
-    'redirects trailing slashes via managed middleware in dev',
-    { tag: '@dev' },
-    async ({ request }) => {
-      const response = await request.get(`http://localhost:${port}/about/`, {
-        maxRedirects: 0,
-      });
-      expect(response.status()).toBe(301);
-      expect(response.headers().location).toBe('/about');
-      const doubleSlash = await request.get(`http://localhost:${port}//example.com/`, {
-        maxRedirects: 0,
-      });
-      expect(doubleSlash.status()).toBe(301);
-      expect(doubleSlash.headers().location).toBe('/example.com');
-    },
-  );
-
-  test(
-    'serves the static trailing-slash page in production',
-    { tag: '@prd' },
-    async ({ request }) => {
-      const response = await request.get(`http://localhost:${port}/about/`, {
-        maxRedirects: 0,
-      });
-      expect(response.status()).toBe(200);
-    },
-  );
+  test('renders the 404 page for an unknown topic', async ({ page }) => {
+    const response = await page.goto(`http://localhost:${port}/topics/unknown`);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  });
 });
