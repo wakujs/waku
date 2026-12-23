@@ -168,7 +168,7 @@ const sessionMiddleware = (): MiddlewareHandler => {
 export default sessionMiddleware;
 ```
 
-In the default setup, Waku loads files in `src/middleware` automatically. With your own `src/waku.server.tsx`, pass them to the adapter; see [Middleware](/guides/middleware).
+In the default setup, Waku loads files in `src/middleware` automatically. With your own `src/waku.server.tsx`, pass them to the adapter; see [Middleware](/guides/middleware). The example imports from `hono`, so run `npm install hono` first.
 
 Keep any request-scoped store small and request-specific. Do not store values that should outlive the request.
 

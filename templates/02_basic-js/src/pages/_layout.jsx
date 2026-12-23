@@ -1,38 +1,34 @@
 import '../styles.css';
-import { Footer } from '../components/footer';
-import { Header } from '../components/header';
+import { Link } from 'waku';
 
 export default async function RootLayout({ children }) {
-  const data = await getData();
-
   return (
-    <div className="font-['Nunito']">
-      <meta name="description" content={data.description} />
-      <link rel="icon" type="image/png" href={data.icon} />
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;1,400;1,700&display=swap"
-        precedence="font"
-      />
-      <Header />
-      <main className="m-6 flex items-center *:min-h-64 *:min-w-64 lg:m-0 lg:min-h-svh lg:justify-center">
-        {children}
-      </main>
-      <Footer />
+    <div className="min-h-svh bg-gray-50 text-gray-900">
+      <meta name="description" content="An internet website!" />
+      <link rel="icon" type="image/png" href="/images/favicon.png" />
+      <div className="mx-auto max-w-5xl px-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 py-6">
+          <Link to="/" className="flex items-center gap-2 font-semibold">
+            <img src="/images/favicon.png" alt="" width={24} height={24} />
+            Waku starter
+          </Link>
+          <nav className="flex gap-5 text-sm text-gray-600">
+            <a href="https://waku.gg/guides" className="hover:text-gray-900">
+              Docs
+            </a>
+            <a href="https://github.com/wakujs/waku-examples" className="hover:text-gray-900">
+              Examples
+            </a>
+            <a href="https://discord.gg/MrQdmzd" className="hover:text-gray-900">
+              Discord
+            </a>
+          </nav>
+        </header>
+        <main className="py-12 sm:py-20">{children}</main>
+      </div>
     </div>
   );
 }
-
-const getData = async () => {
-  const data = {
-    description: 'An internet website!',
-    icon: '/images/favicon.png',
-  };
-
-  return data;
-};
 
 export const getConfig = async () => {
   return {

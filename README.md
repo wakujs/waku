@@ -23,6 +23,12 @@ Start a new Waku project with the `create` command for your preferred package ma
 npm create waku@latest
 ```
 
+To start from one of the [examples](https://github.com/wakujs/waku-examples) instead, pass its path:
+
+```sh
+npm create waku@latest -- --example fs-router/form
+```
+
 #### Commands
 
 - `waku dev` to start the local development server
@@ -733,7 +739,7 @@ See [Security](https://waku.gg/guides/security) for keeping these files private.
 
 ## Middleware
 
-In the default Waku setup, files in `./src/middleware` are automatically loaded as [Hono middleware](https://hono.dev/docs/guides/middleware). Each file should default export a function that returns a `MiddlewareHandler`.
+In the default Waku setup, files in `./src/middleware` are automatically loaded as [Hono middleware](https://hono.dev/docs/guides/middleware). Each file should default export a function that returns a `MiddlewareHandler`. The starter doesn't include `hono`, so run `npm install hono` for these imports.
 
 ```ts
 // ./src/middleware/logger.ts

@@ -75,7 +75,7 @@ This direct shape is useful for learning the contract, but most production adapt
 
 ## Hono-Based Adapter
 
-The built-in Waku adapters use Hono internally. That gives them a common middleware shape and lets managed-mode `src/middleware` modules run consistently.
+The built-in Waku adapters use Hono internally. That gives them a common middleware shape and lets managed-mode `src/middleware` modules run consistently. To build your own the same way, run `npm install hono` first.
 
 ```ts
 import type { MiddlewareHandler } from 'hono';
