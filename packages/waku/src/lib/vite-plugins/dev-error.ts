@@ -4,9 +4,21 @@ import { normalizePath } from 'vite';
 import { joinPath } from '../utils-isomorphic/path.js';
 
 export function devErrorPlugin({ privateDir }: { privateDir: string }): Plugin {
+  const virtualModule = 'virtual:vite-rsc-waku/dev-error';
   return {
     name: 'waku:vite-plugins:dev-error',
     apply: 'serve',
+    resolveId(source) {
+      return source === virtualModule ? '\0' + virtualModule : undefined;
+    },
+    load(id) {
+      if (id === '\0' + virtualModule) {
+        return `
+import.meta.hot.on('rsc:update', () => location.reload());
+import.meta.hot.send('waku:dev-error');
+`;
+      }
+    },
     configureServer(server) {
       const { client, rsc } = server.environments;
       const { root } = server.config;

@@ -68,12 +68,7 @@ const loadServerFunction = async (id: string) => {
 const DEV_ERROR_HTML = `<!doctype html>
 <title>Internal Server Error</title>
 <body>Internal Server Error</body>
-<script type="module">
-import { createHotContext } from ${JSON.stringify(config.basePath + '@vite/client')};
-const hot = createHotContext('/waku-dev-error');
-hot.on('rsc:update', () => location.reload());
-hot.send('waku:dev-error');
-</script>`;
+<script type="module" src="${import.meta.env.BASE_URL}@id/virtual:vite-rsc-waku/dev-error"></script>`;
 
 const toProcessRequest =
   (handleRequest: HandleRequest): ProcessRequest =>
