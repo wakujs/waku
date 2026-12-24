@@ -1,0 +1,26 @@
+{
+  "name": "cloudflare-durable-objects",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "waku dev",
+    "build": "waku build",
+    "start": "wrangler dev",
+    "deploy": "waku build && wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^5.0.3",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1",
+    "react-server-dom-webpack": "~19.3.1",
+    "waku": "latest",
+    "wrangler": "^4.173.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3"
+  }
+}
