@@ -68,7 +68,7 @@ const loadServerFunction = async (id: string) => {
 const DEV_ERROR_HTML = `<!doctype html>
 <title>Internal Server Error</title>
 <body>Internal Server Error</body>
-<script type="module" src="${import.meta.env.BASE_URL}@id/virtual:vite-rsc-waku/dev-error"></script>`;
+<script type="module" src="${import.meta.env.BASE_URL.replaceAll('&', '&amp;')}@id/virtual:vite-rsc-waku/dev-error"></script>`;
 
 const toProcessRequest =
   (handleRequest: HandleRequest): ProcessRequest =>
