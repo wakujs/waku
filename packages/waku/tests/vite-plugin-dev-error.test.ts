@@ -45,11 +45,25 @@ const reportModuleError = async (file: string, source: string, privateDir = 'pri
   return sendToBrowser.mock.calls[0]![0] as unknown as ErrorPayload;
 };
 
-test('sends the message and the stack of an error', async () => {
-  const payload = await reportModuleError('src/page.ts', "throw new Error('no such post');");
-  expect(payload.type).toBe('error');
-  expect(payload.err.message).toBe('no such post');
-  expect(payload.err.stack).toContain('src/page.ts');
+test.each(['src/page.ts', 'src/my-private/page.ts'])(
+  'sends the message and the stack of an error in %s',
+  async (file) => {
+    const payload = await reportModuleError(file, "throw new Error('no such post');");
+    expect(payload.type).toBe('error');
+    expect(payload.err.message).toBe('no such post');
+    expect(payload.err.stack).toContain(file);
+  },
+);
+
+test('sends a compile error without terminal colors', async () => {
+  vi.stubEnv('NO_COLOR', undefined);
+  vi.stubEnv('FORCE_COLOR', '1');
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+  const payload = await reportModuleError('src/page.ts', 'export const page = 1 +;');
+  expect(payload.err.message).toContain('export const page = 1 +;');
+  expect(JSON.stringify(payload)).not.toContain('\\u001b');
 });
 
 test.each([

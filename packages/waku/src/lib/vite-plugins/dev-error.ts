@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from 'node:util';
 import type { ErrorPayload, Plugin } from 'vite';
 import { normalizePath } from 'vite';
 import { joinPath } from '../utils-isomorphic/path.js';
@@ -11,11 +12,19 @@ export function devErrorPlugin({ privateDir }: { privateDir: string }): Plugin {
       const { root } = server.config;
       const privatePath = joinPath(privateDir).replace(/^(\.\.\/)+/, '') + '/';
       let payload: ErrorPayload | undefined;
-      rsc!.hot.on('waku:dev-error', (err: { message: string; stack: string }) => {
-        const text = normalizePath(err.message + err.stack).replaceAll(root + '/', '');
+      rsc!.hot.on('waku:dev-error', (data: { message: string; stack: string }) => {
+        const err = {
+          message: stripVTControlCharacters(data.message),
+          stack: stripVTControlCharacters(data.stack),
+        };
+        const text = normalizePath(`${err.message}\n${err.stack}`).replaceAll(root + '/', '/');
+        const namesPrivateFile = text
+          .split(privatePath)
+          .slice(0, -1)
+          .some((before) => !/[\w.-]$/.test(before));
         payload = {
           type: 'error',
-          err: text.includes(privatePath)
+          err: namesPrivateFile
             ? { message: `This error names a file in ${privatePath}. See the terminal.`, stack: '' }
             : err,
         };
