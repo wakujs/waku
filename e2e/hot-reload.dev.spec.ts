@@ -228,6 +228,25 @@ test.describe('hot reload', () => {
     await expect(overlay).toHaveCount(0);
   });
 
+  test('recovers from an error thrown by a dynamic page', async ({ page }) => {
+    await page.goto(`http://localhost:${port}/about`);
+    await waitForHydration(page);
+    modifyFile(standaloneDir, 'src/pages/about.tsx', "render: 'static'", "render: 'dynamic'");
+    await expectNoFullReloadFor(page);
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/about.tsx',
+      'return (',
+      "throw new Error('dynamic error');\n  return (",
+    );
+    await expectNoFullReloadFor(page);
+    await expect(page.getByText('dynamic error')).toBeVisible();
+
+    modifyFile(standaloneDir, 'src/pages/about.tsx', "throw new Error('dynamic error');\n", '');
+    await expect(page.getByTestId('home')).toBeVisible();
+  });
+
   test('css modules', async ({ page }) => {
     await page.goto(`http://localhost:${port}/css-modules`);
     await waitForHydration(page);
