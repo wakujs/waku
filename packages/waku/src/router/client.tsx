@@ -99,7 +99,8 @@ const useRouterOrThrow = () => {
  * `back`, `forward`, `prefetch`).
  *
  * `push` / `replace` settle as described on their return type: handled
- * navigation, not paint-finished. `reload` refetches the current location.
+ * navigation, not paint-finished. `reload` refetches the current location and
+ * keeps the scroll position; call `window.scrollTo(0, 0)` to go to the top.
  * `prefetch` warms a route for a later navigation or reload; `<Link>`
  * prefetching is automatic and skips the route already on screen.
  */
@@ -131,7 +132,7 @@ export function useRouter() {
   const reload = useCallback(async () => {
     const url = new URL(window.location.href);
     await dispatchChangeRoute(changeRoute, parseRoute(url), {
-      shouldScroll: true,
+      shouldScroll: false,
       refetch: true,
       history: 'replace',
       url, // reloading moves nothing
