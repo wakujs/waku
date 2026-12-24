@@ -8,10 +8,11 @@ export function devErrorPlugin({ privateDir }: { privateDir: string }): Plugin {
     apply: 'serve',
     configureServer(server) {
       const { client, rsc } = server.environments;
-      const privatePath = joinPath(privateDir) + '/';
+      const { root } = server.config;
+      const privatePath = joinPath(privateDir).replace(/^(\.\.\/)+/, '') + '/';
       let payload: ErrorPayload | undefined;
       rsc!.hot.on('waku:dev-error', (err: { message: string; stack: string }) => {
-        const text = normalizePath(err.message + err.stack).replaceAll(server.config.root, '');
+        const text = normalizePath(err.message + err.stack).replaceAll(root + '/', '');
         payload = {
           type: 'error',
           err: text.includes(privatePath)

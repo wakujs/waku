@@ -7,18 +7,19 @@ import { createServer, isRunnableDevEnvironment, normalizePath } from 'vite';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { devErrorPlugin } from '../src/lib/vite-plugins/dev-error.js';
 
-const reportModuleError = async (file: string, source: string) => {
+const reportModuleError = async (file: string, source: string, privateDir = 'private') => {
   const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), 'waku-dev-error-')));
   // macOS keeps temporary folders under `/private`, so the root can have the name of privateDir
   const root = normalizePath(path.join(tempDir, 'private/app'));
-  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-  writeFileSync(path.join(root, file), source);
+  const osPath = path.join(root, file);
+  mkdirSync(path.dirname(osPath), { recursive: true });
+  writeFileSync(osPath, source);
   const server = await createServer({
     root,
     configFile: false,
     logLevel: 'silent',
     server: { middlewareMode: true, ws: false },
-    plugins: [rsc({ serverHandler: false }), devErrorPlugin({ privateDir: 'private' })],
+    plugins: [rsc({ serverHandler: false }), devErrorPlugin({ privateDir })],
   });
   onTestFinished(async () => {
     await server.close();
@@ -29,7 +30,7 @@ const reportModuleError = async (file: string, source: string) => {
   if (!isRunnableDevEnvironment(environment)) {
     throw new Error('expected a runnable environment');
   }
-  const error: Error = await environment.runner.import(`/${file}`).then(
+  const error: Error = await environment.runner.import(normalizePath(osPath)).then(
     () => {
       throw new Error('expected the module to fail');
     },
@@ -51,11 +52,12 @@ test('sends the message and the stack of an error', async () => {
   expect(payload.err.stack).toContain('src/page.ts');
 });
 
-test.each(['private/secret.ts', 'private/secret.mjs'])(
-  'keeps the source of %s from the browser',
-  async (file) => {
-    const payload = await reportModuleError(file, 'export const secret = 1 +;');
-    expect(payload.err.message).toContain('See the terminal');
-    expect(JSON.stringify(payload)).not.toContain('secret = 1');
-  },
-);
+test.each([
+  ['private/secret.ts', 'private'],
+  ['private/secret.mjs', 'private'],
+  ['../app-secrets/secret.ts', '../app-secrets'],
+])('keeps the source of %s from the browser', async (file, privateDir) => {
+  const payload = await reportModuleError(file, 'export const secret = 1 +;', privateDir);
+  expect(payload.err.message).toContain('See the terminal');
+  expect(JSON.stringify(payload)).not.toContain('secret = 1');
+});
