@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import { DurableObject } from 'cloudflare:workers';
 
 export class Counter extends DurableObject {

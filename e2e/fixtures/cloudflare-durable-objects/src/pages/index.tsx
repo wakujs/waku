@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import { env } from 'cloudflare:workers';
 
 export default async function HomePage() {
