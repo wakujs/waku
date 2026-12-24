@@ -195,8 +195,9 @@ test.describe('hot reload', () => {
       'src/pages/broken.tsx',
       "export default async function BrokenPage() {\n  throw new Error('first error');\n}\n",
     );
-    const response = await page.goto(`http://localhost:${port}/broken`);
-    expect(response?.status()).toBe(500);
+    const url = `http://localhost:${port}/broken`;
+    await expect.poll(async () => (await page.request.get(url)).status()).toBe(500);
+    await page.goto(url);
     await expect(overlay).toContainText('first error');
 
     modifyFile(
