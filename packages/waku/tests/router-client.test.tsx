@@ -894,7 +894,7 @@ describe('useRouter + Link with context', () => {
       3,
       { path: '/start', query: '', hash: '' },
       {
-        shouldScroll: true,
+        shouldScroll: false,
         refetch: true,
         history: 'replace',
         url: expect.any(URL),
