@@ -123,6 +123,26 @@ test.describe('useRouter', () => {
         .toBeGreaterThan(before);
     });
 
+    test('router.reload keeps the scroll position', async ({ page }) => {
+      await page.goto(`http://localhost:${port}/dynamic`);
+      await waitForHydration(page);
+      const renderCount = page.getByTestId('dynamic-render-count');
+      const before = (await renderCount.textContent())!;
+      const button = page.getByTestId('router-reload-below-fold');
+      await button.scrollIntoViewIfNeeded();
+      const scrollY = await page.evaluate(() => window.scrollY);
+      expect(scrollY).toBeGreaterThan(0);
+
+      await button.click();
+
+      await expect(renderCount).not.toHaveText(before);
+      // Let a post-commit scroll run, if any, before asserting it did not.
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    });
+
     test('router.prefetch allows push to reuse prefetched route response', async ({ page }) => {
       const rscRequests: string[] = [];
       page.on('request', (request) => {

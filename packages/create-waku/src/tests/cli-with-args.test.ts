@@ -109,8 +109,32 @@ describe('create-waku CLI with args', () => {
   afterEach(() => clearAnyPreviousFolders());
 
   test('prompts for the project name if none supplied', () => {
-    const { stdout } = run([]);
+    const terminal = 'Object.assign(process.stdin, { isTTY: true, setRawMode() {} })';
+    const { stdout } = run([], {
+      env: { NODE_OPTIONS: `--import="data:text/javascript,${encodeURIComponent(terminal)}"` },
+    });
     expect(stdout).toContain('Project Name');
+  });
+
+  test('uses the default project name without a terminal', () => {
+    const cwd = createTempDir();
+    const { stdout } = run(['--skip-install'], { cwd });
+    expect(stdout).not.toContain('Project Name');
+    expect(fs.existsSync(path.join(cwd, 'waku-project/package.json'))).toBe(true);
+  });
+
+  test('accepts the project name as an argument', () => {
+    const cwd = createTempDir();
+    run([projectName, '--skip-install'], { cwd });
+    expect(fs.existsSync(path.join(cwd, projectName, 'package.json'))).toBe(true);
+  });
+
+  test('rejects a second argument', () => {
+    const cwd = createTempDir();
+    const { stdout, exitCode } = run([projectName, 'fs-router/form'], { cwd, reject: false });
+    expect(stdout).toContain('Unexpected argument "fs-router/form"');
+    expect(exitCode).toBe(1);
+    expect(fs.readdirSync(cwd)).toEqual([]);
   });
 
   test('should not prompt for the project name if supplied', () => {
@@ -311,10 +335,29 @@ describe('create-waku CLI with args', () => {
     });
     const config = fs.readFileSync(path.join(cwd, projectName, 'pnpm-workspace.yaml'), 'utf8');
     expect(config).toContain(`packageExtensions:
-  "react-server-dom-webpack@*":
+  'react-server-dom-webpack@*':
     peerDependenciesMeta:
       webpack:
         optional: true`);
+  });
+
+  test.each([
+    ['npm/12.0.0', '01_basic'],
+    ['pnpm/10.5.0', '02_basic-js'],
+  ] as const)('scaffolds files that pass oxfmt --check for %s with %s', (manager, template) => {
+    const cwd = createTempDir();
+    run(['--project-name', projectName, '--template', template, '--skip-install'], {
+      cwd,
+      extendEnv: false,
+      env: { PATH: process.env.PATH, npm_config_user_agent: manager },
+    });
+    const { exitCode, stdout } = execaSync('oxfmt', ['--check'], {
+      cwd: path.join(cwd, projectName),
+      preferLocal: true,
+      localDir: import.meta.dirname,
+      reject: false,
+    });
+    expect(exitCode, stdout).toBe(0);
   });
 
   test.each([
@@ -378,28 +421,22 @@ describe('create-waku CLI with args', () => {
     expect(exitCode).not.toBe(0);
   }, 10000);
 
-  test(
-    'accepts example option from command line',
+  test.each([
+    'https://github.com/wakujs/waku-examples/tree/main/fs-router/basic',
+    'fs-router/basic',
+  ])(
+    'accepts example option %s from command line',
     { timeout: 30000, retry: process.env.CI ? 3 : 0 },
-    () => {
-      const { stdout } = run(
-        [
-          '--project-name',
-          projectName,
-          '--example',
-          'https://github.com/wakujs/waku-examples/tree/main/fs-router/basic',
-          '--skip-install',
-        ],
-        {
-          cwd: import.meta.dirname,
-          env: {
-            NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'github-token-preload.js')).href}`,
-          },
-          timeout: 30000,
-          reject: false,
+    (example) => {
+      run(['--project-name', projectName, '--example', example, '--skip-install'], {
+        cwd: import.meta.dirname,
+        env: {
+          NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'github-token-preload.js')).href}`,
         },
-      );
-      expect(stdout).toContain('Setting up project...');
+        timeout: 30000,
+        reject: false,
+      });
+      expect(fs.readdirSync(genPath)).toContain('package.json');
     },
   );
 

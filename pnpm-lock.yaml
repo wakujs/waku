@@ -1531,9 +1531,6 @@ importers:
 
   templates/01_basic:
     dependencies:
-      hono:
-        specifier: ^5.0.3
-        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1551,7 +1548,7 @@ importers:
         specifier: ^0.3.2
         version: 0.3.2(@babel/core@7.29.19)(@babel/runtime@7.29.19)(rolldown@1.5.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@tailwindcss/vite':
-        specifier: 4.3.5
+        specifier: ^4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@types/react':
         specifier: ^19.3.4
@@ -1565,6 +1562,12 @@ importers:
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
+      oxfmt:
+        specifier: ^0.83.0
+        version: 0.83.0
+      oxlint:
+        specifier: ^1.98.0
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -1574,9 +1577,6 @@ importers:
 
   templates/02_basic-js:
     dependencies:
-      hono:
-        specifier: ^5.0.3
-        version: 5.0.3
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1594,7 +1594,7 @@ importers:
         specifier: ^0.3.2
         version: 0.3.2(@babel/core@7.29.19)(@babel/runtime@7.29.19)(rolldown@1.5.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@tailwindcss/vite':
-        specifier: 4.3.5
+        specifier: ^4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@vitejs/plugin-react':
         specifier: ^6.2.0
@@ -1602,6 +1602,12 @@ importers:
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
+      oxfmt:
+        specifier: ^0.83.0
+        version: 0.83.0
+      oxlint:
+        specifier: ^1.98.0
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5

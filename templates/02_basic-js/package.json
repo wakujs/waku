@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "waku dev",
     "build": "waku build",
-    "start": "waku start"
+    "start": "waku start",
+    "lint": "oxlint",
+    "format": "oxfmt"
   },
   "dependencies": {
-    "hono": "^5.0.3",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1",
@@ -17,9 +18,11 @@
   },
   "devDependencies": {
     "@rolldown/plugin-babel": "^0.3.2",
-    "@tailwindcss/vite": "4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.2.0",
     "babel-plugin-react-compiler": "^1.0.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "tailwindcss": "^4.3.5"
   }
 }
