@@ -228,6 +228,24 @@ test.describe('hot reload', () => {
     await expect(overlay).toHaveCount(0);
   });
 
+  test('recovers from an error after a navigation', async ({ page }) => {
+    await page.goto(`http://localhost:${port}/`);
+    await waitForHydration(page);
+    modifyFile(
+      standaloneDir,
+      'src/pages/about.tsx',
+      'return (',
+      "throw new Error('about error');\n  return (",
+    );
+    await expectNoFullReloadFor(page);
+    await page.getByTestId('about').click();
+    await expect(page.locator('vite-error-overlay')).toContainText('about error');
+
+    modifyFile(standaloneDir, 'src/pages/about.tsx', "throw new Error('about error');\n", '');
+    await expect(page.getByTestId('home')).toBeVisible();
+    await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+  });
+
   test('recovers from an error thrown by a dynamic page', async ({ page }) => {
     await page.goto(`http://localhost:${port}/about`);
     await waitForHydration(page);

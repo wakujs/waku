@@ -190,9 +190,15 @@ export function useNavigation(
       ? resolveSettledRoute(request.base, initialRoute)
       : getSettledRoute();
   }, [getSettledRoute, initialRoute]);
+  const onBeforeHmrRefetch = useCallback(() => {
+    if (import.meta.hot && getRouterState(getElements())?.failedFrom) {
+      window.location.reload();
+    }
+    replaceRequest();
+  }, [getElements, replaceRequest]);
   useHmrRefetch({
     getSettledRoute: getRefetchRoute,
-    onBeforeRefetch: replaceRequest,
+    onBeforeRefetch: onBeforeHmrRefetch,
   });
 
   const changeRoute: ChangeRoute = useCallback(
