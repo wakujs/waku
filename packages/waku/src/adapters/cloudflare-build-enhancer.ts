@@ -124,7 +124,7 @@ const postBuild = async (
     fs.writeFileSync(distServerWranglerJson, getWranglerConfig(true, assetsDirectory, 'index.js'));
   }
   const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
-  if (!fs.existsSync(deployConfigFile)) {
+  if (writesFallback || !fs.existsSync(deployConfigFile)) {
     fs.mkdirSync(path.dirname(deployConfigFile), { recursive: true });
     const configPath = path.posix.relative(
       path.posix.join('.wrangler', 'deploy'),
