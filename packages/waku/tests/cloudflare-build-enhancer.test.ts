@@ -131,13 +131,16 @@ test('does not warn when @cloudflare/vite-plugin wrote the preview config', asyn
   expect(done()).toEqual([]);
 });
 
-test('points wrangler deploy at the current distDir', async () => {
+test('keeps a deploy redirect to another config and does not warn', async () => {
   rmSync(previewConfigFile);
+  writeFileSync('wrangler.jsonc', JSON.stringify({ name: 'app' }));
+  const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
+  const deployConfig = JSON.stringify({ configPath: '../../wrangler.jsonc' });
+  mkdirSync(path.dirname(deployConfigFile), { recursive: true });
+  writeFileSync(deployConfigFile, deployConfig);
+  const done = captureWarnings();
   const build = await buildEnhancer(async () => {});
   await build(undefined, options);
-  await build(undefined, { ...options, distDir: 'build' });
-  const redirect = JSON.parse(
-    readFileSync(path.join('.wrangler', 'deploy', 'config.json'), 'utf-8'),
-  );
-  expect(redirect.configPath).toBe('../../build/server/wrangler.json');
+  expect(done()).toEqual([]);
+  expect(readFileSync(deployConfigFile, 'utf-8')).toBe(deployConfig);
 });

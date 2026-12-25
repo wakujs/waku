@@ -124,15 +124,15 @@ const postBuild = async (
     fs.writeFileSync(distServerWranglerJson, getWranglerConfig(true, assetsDirectory, 'index.js'));
   }
   const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
-  if (writesFallback || !fs.existsSync(deployConfigFile)) {
+  const configPath = path.posix.relative(
+    path.posix.join('.wrangler', 'deploy'),
+    path.posix.join(distDir, 'server', 'wrangler.json'),
+  );
+  if (!fs.existsSync(deployConfigFile)) {
     fs.mkdirSync(path.dirname(deployConfigFile), { recursive: true });
-    const configPath = path.posix.relative(
-      path.posix.join('.wrangler', 'deploy'),
-      path.posix.join(distDir, 'server', 'wrangler.json'),
-    );
     fs.writeFileSync(deployConfigFile, JSON.stringify({ configPath }));
   }
-  if (writesFallback && userConfigFile) {
+  if (writesFallback && userConfigFile && readRedirect(deployConfigFile) === configPath) {
     console.warn(
       `[waku] \`wrangler deploy\` will use the generated ${distDir}/server/wrangler.json, not your ${userConfigFile}, ` +
         `so any bindings in ${userConfigFile} are left out. ` +
@@ -140,6 +140,14 @@ const postBuild = async (
         `If you have your own Worker entry, you can run \`wrangler deploy --config ${userConfigFile}\` instead; ` +
         `it fails while \`main\` is still \`./${srcDir}/waku.server\`.`,
     );
+  }
+};
+
+const readRedirect = (deployConfigFile: string): unknown => {
+  try {
+    return JSON.parse(fs.readFileSync(deployConfigFile, 'utf-8')).configPath;
+  } catch {
+    return undefined;
   }
 };
 
