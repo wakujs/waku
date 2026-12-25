@@ -211,6 +211,10 @@ export function useNavigation(
       const elements = getElements();
       const settledRoute =
         getRouterState(elements)?.failedFrom ?? resolveSettledRoute(elements, initialRoute);
+      const pendingRoute = requestRef.current?.target;
+      if (options.refetch && pendingRoute && !isSameRscRoute(pendingRoute, settledRoute)) {
+        return;
+      }
       const retainedElements = requestRef.current?.base;
       const base = retainedElements ?? elements;
       let responseFallback: Elements | undefined;
