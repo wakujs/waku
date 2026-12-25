@@ -212,7 +212,11 @@ export function useNavigation(
       const settledRoute =
         getRouterState(elements)?.failedFrom ?? resolveSettledRoute(elements, initialRoute);
       const pendingRoute = requestRef.current?.target;
-      if (options.refetch && pendingRoute && !isSameRscRoute(pendingRoute, settledRoute)) {
+      if (
+        options.refetch &&
+        pendingRoute &&
+        (getInstantSlotIds(elements) || !isSameRscRoute(pendingRoute, settledRoute))
+      ) {
         return;
       }
       const retainedElements = requestRef.current?.base;
