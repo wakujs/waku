@@ -66,7 +66,7 @@ type NavigationError = { error: unknown };
 
 type NavigationRequest = {
   controller: AbortController;
-  changesRoute: boolean;
+  navigating: boolean;
   target: Pick<RouteProps, 'path' | 'query'>;
   base: Elements;
   queuedState?: RouterState;
@@ -212,7 +212,7 @@ export function useNavigation(
       const elements = getElements();
       const settledRoute =
         getRouterState(elements)?.failedFrom ?? resolveSettledRoute(elements, initialRoute);
-      if (options.refetch && requestRef.current?.changesRoute) {
+      if (options.refetch && requestRef.current?.navigating) {
         return;
       }
       const retainedElements = requestRef.current?.base;
@@ -246,11 +246,10 @@ export function useNavigation(
         getRouterState(base)?.failedFrom ??
         (retainedElements && getRouteFromElements(retainedElements)) ??
         settledRoute;
-      const shouldRefetch =
-        options.adopt !== undefined ||
-        (options.refetch ??
-          (!isSameRscRoute(nextRoute, settledRoute) ||
-            !isSameRscRoute(nextRoute, getRouteFromElements(base) ?? settledRoute)));
+      const changesRoute =
+        !isSameRscRoute(nextRoute, settledRoute) ||
+        !isSameRscRoute(nextRoute, getRouteFromElements(base) ?? settledRoute);
+      const shouldRefetch = options.adopt !== undefined || (options.refetch ?? changesRoute);
       const canReuseStatic =
         options.adopt === undefined && cache.canReuseStaticRoute(nextRoute, base);
       if (
@@ -277,7 +276,7 @@ export function useNavigation(
       const controller = new AbortController();
       const request: NavigationRequest = {
         controller,
-        changesRoute: !options.refetch && !isSameRscRoute(nextRoute, settledRoute),
+        navigating: !options.refetch && (changesRoute || !!getRouterState(base)?.failedFrom),
         target: nextRoute,
         base,
       };
@@ -383,7 +382,7 @@ export function useNavigation(
               : {}),
             [ROUTER_STATE_ID]: failureState,
           };
-          request.changesRoute = false;
+          request.navigating = false;
           request.queuedState = failureState;
           const baseRoute = resolveSettledRoute(base, initialRoute);
           request.base = combineElements(base, {

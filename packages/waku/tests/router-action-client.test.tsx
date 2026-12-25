@@ -543,6 +543,16 @@ test('a reload does not restart a pending back navigation', async () => {
   expect(decode).toHaveBeenCalledOnce();
 });
 
+test('a reload during a hash-only navigation refetches the route', async () => {
+  const view = await mount();
+  decode.mockClear();
+  await act(async () => {
+    void view.getRouter().push('/start#details');
+    await view.getRouter().reload();
+  });
+  expect(decode).toHaveBeenCalledOnce();
+});
+
 test('a navigation started from unstable_onSuperseded supersedes the newer one', async () => {
   const view = await mount();
   const slowResponse = deferred<Record<string, unknown>>({});
