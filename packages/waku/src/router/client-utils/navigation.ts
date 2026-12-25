@@ -276,7 +276,7 @@ export function useNavigation(
       const controller = new AbortController();
       const request: NavigationRequest = {
         controller,
-        navigating: !options.refetch && (changesRoute || !!getRouterState(base)?.failedFrom),
+        navigating: !options.refetch && changesRoute,
         target: nextRoute,
         base,
       };
