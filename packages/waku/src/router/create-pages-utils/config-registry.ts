@@ -1,6 +1,5 @@
 import {
   encodePath,
-  getPathMapping,
   getPathMappingFromSegments,
   getPathSegments,
 } from '../isomorphic-utils/path-spec.js';
@@ -20,7 +19,6 @@ export function createConfigRegistry(getConfigs: () => Promise<Iterable<RuntimeC
 
   const initialize = async () => {
     const configs = Array.from(await getConfigs());
-    const slices: SliceConfig[] = [];
     configs.forEach((item) => {
       if (item.type === 'route') {
         Object.keys(item.elements).forEach(assertNonReservedSlotId);
@@ -28,11 +26,10 @@ export function createConfigRegistry(getConfigs: () => Promise<Iterable<RuntimeC
         if (item.isStatic && item.pathSpec) {
           throw new Error(`defineRouter: static slice "${item.id}" cannot have a pathSpec`);
         }
-        slices.push(item);
       }
     });
     cachedConfigs = configs;
-    cachedSlices = slices;
+    cachedSlices = configs.filter((item) => item.type === 'slice');
     cachedHas404 = configs.some((item) => item.type === 'route' && is404(item.pathSpec));
   };
 
@@ -66,16 +63,16 @@ export function createConfigRegistry(getConfigs: () => Promise<Iterable<RuntimeC
   const findSliceConfig = (
     sliceId: string,
   ): { sliceConfig: SliceConfig; params?: Record<string, string | string[]> } | undefined => {
-    const slicePath = '/' + encodePath(sliceId);
     if (!cachedSlices) {
       throw new Error('defineRouter: configs not initialized');
     }
+    const segments = getPathSegments('/' + encodePath(sliceId));
     for (const item of cachedSlices) {
       if (item.id === sliceId) {
         return { sliceConfig: item };
       }
-      if (item.pathSpec) {
-        const params = getPathMapping(item.pathSpec, slicePath);
+      if (item.pathSpec && segments) {
+        const params = getPathMappingFromSegments(item.pathSpec, segments);
         if (params) {
           return { sliceConfig: item, params };
         }

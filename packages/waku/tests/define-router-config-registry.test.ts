@@ -52,6 +52,7 @@ describe('config registry initialization', () => {
     expect(() => registry.getAll()).toThrow('configs not initialized');
     expect(() => registry.has404()).toThrow('configs not initialized');
     expect(() => registry.findPathConfig('/a')).toThrow('configs not initialized');
+    expect(() => registry.findSliceConfig('a')).toThrow('configs not initialized');
   });
 
   it('rejects reserved element ids during initialize', async () => {
