@@ -8,7 +8,7 @@ import { callServerRsc } from '../src/minimal/client-runtime.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
 import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
 import type { Unstable_RscEnhancer } from '../src/minimal/client.js';
-import { Link, Router, useRouter } from '../src/router/client.js';
+import { ErrorBoundary, Link, Router, useRouter } from '../src/router/client.js';
 import {
   ACTION_LOCATION_HEADER,
   IS_ORIGIN_ID,
@@ -69,7 +69,11 @@ const mount = async (rscEnhancers: readonly Unstable_RscEnhancer[] = []) => {
     useEffect(() => {
       api = { router };
     });
-    return <Children />;
+    return (
+      <ErrorBoundary>
+        <Children />
+      </ErrorBoundary>
+    );
   };
   decode.mockReturnValue({
     root: <Probe />,
@@ -625,6 +629,27 @@ test('an HMR refetch cancels a pending navigation without reporting it supersede
     });
     expect(view.container.textContent).toBe('refreshed start');
     expect(onSuperseded).not.toHaveBeenCalled();
+  } finally {
+    Reflect.deleteProperty(import.meta, 'hot');
+  }
+});
+
+test('an HMR refetch reloads the page when a failed navigation has not rendered yet', async () => {
+  Object.defineProperty(import.meta, 'hot', { configurable: true, value: {} });
+  try {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const view = await mount();
+    decode.mockImplementationOnce(() => {
+      throw new Error('broken');
+    });
+    await act(async () => {
+      await expect(view.getRouter().push('/broken')).rejects.toThrow('broken');
+      expect(view.container.textContent).toBe('start');
+      (
+        globalThis as { __WAKU_RSC_RELOAD_LISTENERS__?: (() => void)[] }
+      ).__WAKU_RSC_RELOAD_LISTENERS__?.forEach((listener) => listener());
+    });
+    expect(reload).toHaveBeenCalledOnce();
   } finally {
     Reflect.deleteProperty(import.meta, 'hot');
   }
