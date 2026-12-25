@@ -1,13 +1,8 @@
-import { dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
 import { expect, test } from 'vitest';
 
-const formatHost: ts.FormatDiagnosticsHost = {
-  getCanonicalFileName: (fileName) => fileName,
-  getCurrentDirectory: ts.sys.getCurrentDirectory,
-  getNewLine: () => ts.sys.newLine,
-};
+const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
 
 test.each(['generated', 'manual', 'local'])(
   'href factory types compile with %s route metadata',
@@ -16,18 +11,9 @@ test.each(['generated', 'manual', 'local'])(
     const configPath = fileURLToPath(
       new URL(`./fixtures/router-href-${mode}-types/tsconfig.json`, import.meta.url),
     );
-    const config = ts.readConfigFile(configPath, ts.sys.readFile);
-    if (config.error) {
-      throw new Error(ts.formatDiagnostic(config.error, formatHost));
-    }
-    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(configPath));
-    expect(parsed.fileNames.length).toBeGreaterThan(0);
-    const diagnostics = [
-      ...parsed.errors,
-      ...ts.getPreEmitDiagnostics(ts.createProgram(parsed.fileNames, parsed.options)),
-    ];
-    if (diagnostics.length) {
-      throw new Error(ts.formatDiagnostics(diagnostics, formatHost));
-    }
+    const { status, stdout } = spawnSync(process.execPath, [tsc, '--project', configPath], {
+      encoding: 'utf8',
+    });
+    expect(status, stdout).toBe(0);
   },
 );

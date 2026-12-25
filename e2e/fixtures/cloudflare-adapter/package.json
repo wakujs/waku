@@ -20,6 +20,6 @@
     "@cloudflare/vite-plugin": "^1.72.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   }
 }
