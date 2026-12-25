@@ -383,6 +383,7 @@ export function useNavigation(
               : {}),
             [ROUTER_STATE_ID]: failureState,
           };
+          request.changesRoute = false;
           request.queuedState = failureState;
           const baseRoute = resolveSettledRoute(base, initialRoute);
           request.base = combineElements(base, {

@@ -5965,11 +5965,10 @@ describe('Router integration', () => {
     }
   });
 
-  test('a reload replaces a pending reload that retries a failed navigation', async () => {
+  test('a reload retries a failed navigation and replaces a pending retry', async () => {
     const capture = { router: null as RouterApi | null };
     const Probe = makeProbe(capture);
     const refetch = vi.fn<RefetchInner>(async () => ({}));
-    refetch.mockRejectedValueOnce(new Error('boom'));
     installRefetch(refetch);
 
     testHoisted.elements = {
@@ -5986,23 +5985,19 @@ describe('Router integration', () => {
     const stalled = new Promise<Record<string, unknown>>((resolve) => {
       release = resolve;
     });
+    refetch.mockRejectedValueOnce(new Error('boom')).mockReturnValueOnce(stalled);
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const view = await renderApp(<Router initialRoute={{ path: '/list', query: '', hash: '' }} />);
     try {
       await act(async () => {
-        await capture.router!.push('/detail').catch(() => {});
-        await flush();
-      });
-      refetch.mockClear();
-      refetch.mockReturnValueOnce(stalled);
-
-      await act(async () => {
-        void capture.router!.reload();
+        await capture.router!.push('/detail').catch(() => {
+          void capture.router!.reload();
+        });
         await flush();
         await capture.router!.reload();
       });
 
-      expect(refetch).toHaveBeenCalledTimes(2);
+      expect(refetch).toHaveBeenCalledTimes(3);
     } finally {
       await act(async () => release({}));
       consoleErrorSpy.mockRestore();
