@@ -130,19 +130,20 @@ export function useNavigation(
   const routeData = elements[ROUTE_ID];
   const isStatic = isStaticFromElements(elements);
   const destination = useMemo(
-    () =>
-      routerState &&
-      resolveServerRedirect(
-        { [ROUTE_ID]: routeData, [IS_STATIC_ID]: isStatic },
-        routerState,
-        initialRoute.path,
-      ),
-    [routeData, isStatic, routerState, initialRoute.path],
+    (): { route: RouteProps; url?: URL } =>
+      routerState
+        ? resolveServerRedirect(
+            { [ROUTE_ID]: routeData, [IS_STATIC_ID]: isStatic },
+            routerState,
+            initialRoute.path,
+          )
+        : { route: { ...initialRoute } },
+    [routeData, isStatic, routerState, initialRoute],
   );
-  const route = destination ? destination.route : initialRoute;
+  const { route } = destination;
   const requestRef = useRef<NavigationRequest>(undefined);
   const appliedRef = useRef<{ state: RouterState; href: string }>(undefined);
-  const destinationHref = destination?.url.href;
+  const destinationHref = destination.url?.href;
   const currentHash = route.hash;
   useLayoutEffect(() => {
     if (
@@ -189,9 +190,15 @@ export function useNavigation(
       ? resolveSettledRoute(request.base, initialRoute)
       : getSettledRoute();
   }, [getSettledRoute, initialRoute]);
+  const onBeforeHmrRefetch = useCallback(() => {
+    if (import.meta.hot && getRouterState(getElements())?.failedFrom) {
+      window.location.reload();
+    }
+    replaceRequest();
+  }, [getElements, replaceRequest]);
   useHmrRefetch({
     getSettledRoute: getRefetchRoute,
-    onBeforeRefetch: replaceRequest,
+    onBeforeRefetch: onBeforeHmrRefetch,
   });
 
   const changeRoute: ChangeRoute = useCallback(

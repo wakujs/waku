@@ -7,6 +7,7 @@ import { allowServerPlugin } from './allow-server.js';
 import { appEntriesPlugin } from './app-entries.js';
 import { buildIdPlugin } from './build-id.js';
 import { buildMetadataPlugin } from './build-metadata.js';
+import { devErrorPlugin } from './dev-error.js';
 import { environmentsPlugin } from './environments.js';
 import { extraPlugins } from './extra-plugins.js';
 import { fsRouterTypegenPlugin } from './fs-router-typegen.js';
@@ -52,6 +53,7 @@ export function combinedPlugins(config: Required<Config>): PluginOption {
     }),
     scanClientPlugin(),
     rscDevtoolsPlugin(),
+    devErrorPlugin(config),
     buildIdPlugin(),
     environmentsPlugin(config),
     appEntriesPlugin(config),

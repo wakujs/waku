@@ -55,6 +55,14 @@ test.describe(`ssr-nonce-middleware`, () => {
     expect(cspViolations).toHaveLength(0);
   });
 
+  test('the development error overlay opens under the CSP', async ({ page, mode }) => {
+    // eslint-disable-next-line playwright/no-skipped-test
+    test.skip(mode === 'PRD', 'covers the development overlay only');
+    const response = await page.goto(`http://localhost:${port}/dev-error`);
+    expect(response?.status()).toBe(500);
+    await expect(page.locator('vite-error-overlay')).toContainText('page error');
+  });
+
   test('dynamic no-SSR responses keep their bootstrap nonce request-local', async ({ request }) => {
     const url = `http://localhost:${port}/no-ssr`;
     const responses = await Promise.all([request.get(url), request.get(url)]);
