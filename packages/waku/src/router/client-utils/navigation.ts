@@ -66,6 +66,7 @@ type NavigationError = { error: unknown };
 
 type NavigationRequest = {
   controller: AbortController;
+  from: RouteProps;
   target: Pick<RouteProps, 'path' | 'query'>;
   base: Elements;
   queuedState?: RouterState;
@@ -211,12 +212,8 @@ export function useNavigation(
       const elements = getElements();
       const settledRoute =
         getRouterState(elements)?.failedFrom ?? resolveSettledRoute(elements, initialRoute);
-      const pendingRoute = requestRef.current?.target;
-      if (
-        options.refetch &&
-        pendingRoute &&
-        (getInstantSlotIds(elements) || !isSameRscRoute(pendingRoute, settledRoute))
-      ) {
+      const pending = requestRef.current;
+      if (options.refetch && pending && !isSameRscRoute(pending.from, pending.target)) {
         return;
       }
       const retainedElements = requestRef.current?.base;
@@ -281,6 +278,7 @@ export function useNavigation(
       const controller = new AbortController();
       const request: NavigationRequest = {
         controller,
+        from: settledRoute,
         target: nextRoute,
         base,
       };
