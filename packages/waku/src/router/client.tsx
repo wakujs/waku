@@ -55,10 +55,10 @@ type NavigateOptions = {
    */
   unstable_instant?: boolean;
   /**
-   * Called when a newer navigation, such as a `<Link>` click, another `push`,
-   * `reload()`, or back/forward, cancels this one while its response is pending.
-   * An instant navigation can already have painted its shell. Accepted
-   * responses are not cancelled while their components finish rendering.
+   * Called when a newer navigation, such as a `<Link>` click, another `push`, or
+   * back/forward, cancels this one while its response is pending. An instant
+   * navigation can already have painted its shell. Accepted responses are not
+   * cancelled while their components finish rendering.
    */
   unstable_onSuperseded?: () => void;
 };
@@ -75,7 +75,7 @@ type NavigateOptions = {
  * browser. It does not wait for React to render, so the address bar may still
  * show the previous URL.
  * After a browser handoff, recovery from a cancelled departure requires a new
- * navigation or reload. Use a native anchor for cancelable document navigation.
+ * navigation. Use a native anchor for cancelable document navigation.
  */
 type Navigate = (to: NavigationHref, options?: NavigateOptions) => Promise<void>;
 
@@ -100,7 +100,8 @@ const useRouterOrThrow = () => {
  *
  * `push` / `replace` settle as described on their return type: handled
  * navigation, not paint-finished. `reload` refetches the current location and
- * keeps the scroll position; call `window.scrollTo(0, 0)` to go to the top.
+ * keeps the scroll position; call `window.scrollTo(0, 0)` to go to the top. It
+ * does nothing while a navigation to another path or query is pending.
  * `prefetch` warms a route for a later navigation or reload; `<Link>`
  * prefetching is automatic and skips the route already on screen.
  */

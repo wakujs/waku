@@ -1489,6 +1489,34 @@ test('an empty response retains an already committed instant shell and settles i
   expect(view.textContent).toContain('Page /done');
 });
 
+test('a reload does not restart an instant navigation that has painted', async () => {
+  mocks.queue.push({
+    ...payload('/one'),
+    [getRouteSlotId('/gate')]: <p>Cached gate</p>,
+    [ETAGS_ID]: { root: 1, [getRouteSlotId('/gate')]: 1 },
+  });
+  const view = await mount();
+  const response = defer<Elements>();
+  mocks.queue.push(response.promise);
+  const onSuperseded = vi.fn();
+  let navigating!: Promise<void>;
+  await act(async () => {
+    navigating = controls.router.push('/gate', {
+      unstable_instant: true,
+      unstable_onSuperseded: onSuperseded,
+    });
+    await flush();
+  });
+  expect(view.textContent).toContain('Cached gate');
+  await act(async () => {
+    await controls.router.reload();
+    response.resolve(payload('/gate'));
+    await navigating;
+    await flush();
+  });
+  expect(onSuperseded).not.toHaveBeenCalled();
+});
+
 test('a late intent cannot supersede a pending reload of the same route', async () => {
   const intent = deferIntent();
   mocks.queue.push(payload('/one', intent.promise));
