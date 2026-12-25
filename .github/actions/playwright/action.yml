@@ -45,10 +45,10 @@ runs:
       shell: bash
       if: steps.cache.outputs.cache-hit != 'true'
       working-directory: ${{ inputs.working-directory }}
-      run: pnpm exec playwright install --with-deps
+      run: pnpm exec playwright install ${{ runner.os != 'Windows' && '--with-deps' || '' }}
 
-    - name: Install just Playwright's dependencies
+    - name: Set up Playwright from cache
       shell: bash
       if: steps.cache.outputs.cache-hit == 'true'
       working-directory: ${{ inputs.working-directory }}
-      run: pnpm exec playwright install-deps
+      run: pnpm exec playwright ${{ runner.os == 'Windows' && 'install' || 'install-deps' }}
