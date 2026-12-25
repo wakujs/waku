@@ -50,7 +50,18 @@ const config = defineConfig<TestOptions>({
     },
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        ...(process.env.CI &&
+          process.platform === 'win32' && {
+            launchOptions: {
+              firefoxUserPrefs: {
+                'network.http.happy_eyeballs_enabled': true,
+                'network.http.happy_eyeballs_upgrade_enabled': true,
+              },
+            },
+          }),
+      },
     },
     {
       name: 'webkit',
