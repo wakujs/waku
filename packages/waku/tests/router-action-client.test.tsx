@@ -655,6 +655,71 @@ test('an HMR refetch reloads the page when a failed navigation has not rendered 
   }
 });
 
+test('an HMR refetch reloads the page while a navigation started from a failure is loading', async () => {
+  Object.defineProperty(import.meta, 'hot', { configurable: true, value: {} });
+  try {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const view = await mount();
+    const fallbackFetched = deferred<void>(undefined);
+    decode
+      .mockImplementationOnce(() => {
+        throw new Error('broken');
+      })
+      .mockImplementationOnce(() => {
+        fallbackFetched.resolve();
+        return deferred<Record<string, unknown>>({}).promise;
+      });
+    await act(async () => {
+      await view
+        .getRouter()
+        .push('/broken')
+        .catch(() => {
+          void view.getRouter().push('/fallback');
+        });
+      await fallbackFetched.promise;
+      (
+        globalThis as { __WAKU_RSC_RELOAD_LISTENERS__?: (() => void)[] }
+      ).__WAKU_RSC_RELOAD_LISTENERS__?.forEach((listener) => listener());
+    });
+    expect(reload).toHaveBeenCalledOnce();
+  } finally {
+    Reflect.deleteProperty(import.meta, 'hot');
+  }
+});
+
+test('an HMR refetch keeps a navigation accepted after a failed one', async () => {
+  Object.defineProperty(import.meta, 'hot', { configurable: true, value: {} });
+  try {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const view = await mount();
+    decode.mockImplementationOnce(() => {
+      throw new Error('broken');
+    });
+    await act(async () => {
+      await expect(view.getRouter().push('/broken')).rejects.toThrow('broken');
+    });
+    expect(view.container.textContent).toContain('broken');
+    const next = (text: string) => ({
+      [getRouteSlotId('/next')]: text,
+      [ROUTE_ID]: ['/next', ''],
+      [IS_STATIC_ID]: false,
+    });
+    decode.mockReturnValueOnce(next('next')).mockReturnValueOnce(next('updated next'));
+    await act(async () => {
+      await view.getRouter().push('/next');
+      expect(view.container.textContent).toContain('broken');
+      (
+        globalThis as { __WAKU_RSC_RELOAD_LISTENERS__?: (() => void)[] }
+      ).__WAKU_RSC_RELOAD_LISTENERS__?.forEach((listener) => listener());
+    });
+    expect(reload).not.toHaveBeenCalled();
+    expect(view.container.textContent).toBe('updated next');
+    expect(window.location.pathname).toBe('/next');
+  } finally {
+    Reflect.deleteProperty(import.meta, 'hot');
+  }
+});
+
 test('an action delayed by an enhancer navigates relative to the latest committed route', async () => {
   window.history.replaceState({}, '', '/start#section');
   const delayed = deferred(undefined);
