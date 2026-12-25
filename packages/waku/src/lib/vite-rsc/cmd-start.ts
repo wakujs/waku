@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +15,12 @@ export async function runStart(flags: { host?: string; port?: string }) {
   const port =
     configuredPort === undefined ? await getFreePort(8080) : parseInt(configuredPort, 10);
   const distDir = config?.distDir ?? 'dist';
-  const serveFileUrl = pathToFileURL(path.resolve(distDir, 'serve-node.js')).href;
+  const serveFile = path.join(distDir, 'serve-node.js');
+  if (!existsSync(serveFile)) {
+    console.error(`${serveFile} not found. Run \`waku build\` first.`);
+    process.exit(1);
+  }
+  const serveFileUrl = pathToFileURL(path.resolve(serveFile)).href;
   if (host) {
     process.env.HOST = host;
   } else {

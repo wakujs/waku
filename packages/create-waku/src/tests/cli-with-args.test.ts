@@ -249,6 +249,29 @@ describe('create-waku CLI with args', () => {
     expect(fs.readFileSync(path.join(genPath, 'package.json'), 'utf8')).toBe('{ "foo": "bar" }');
   });
 
+  test('exits with an error when the project directory cannot be created', () => {
+    const cwd = createTempDir();
+    fs.writeFileSync(path.join(cwd, '@scope'), '');
+    const { stdout, exitCode } = run(['@scope/app', '--skip-install'], { cwd, reject: false });
+    expect(stdout).toContain('Setting up project...');
+    expect(exitCode).toBe(1);
+  });
+
+  test('exits with an error when the dependencies cannot be installed', () => {
+    const cwd = createTempDir();
+    const { stdout, exitCode } = run([projectName], {
+      cwd,
+      env: {
+        npm_config_user_agent: 'npm',
+        npm_config_offline: 'true',
+        npm_config_cache: path.join(cwd, 'empty-cache'),
+      },
+      reject: false,
+    });
+    expect(stdout).toContain('Could not execute npm install.');
+    expect(exitCode).toBe(1);
+  });
+
   test('asks to overwrite non-empty target directory with subfolder', () => {
     createNonEmptyDir(genPathWithSubfolder);
     const { stdout } = run(['--project-name', `.test/${projectName}`], {

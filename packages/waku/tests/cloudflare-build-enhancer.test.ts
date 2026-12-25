@@ -76,3 +76,71 @@ test('reads the worker name from the name key only', async () => {
   await build(undefined, options);
   expect(JSON.parse(readPreviewConfig()).name).toBe('app');
 });
+
+const captureWarnings = () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  return () => {
+    const calls = warn.mock.calls.map((args) => args.join(' '));
+    warn.mockRestore();
+    return calls;
+  };
+};
+
+test('warns that wrangler deploy will skip a user root config', async () => {
+  rmSync(previewConfigFile);
+  writeFileSync(
+    'wrangler.jsonc',
+    JSON.stringify({
+      name: 'app',
+      main: './worker.ts',
+      kv_namespaces: [{ binding: 'KV', id: 'kv' }],
+    }),
+  );
+  const done = captureWarnings();
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  const [warning, ...rest] = done();
+  expect(rest).toEqual([]);
+  expect(warning).toContain('dist/server/wrangler.json');
+  // The plugin comes first; `--config` is for projects with their own entry.
+  expect(warning).toMatch(
+    /@cloudflare\/vite-plugin.*wrangler deploy --config wrangler\.jsonc.*fails while `main` is still `\.\/src\/waku\.server`/,
+  );
+  const redirect = JSON.parse(
+    readFileSync(path.join('.wrangler', 'deploy', 'config.json'), 'utf-8'),
+  );
+  expect(redirect.configPath).toBe('../../dist/server/wrangler.json');
+});
+
+test('does not warn about the root config Waku generated', async () => {
+  rmSync(previewConfigFile);
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  // The next build starts from a clean dist but keeps the root config.
+  rmSync('dist', { recursive: true });
+  const done = captureWarnings();
+  await build(undefined, options);
+  expect(done()).toEqual([]);
+});
+
+test('does not warn when @cloudflare/vite-plugin wrote the preview config', async () => {
+  writeFileSync('wrangler.jsonc', JSON.stringify({ name: 'app' }));
+  const done = captureWarnings();
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  expect(done()).toEqual([]);
+});
+
+test('keeps a deploy redirect to another config and does not warn', async () => {
+  rmSync(previewConfigFile);
+  writeFileSync('wrangler.jsonc', JSON.stringify({ name: 'app' }));
+  const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
+  const deployConfig = JSON.stringify({ configPath: '../../wrangler.jsonc' });
+  mkdirSync(path.dirname(deployConfigFile), { recursive: true });
+  writeFileSync(deployConfigFile, deployConfig);
+  const done = captureWarnings();
+  const build = await buildEnhancer(async () => {});
+  await build(undefined, options);
+  expect(done()).toEqual([]);
+  expect(readFileSync(deployConfigFile, 'utf-8')).toBe(deployConfig);
+});

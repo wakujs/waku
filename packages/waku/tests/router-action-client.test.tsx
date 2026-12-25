@@ -463,6 +463,96 @@ test('a resolved navigation is not cancelled when another starts before it rende
   expect(window.location.pathname).toBe('/final');
 });
 
+test('a reload does not cancel a navigation that is loading', async () => {
+  const view = await mount();
+  const slowResponse = deferred<Record<string, unknown>>({});
+  const slowFetched = deferred<void>(undefined);
+  decode.mockImplementationOnce(() => {
+    slowFetched.resolve();
+    return slowResponse.promise;
+  });
+  const onSuperseded = vi.fn();
+  await act(async () => {
+    const slow = view.getRouter().push('/slow', { unstable_onSuperseded: onSuperseded });
+    await slowFetched.promise;
+    const reload = view.getRouter().reload();
+    slowResponse.resolve({
+      [getRouteSlotId('/slow')]: 'slow',
+      [ROUTE_ID]: ['/slow', ''],
+      [IS_STATIC_ID]: false,
+    });
+    await Promise.all([slow, reload]);
+  });
+  expect(view.container.textContent).toBe('slow');
+  expect(window.location.pathname).toBe('/slow');
+  expect(onSuperseded).not.toHaveBeenCalled();
+});
+
+test('a reload does not cancel a resolved navigation before it renders', async () => {
+  const view = await mount();
+  const destination = deferred('next');
+  const Destination = () => use(destination.promise);
+  decode.mockReturnValueOnce({
+    [getRouteSlotId('/next')]: <Destination />,
+    [ROUTE_ID]: ['/next', ''],
+    [IS_STATIC_ID]: false,
+  });
+  await act(async () => {
+    await view.getRouter().push('/next');
+  });
+  expect(view.container.textContent).toBe('start');
+  await act(async () => {
+    await view.getRouter().reload();
+  });
+  await act(async () => {
+    destination.resolve('next');
+  });
+  expect(view.container.textContent).toBe('next');
+  expect(window.location.pathname).toBe('/next');
+});
+
+test('a reload does not restart a pending back navigation', async () => {
+  const view = await mount();
+  decode.mockReturnValueOnce({
+    [getRouteSlotId('/next')]: 'next',
+    [ROUTE_ID]: ['/next', ''],
+    [IS_STATIC_ID]: false,
+  });
+  await act(async () => {
+    await view.getRouter().push('/next');
+  });
+  expect(view.container.textContent).toBe('next');
+  const startResponse = deferred<Record<string, unknown>>({});
+  const startFetched = deferred<void>(undefined);
+  decode.mockClear();
+  decode.mockImplementationOnce(() => {
+    startFetched.resolve();
+    return startResponse.promise;
+  });
+  await act(async () => {
+    view.getRouter().back();
+    await startFetched.promise;
+    await view.getRouter().reload();
+    startResponse.resolve({
+      [getRouteSlotId('/start')]: 'updated start',
+      [ROUTE_ID]: ['/start', ''],
+      [IS_STATIC_ID]: false,
+    });
+  });
+  expect(view.container.textContent).toBe('updated start');
+  expect(decode).toHaveBeenCalledOnce();
+});
+
+test('a reload during a hash-only navigation refetches the route', async () => {
+  const view = await mount();
+  decode.mockClear();
+  await act(async () => {
+    void view.getRouter().push('/start#details');
+    await view.getRouter().reload();
+  });
+  expect(decode).toHaveBeenCalledOnce();
+});
+
 test('a navigation started from unstable_onSuperseded supersedes the newer one', async () => {
   const view = await mount();
   const slowResponse = deferred<Record<string, unknown>>({});

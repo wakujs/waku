@@ -1,13 +1,16 @@
-import ts from 'typescript';
-import { expect, test } from 'vitest';
+import { API, JsxEmit, ModuleKind, ScriptTarget } from 'typescript/sync';
+import { afterAll, expect, test } from 'vitest';
 import { allowServerPlugin } from '../src/lib/vite-plugins/allow-server.js';
+
+const ts = new API();
+afterAll(() => ts.close());
 
 const compileTsx = (code: string) =>
   ts.transpileModule(code, {
     compilerOptions: {
-      module: ts.ModuleKind.ESNext,
-      target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
+      module: ModuleKind.ESNext,
+      target: ScriptTarget.ES2022,
+      jsx: JsxEmit.ReactJSX,
     },
   }).outputText;
 

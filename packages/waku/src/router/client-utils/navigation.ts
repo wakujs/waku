@@ -66,6 +66,7 @@ type NavigationError = { error: unknown };
 
 type NavigationRequest = {
   controller: AbortController;
+  navigating: boolean;
   target: Pick<RouteProps, 'path' | 'query'>;
   base: Elements;
   queuedState?: RouterState;
@@ -130,19 +131,20 @@ export function useNavigation(
   const routeData = elements[ROUTE_ID];
   const isStatic = isStaticFromElements(elements);
   const destination = useMemo(
-    () =>
-      routerState &&
-      resolveServerRedirect(
-        { [ROUTE_ID]: routeData, [IS_STATIC_ID]: isStatic },
-        routerState,
-        initialRoute.path,
-      ),
-    [routeData, isStatic, routerState, initialRoute.path],
+    (): { route: RouteProps; url?: URL } =>
+      routerState
+        ? resolveServerRedirect(
+            { [ROUTE_ID]: routeData, [IS_STATIC_ID]: isStatic },
+            routerState,
+            initialRoute.path,
+          )
+        : { route: { ...initialRoute } },
+    [routeData, isStatic, routerState, initialRoute],
   );
-  const route = destination ? destination.route : initialRoute;
+  const { route } = destination;
   const requestRef = useRef<NavigationRequest>(undefined);
   const appliedRef = useRef<{ state: RouterState; href: string }>(undefined);
-  const destinationHref = destination?.url.href;
+  const destinationHref = destination.url?.href;
   const currentHash = route.hash;
   useLayoutEffect(() => {
     if (
@@ -189,9 +191,15 @@ export function useNavigation(
       ? resolveSettledRoute(request.base, initialRoute)
       : getSettledRoute();
   }, [getSettledRoute, initialRoute]);
+  const onBeforeHmrRefetch = useCallback(() => {
+    if (import.meta.hot && getRouterState(getElements())?.failedFrom) {
+      window.location.reload();
+    }
+    replaceRequest();
+  }, [getElements, replaceRequest]);
   useHmrRefetch({
     getSettledRoute: getRefetchRoute,
-    onBeforeRefetch: replaceRequest,
+    onBeforeRefetch: onBeforeHmrRefetch,
   });
 
   const changeRoute: ChangeRoute = useCallback(
@@ -204,6 +212,9 @@ export function useNavigation(
       const elements = getElements();
       const settledRoute =
         getRouterState(elements)?.failedFrom ?? resolveSettledRoute(elements, initialRoute);
+      if (options.refetch && requestRef.current?.navigating) {
+        return;
+      }
       const retainedElements = requestRef.current?.base;
       const base = retainedElements ?? elements;
       let responseFallback: Elements | undefined;
@@ -235,11 +246,10 @@ export function useNavigation(
         getRouterState(base)?.failedFrom ??
         (retainedElements && getRouteFromElements(retainedElements)) ??
         settledRoute;
-      const shouldRefetch =
-        options.adopt !== undefined ||
-        (options.refetch ??
-          (!isSameRscRoute(nextRoute, settledRoute) ||
-            !isSameRscRoute(nextRoute, getRouteFromElements(base) ?? settledRoute)));
+      const changesRoute =
+        !isSameRscRoute(nextRoute, settledRoute) ||
+        !isSameRscRoute(nextRoute, getRouteFromElements(base) ?? settledRoute);
+      const shouldRefetch = options.adopt !== undefined || (options.refetch ?? changesRoute);
       const canReuseStatic =
         options.adopt === undefined && cache.canReuseStaticRoute(nextRoute, base);
       if (
@@ -266,6 +276,7 @@ export function useNavigation(
       const controller = new AbortController();
       const request: NavigationRequest = {
         controller,
+        navigating: !options.refetch && changesRoute,
         target: nextRoute,
         base,
       };
@@ -371,6 +382,7 @@ export function useNavigation(
               : {}),
             [ROUTER_STATE_ID]: failureState,
           };
+          request.navigating = false;
           request.queuedState = failureState;
           const baseRoute = resolveSettledRoute(base, initialRoute);
           request.base = combineElements(base, {

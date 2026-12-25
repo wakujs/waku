@@ -463,6 +463,7 @@ test.describe(`rsc-basic`, () => {
       'Internal Server Error',
     );
     await expect.poll(() => serverOutput.join('')).toContain('Input is required');
+    await expect(page.locator('vite-error-overlay')).toHaveCount(0);
   });
 
   test('server handle network errors', async ({ page, mode, browserName }) => {
