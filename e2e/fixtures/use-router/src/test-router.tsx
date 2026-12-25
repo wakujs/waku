@@ -102,6 +102,12 @@ export default function TestRouter() {
           Go to static trailing
         </Link>
       </p>
+      <div style={{ height: '200vh' }} />
+      <p>
+        <button data-testid="router-reload-below-fold" onClick={() => router.reload()}>
+          router.reload below the fold
+        </button>
+      </p>
     </>
   );
 }

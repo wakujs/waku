@@ -6,6 +6,8 @@ export const UBUNTU_LTS_ONLY_SPECS = [
   'cache-tag.spec.ts',
   'cloudflare-adapter.dev.spec.ts',
   'cloudflare-adapter.prd.spec.ts',
+  'cloudflare-durable-objects.dev.spec.ts',
+  'cloudflare-durable-objects.prd.spec.ts',
   'css-plugin-integrations.spec.ts',
   'custom-library-adapter.prd.spec.ts',
   'custom-user-adapter.prd.spec.ts',
@@ -48,6 +50,8 @@ export const CHROMIUM_ONLY_SPECS = [
   'cache-tag.spec.ts',
   'cloudflare-adapter.dev.spec.ts',
   'cloudflare-adapter.prd.spec.ts',
+  'cloudflare-durable-objects.dev.spec.ts',
+  'cloudflare-durable-objects.prd.spec.ts',
   'css-plugin-integrations.spec.ts',
   'custom-library-adapter.prd.spec.ts',
   'custom-user-adapter.prd.spec.ts',
@@ -83,6 +87,7 @@ export const CHROMIUM_ONLY_SPECS = [
 
 export const PRD_ONLY_SPECS = [
   'cloudflare-adapter.prd.spec.ts',
+  'cloudflare-durable-objects.prd.spec.ts',
   'custom-library-adapter.prd.spec.ts',
   'custom-user-adapter.prd.spec.ts',
   'fs-router-build-split.prd.spec.ts',
@@ -96,6 +101,7 @@ export const PRD_ONLY_SPECS = [
 
 export const DEV_ONLY_SPECS = [
   'cloudflare-adapter.dev.spec.ts',
+  'cloudflare-durable-objects.dev.spec.ts',
   'hot-reload.dev.spec.ts',
   'performance-track.dev.spec.ts',
   'public-host.dev.spec.ts',

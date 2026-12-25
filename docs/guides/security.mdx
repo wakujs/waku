@@ -18,7 +18,7 @@ Read files in `./private` at runtime, as in [File system](https://waku.gg/#file-
 
 Tailwind scans the project's files for class names, including `./private` unless `.gitignore` lists it. Text there that reads as a class name, such as `content-['secret']`, ends up in the public stylesheet. Keep the directory out of the scan with `@source not '../private';` in the stylesheet, as the starter's `./src/styles.css` does. The path is relative to the stylesheet.
 
-In development, when a change to a module under `./private` fails to compile, Waku prints the error in the terminal and keeps Vite's error overlay, which includes the module's source, from the browser. The error response of a later request can include the source, for example when the server entry imports the module, so don't expose the dev server to a network you don't trust.
+In development, when a change to a module under `./private` fails to compile, Waku prints the error in the terminal and keeps Vite's error overlay, which includes the module's source, from the browser. The overlay for an error during a request leaves out the details when the error names a file under `./private`. An error can still quote private data, for example when the server entry imports a module that fails to compile, or when your code fails to parse a file it read, so don't expose the dev server to a network you don't trust.
 
 In a monorepo, the dev server keeps only its own app's `./private` from the browser. Vite serves the rest of the workspace at `/@fs/` URLs, another package's `private` directory included.
 

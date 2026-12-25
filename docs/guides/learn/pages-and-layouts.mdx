@@ -11,7 +11,8 @@ order: 20
 This chapter continues the project from the [Quick Start](/guides/quick-start). Everything inside `src/pages` follows the router's conventions. The starter already contains:
 
 - `src/pages/index.tsx` → `/`
-- `src/pages/about.tsx` → `/about`
+- `src/pages/topics/[slug].tsx` → `/topics/pages` and the other topics
+- `src/pages/404.tsx` → the page for URLs that match no route
 - `src/pages/_layout.tsx` → the root layout wrapping every page
 
 There are two equivalent ways to define a page: a named file (`contact.tsx`) or an index file in a directory (`contact/index.tsx`). Both render at `/contact`.
@@ -47,7 +48,7 @@ Two things worth noticing:
 
 ## Layouts
 
-A `_layout.tsx` file wraps every page in its directory and below. The starter's root layout at `src/pages/_layout.tsx` renders the header, footer, and global styles around all pages.
+A `_layout.tsx` file wraps every page in its directory and below. The starter's root layout at `src/pages/_layout.tsx` renders the header and global styles around all pages.
 
 Layouts nest. Let's build a blog section with its own sub-layout. Create `src/pages/blog/_layout.tsx`:
 

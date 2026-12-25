@@ -8,7 +8,7 @@
     "compile": "pnpm -r --filter='./packages/*' run compile",
     "csb-install-FIXME": "pnpm install --no-frozen-lockfile",
     "test": "pnpm run \"/^test:.*/\"",
-    "test:lint": "oxfmt --check && oxlint --deny-warnings && tsc -b && pnpm run tsc-templates",
+    "test:lint": "oxfmt --check --disable-nested-config && oxlint --deny-warnings --disable-nested-config && tsc -b && pnpm run tsc-templates",
     "test:unit": "pnpm run -r test",
     "test-vite-ecosystem-ci": "VITE_EXPERIMENTAL_WAKU_ROUTER=true pnpm run -r --filter='!create-waku' test && VITE_EXPERIMENTAL_WAKU_ROUTER=true playwright test --project=chromium-prd --project=chromium-dev",
     "tsc-templates": "pnpm --filter fs-router run typegen && tsc -b ./templates/*/tsconfig.json ./e2e/fixtures/*/tsconfig.json ./e2e/fixtures/monorepo/packages/waku-project/tsconfig.json",

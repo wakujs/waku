@@ -188,6 +188,84 @@ test.describe('hot reload', () => {
     await expect(page.getByText('Client ready')).toBeVisible();
   });
 
+  test('shows an error thrown by a static page', async ({ page }) => {
+    const overlay = page.locator('vite-error-overlay');
+    createFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      "export default async function BrokenPage() {\n  throw new Error('first error');\n}\n",
+    );
+    const url = `http://localhost:${port}/broken`;
+    await expect.poll(async () => (await page.request.get(url)).status()).toBe(500);
+    await page.goto(url);
+    await expect(overlay).toContainText('first error');
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      "throw new Error('first error');",
+      'return <p>Repaired</p>;',
+    );
+    await expect(page.getByText('Repaired')).toBeVisible();
+    await expect(overlay).toHaveCount(0);
+    await waitForHydration(page);
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      'return <p>Repaired</p>;',
+      "throw new Error('second error');",
+    );
+    await expectNoFullReloadFor(page);
+    await expect(overlay).toContainText('second error');
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/broken.tsx',
+      "throw new Error('second error');",
+      'return <p>Repaired again</p>;',
+    );
+    await expect(page.getByText('Repaired again')).toBeVisible();
+    await expect(overlay).toHaveCount(0);
+  });
+
+  test('recovers from an error after a navigation', async ({ page }) => {
+    await page.goto(`http://localhost:${port}/`);
+    await waitForHydration(page);
+    modifyFile(
+      standaloneDir,
+      'src/pages/about.tsx',
+      'return (',
+      "throw new Error('about error');\n  return (",
+    );
+    await expectNoFullReloadFor(page);
+    await page.getByTestId('about').click();
+    await expect(page.locator('vite-error-overlay')).toContainText('about error');
+
+    modifyFile(standaloneDir, 'src/pages/about.tsx', "throw new Error('about error');\n", '');
+    await expect(page.getByTestId('home')).toBeVisible();
+    await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+  });
+
+  test('recovers from an error thrown by a dynamic page', async ({ page }) => {
+    await page.goto(`http://localhost:${port}/about`);
+    await waitForHydration(page);
+    modifyFile(standaloneDir, 'src/pages/about.tsx', "render: 'static'", "render: 'dynamic'");
+    await expectNoFullReloadFor(page);
+
+    modifyFile(
+      standaloneDir,
+      'src/pages/about.tsx',
+      'return (',
+      "throw new Error('dynamic error');\n  return (",
+    );
+    await expectNoFullReloadFor(page);
+    await expect(page.getByText('dynamic error')).toBeVisible();
+
+    modifyFile(standaloneDir, 'src/pages/about.tsx', "throw new Error('dynamic error');\n", '');
+    await expect(page.getByTestId('home')).toBeVisible();
+  });
+
   test('css modules', async ({ page }) => {
     await page.goto(`http://localhost:${port}/css-modules`);
     await waitForHydration(page);

@@ -10,7 +10,7 @@ order: 10
 
 Waku comes "out of the box" with a custom adapter for [Cloudflare Workers](https://developers.cloudflare.com/workers/).
 
-Create your project with `npm create waku@latest -- --example https://github.com/wakujs/waku-examples/tree/main/fs-router/cloudflare` to use the starter example for Cloudflare Workers.
+Create your project with `npm create waku@latest -- --example fs-router/cloudflare` to use the starter example for Cloudflare Workers.
 
 Then use these commands:
 
@@ -141,7 +141,7 @@ Import from `cloudflare:workers` to access Cloudflare Workers bindings such as e
 
 For general Waku request context usage, see [Request Context](/guides/request-context).
 
-> Note: Durable Objects cannot currently be defined in a Waku app. You can create Durable Objects in another Cloudflare Worker and connect to it via [service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/) from your Waku app.
+> Note: To define Durable Objects in your Waku app, see [Durable Objects](#durable-objects).
 
 ```ts
 import { env, waitUntil } from 'cloudflare:workers'; // eslint-disable-line import/no-unresolved
@@ -190,6 +190,101 @@ export default adapter(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')), {
   } satisfies ExportedHandler<Env>,
 });
 ```
+
+## Durable Objects
+
+A Worker has to export its [Durable Object](https://developers.cloudflare.com/durable-objects/) classes from its entry module, but the entry that `waku build` writes only exports Waku's request handler. To define Durable Objects in your Waku app, start from the [setup above](#building-waku-for-cloudflare-workers) and add your own Worker entry that exports both. See the [Durable Objects example](https://github.com/wakujs/waku/tree/main/e2e/fixtures/cloudflare-durable-objects) for a complete app.
+
+```ts
+// ./src/worker.ts
+export { Counter } from './counter';
+export { default } from './waku.server';
+```
+
+```ts
+// ./src/counter.ts
+import { DurableObject } from 'cloudflare:workers'; // eslint-disable-line import/no-unresolved
+
+export class Counter extends DurableObject {
+  async increment() {
+    const count = ((await this.ctx.storage.get<number>('count')) ?? 0) + 1;
+    await this.ctx.storage.put('count', count);
+    return count;
+  }
+}
+```
+
+In your `wrangler.jsonc`, set `main` to the new entry, then add the binding and its migration:
+
+```jsonc
+// ./wrangler.jsonc
+{
+  // ...the other settings shown above
+  "main": "./src/worker.ts",
+  "durable_objects": {
+    "bindings": [{ "name": "COUNTER", "class_name": "Counter" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+}
+```
+
+In your `waku.config.ts`, build the entry as a second `rsc` input. The Cloudflare plugin writes a `wrangler.json` that points to Waku's own entry, so also add a small plugin that points it to yours:
+
+```ts
+// ./waku.config.ts
+export default defineConfig({
+  vite: {
+    environments: {
+      rsc: {
+        optimizeDeps: {
+          include: ['hono/tiny'],
+        },
+        build: {
+          rolldownOptions: {
+            platform: 'neutral',
+            input: { worker: './src/worker.ts' },
+          },
+        },
+      },
+      // ...the `ssr` settings shown above
+    },
+    plugins: [
+      // ...the plugins shown above, including `cloudflare()`
+      {
+        name: 'worker-main',
+        generateBundle: {
+          order: 'post',
+          handler(_options, bundle) {
+            const asset = bundle['wrangler.json'];
+            if (asset?.type === 'asset') {
+              asset.source = JSON.stringify({
+                ...JSON.parse(String(asset.source)),
+                main: 'worker.js',
+              });
+            }
+          },
+        },
+      },
+    ],
+  },
+});
+```
+
+Then call the Durable Object from a server component. Render the page dynamically, so that it runs on each request and not at build time:
+
+```tsx
+// ./src/pages/index.tsx
+import { env } from 'cloudflare:workers'; // eslint-disable-line import/no-unresolved
+
+export default async function HomePage() {
+  const counter = env.COUNTER.get(env.COUNTER.idFromName('home'));
+  return <p>Count: {await counter.increment()}</p>;
+}
+
+export const getConfig = async () => ({ render: 'dynamic' }) as const;
+```
+
+The same entry is used by `waku dev` and `waku build`, and `npx wrangler dev` and `npx wrangler deploy` work as usual.
 
 ## Static vs. Dynamic Routing and Fetching Assets
 

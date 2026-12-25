@@ -14,10 +14,10 @@ That is why they can be `async` and fetch data directly, the way the starter's h
 
 ## Fetch where you render
 
-Create a small data module at `src/lib/posts.ts`. In a real application this would query a database or CMS; the shape of the page code stays the same.
+Create a small data module at `src/data/posts.ts`. In a real application this would query a database or CMS; the shape of the page code stays the same.
 
 ```ts
-// ./src/lib/posts.ts
+// ./src/data/posts.ts
 const posts = [
   {
     slug: 'hello-waku',
@@ -41,7 +41,7 @@ Update the blog index to list posts:
 ```tsx
 // ./src/pages/blog/index.tsx
 import { Link } from 'waku';
-import { getPosts } from '../../lib/posts';
+import { getPosts } from '../../data/posts';
 
 export default async function BlogIndexPage() {
   const posts = await getPosts();
@@ -69,7 +69,7 @@ And update `src/pages/blog/[slug].tsx` to load the post it is rendering:
 ```tsx
 // ./src/pages/blog/[slug].tsx
 import type { PageProps } from 'waku/router';
-import { getPost } from '../../lib/posts';
+import { getPost } from '../../data/posts';
 
 export default async function BlogPostPage({ params: { slug } }: PageProps<'/blog/[slug]'>) {
   const post = await getPost(slug);

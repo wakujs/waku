@@ -87,18 +87,6 @@ async function downloadAndExtractRepo(
   });
 }
 
-function getValidURL(url: string): URL | undefined {
-  try {
-    return new URL(url);
-  } catch (error) {
-    const err = error as Error & { code: string | undefined };
-    if (err.code !== 'ERR_INVALID_URL') {
-      console.error(error);
-      process.exit(1);
-    }
-  }
-}
-
 type ParsedExampleOption = {
   example: string;
   repoInfo: RepoInfo;
@@ -111,14 +99,11 @@ export async function parseExampleOption(
     return null;
   }
 
-  const repoUrl = getValidURL(example);
-
-  if (!repoUrl) {
-    console.error(
-      `Not a valid URL ${pc.red(`"${example}"`)}. Please check the URL syntax and try again.`,
-    );
-    process.exit(1);
-  }
+  const repoUrl = new URL(
+    URL.canParse(example)
+      ? example
+      : `https://github.com/wakujs/waku-examples/tree/main/${example}`,
+  );
 
   // NOTE check github origin
   if (repoUrl.origin !== 'https://github.com' && repoUrl.origin !== 'https://www.github.com') {
@@ -142,9 +127,7 @@ export async function parseExampleOption(
   // NOTE Do the repo exist?
   if (!(await hasRepo(repoInfo))) {
     console.error(
-      `Could not locate the repository for ${pc.red(
-        `"${example}"`,
-      )}. Please check that the repository exists and try again.`,
+      `Could not locate ${pc.red(`"${repoUrl.href}"`)}. Please check that it exists and try again.`,
     );
     process.exit(1);
   }
