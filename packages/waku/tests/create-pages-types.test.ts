@@ -1,14 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 
-const formatHost: ts.FormatDiagnosticsHost = {
-  getCanonicalFileName: (fileName) => fileName,
-  getCurrentDirectory: ts.sys.getCurrentDirectory,
-  getNewLine: () => ts.sys.newLine,
-};
+const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
 
 test('createPages route types compile without circular inference', () => {
   const mainDts = fileURLToPath(new URL('../dist/main.d.ts', import.meta.url));
@@ -18,16 +13,8 @@ test('createPages route types compile without circular inference', () => {
   const configPath = fileURLToPath(
     new URL('./fixtures/create-pages-types/tsconfig.json', import.meta.url),
   );
-  const config = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (config.error) {
-    throw new Error(ts.formatDiagnostic(config.error, formatHost));
-  }
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(configPath));
-  if (parsed.errors.length) {
-    throw new Error(ts.formatDiagnostics(parsed.errors, formatHost));
-  }
-  const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram(parsed.fileNames, parsed.options));
-  if (diagnostics.length) {
-    throw new Error(ts.formatDiagnostics(diagnostics, formatHost));
-  }
+  const { status, stdout } = spawnSync(process.execPath, [tsc, '--project', configPath], {
+    encoding: 'utf8',
+  });
+  expect(status, stdout).toBe(0);
 });

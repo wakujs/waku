@@ -21,6 +21,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "server-only": "^0.0.1",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   }
 }
