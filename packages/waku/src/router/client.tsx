@@ -101,7 +101,7 @@ const useRouterOrThrow = () => {
  * `push` / `replace` settle as described on their return type: handled
  * navigation, not paint-finished. `reload` refetches the current location and
  * keeps the scroll position; call `window.scrollTo(0, 0)` to go to the top. It
- * does nothing while a navigation to another route is pending.
+ * does nothing while a navigation to another path or query is pending.
  * `prefetch` warms a route for a later navigation or reload; `<Link>`
  * prefetching is automatic and skips the route already on screen.
  */
