@@ -15,8 +15,10 @@ const DEFAULT_COMPATIBILITY_DATE = '2025-11-17';
 const DEFAULT_COMPATIBILITY_FLAGS = ['nodejs_als'];
 const DEFAULT_HTML_HANDLING = 'drop-trailing-slash';
 
+const ROOT_CONFIG_FILES = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'];
+
 const readRootWranglerConfig = (): Record<string, unknown> | null => {
-  for (const file of ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml']) {
+  for (const file of ROOT_CONFIG_FILES) {
     try {
       const filePath = path.resolve(file);
       if (!fs.existsSync(filePath)) {
@@ -87,31 +89,32 @@ const getWranglerConfig = (serverless: boolean, assetsDirectory: string, main?: 
 
 const preBuild = async ({ srcDir, distDir, DIST_PUBLIC, serverless }: BuildOptions) => {
   const mainEntry = path.resolve(path.join(srcDir, 'waku.server'));
-  const wranglerTomlFile = path.resolve('wrangler.toml');
-  const wranglerJsonFile = path.resolve('wrangler.json');
-  const wranglerJsoncFile = path.resolve('wrangler.jsonc');
-  if (
-    !fs.existsSync(wranglerTomlFile) &&
-    !fs.existsSync(wranglerJsonFile) &&
-    !fs.existsSync(wranglerJsoncFile)
-  ) {
-    fs.writeFileSync(
-      wranglerJsoncFile,
-      getWranglerConfig(
-        serverless,
-        `./${distDir}/${DIST_PUBLIC}`,
-        serverless ? forceRelativePath(path.relative(process.cwd(), mainEntry)) : undefined,
-      ),
-    );
+  const generated = getWranglerConfig(
+    serverless,
+    `./${distDir}/${DIST_PUBLIC}`,
+    serverless ? forceRelativePath(path.relative(process.cwd(), mainEntry)) : undefined,
+  );
+  const rootConfigFile = ROOT_CONFIG_FILES.find((file) => fs.existsSync(path.resolve(file)));
+  if (!rootConfigFile) {
+    fs.writeFileSync(path.resolve('wrangler.jsonc'), generated);
+    return;
   }
+  const isGenerated =
+    rootConfigFile === 'wrangler.jsonc' &&
+    fs.readFileSync(path.resolve(rootConfigFile), 'utf-8') === generated;
+  return isGenerated ? undefined : rootConfigFile;
 };
 
-const postBuild = async ({ distDir, DIST_PUBLIC, serverless }: BuildOptions) => {
+const postBuild = async (
+  { srcDir, distDir, DIST_PUBLIC, serverless }: BuildOptions,
+  userConfigFile: string | undefined,
+) => {
   if (!serverless) {
     return;
   }
   const distServerWranglerJson = path.join(distDir, 'server', 'wrangler.json');
-  if (!fs.existsSync(distServerWranglerJson)) {
+  const writesFallback = !fs.existsSync(distServerWranglerJson);
+  if (writesFallback) {
     fs.mkdirSync(path.dirname(distServerWranglerJson), { recursive: true });
     const assetsDirectory = path.posix.relative(
       path.posix.join(distDir, 'server'),
@@ -121,13 +124,30 @@ const postBuild = async ({ distDir, DIST_PUBLIC, serverless }: BuildOptions) => 
     fs.writeFileSync(distServerWranglerJson, getWranglerConfig(true, assetsDirectory, 'index.js'));
   }
   const deployConfigFile = path.join('.wrangler', 'deploy', 'config.json');
+  const configPath = path.posix.relative(
+    path.posix.join('.wrangler', 'deploy'),
+    path.posix.join(distDir, 'server', 'wrangler.json'),
+  );
   if (!fs.existsSync(deployConfigFile)) {
     fs.mkdirSync(path.dirname(deployConfigFile), { recursive: true });
-    const configPath = path.posix.relative(
-      path.posix.join('.wrangler', 'deploy'),
-      path.posix.join(distDir, 'server', 'wrangler.json'),
-    );
     fs.writeFileSync(deployConfigFile, JSON.stringify({ configPath }));
+  }
+  if (writesFallback && userConfigFile && readRedirect(deployConfigFile) === configPath) {
+    console.warn(
+      `[waku] \`wrangler deploy\` will use the generated ${distDir}/server/wrangler.json, not your ${userConfigFile}, ` +
+        `so any bindings in ${userConfigFile} are left out. ` +
+        `To include them, add \`@cloudflare/vite-plugin\`. ` +
+        `If you have your own Worker entry, you can run \`wrangler deploy --config ${userConfigFile}\` instead; ` +
+        `it fails while \`main\` is still \`./${srcDir}/waku.server\`.`,
+    );
+  }
+};
+
+const readRedirect = (deployConfigFile: string): unknown => {
+  try {
+    return JSON.parse(fs.readFileSync(deployConfigFile, 'utf-8')).configPath;
+  } catch {
+    return undefined;
   }
 };
 
@@ -166,9 +186,9 @@ export default async function buildEnhancer(
   build: (utils: unknown, options: BuildOptions) => Promise<void>,
 ): Promise<typeof build> {
   return async (utils: unknown, options: BuildOptions) => {
-    await preBuild(options);
+    const userConfigFile = await preBuild(options);
     await withBuildToken(options, (buildToken) => build(utils, { ...options, buildToken }));
-    await postBuild(options);
+    await postBuild(options, userConfigFile);
   };
 }
 
