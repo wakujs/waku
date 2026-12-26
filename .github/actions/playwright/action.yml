@@ -41,14 +41,14 @@ runs:
         path: ${{ runner.os == 'Windows' && format('{0}{1}', env.HOME, '\AppData\Local\ms-playwright') || runner.os == 'Linux' && '~/.cache/ms-playwright' || '~/Library/Caches/ms-playwright' }}
         key: playwright-${{ env.PLAYWRIGHT_VERSION }}-${{ runner.os }}
 
-    - name: Install Playwright and its dependencies
+    - name: Install Playwright's dependencies
+      # WebKit needs libraries that the Ubuntu image does not have.
+      if: runner.os == 'Linux'
       shell: bash
-      if: steps.cache.outputs.cache-hit != 'true'
       working-directory: ${{ inputs.working-directory }}
-      run: pnpm exec playwright install ${{ runner.os != 'Windows' && '--with-deps' || '' }}
+      run: pnpm exec playwright install-deps
 
-    - name: Set up Playwright from cache
+    - name: Install Playwright's browsers
       shell: bash
-      if: steps.cache.outputs.cache-hit == 'true'
       working-directory: ${{ inputs.working-directory }}
-      run: pnpm exec playwright ${{ runner.os == 'Windows' && 'install' || 'install-deps' }}
+      run: pnpm exec playwright install
