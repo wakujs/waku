@@ -492,6 +492,22 @@ describe('type tests', () => {
       });
       // @ts-expect-error: handler is not valid
       createApi({ path: '/', render: 'dynamic', method: 'GET', handler: 123 });
+      createApi({
+        path: '/foo',
+        render: 'dynamic',
+        handlers: {
+          // @ts-expect-error: a Request cannot carry CONNECT
+          CONNECT: async () => new Response(),
+        },
+      });
+      createApi({
+        path: '/foo',
+        render: 'dynamic',
+        handlers: {
+          // @ts-expect-error: a Request cannot carry TRACE
+          TRACE: async () => new Response(),
+        },
+      });
 
       // good
       createApi({

@@ -27,17 +27,7 @@ import {
 } from './isomorphic-utils/route-path.js';
 import type { SearchCodec } from './isomorphic-utils/search-codec.js';
 
-type Method =
-  | 'GET'
-  | 'HEAD'
-  | 'POST'
-  | 'PUT'
-  | 'DELETE'
-  | 'CONNECT'
-  | 'OPTIONS'
-  | 'TRACE'
-  | 'PATCH'
-  | 'QUERY';
+type Method = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE' | 'OPTIONS' | 'PATCH' | 'QUERY';
 
 const allowedMethods = (handlers: Partial<Record<Method | 'all', unknown>>) =>
   Object.keys(handlers).filter((method) => method !== 'all' && handlers[method as Method]);
