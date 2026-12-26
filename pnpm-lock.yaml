@@ -1541,7 +1541,7 @@ importers:
         specifier: ~19.3.1
         version: 19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       waku:
-        specifier: 1.0.0-rc.7
+        specifier: 1.0.0-rc.8
         version: link:../../packages/waku
     devDependencies:
       '@rolldown/plugin-babel':
@@ -1587,7 +1587,7 @@ importers:
         specifier: ~19.3.1
         version: 19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       waku:
-        specifier: 1.0.0-rc.7
+        specifier: 1.0.0-rc.8
         version: link:../../packages/waku
     devDependencies:
       '@rolldown/plugin-babel':
