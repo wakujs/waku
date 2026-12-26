@@ -1,4 +1,10 @@
 export const EXTENSIONS = ['.js', '.ts', '.tsx', '.jsx', '.mjs', '.cjs'];
+export const CONFIG_FILES = [
+  'waku.config.js',
+  'waku.config.ts',
+  'waku.config.mjs',
+  'waku.config.mts',
+];
 
 export const DEV_BUILD_ID = 'dev'; // truthy on purpose
 export const SRC_CLIENT_ENTRY = 'waku.client';

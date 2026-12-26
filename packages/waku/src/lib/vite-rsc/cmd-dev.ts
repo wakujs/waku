@@ -1,6 +1,7 @@
 import path from 'node:path';
 import * as vite from 'vite';
 import type { Config } from '../../config.js';
+import { CONFIG_FILES } from '../constants.js';
 import { combinedPlugins } from '../vite-plugins/combined-plugins.js';
 import { loadConfig, loadDotEnv } from './loader.js';
 
@@ -54,10 +55,7 @@ const startDevServer = async (
   const handleConfigChange = async (changedFile: string) => {
     const dirname = path.dirname(changedFile);
     const filename = path.basename(changedFile);
-    if (
-      dirname === process.cwd() &&
-      (filename === 'waku.config.ts' || filename === 'waku.config.js')
-    ) {
+    if (dirname === process.cwd() && CONFIG_FILES.includes(filename)) {
       console.log(`Waku configuration file changed, restarting server...`);
       await handleServerRestart(host, port, server);
     }
