@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createConfigRegistry } from '../src/router/create-pages-utils/config-registry.js';
 import type { RuntimeConfig } from '../src/router/create-pages-utils/config.js';
+import { parsePathWithSlug } from '../src/router/isomorphic-utils/path-spec.js';
 import type { PathSpec } from '../src/router/isomorphic-utils/path-spec.js';
 
 // element-cache (pulled in transitively) imports these; the registry never uses them.
@@ -52,6 +53,7 @@ describe('config registry initialization', () => {
     expect(() => registry.getAll()).toThrow('configs not initialized');
     expect(() => registry.has404()).toThrow('configs not initialized');
     expect(() => registry.findPathConfig('/a')).toThrow('configs not initialized');
+    expect(() => registry.findSliceConfig('a')).toThrow('configs not initialized');
   });
 
   it('rejects reserved element ids during initialize', async () => {
@@ -72,6 +74,15 @@ describe('config registry initialization', () => {
 });
 
 describe('config registry queries', () => {
+  it('returns decoded params from a later matching slice', async () => {
+    const registry = createConfigRegistry(async () => [
+      slice('post/[id]', { pathSpec: parsePathWithSlug('post/[id]') }),
+      slice('café/[id]', { pathSpec: parsePathWithSlug('café/[id]') }),
+    ]);
+    await registry.initialize();
+    expect(registry.findSliceConfig('café/a b')?.params).toEqual({ id: 'a b' });
+  });
+
   it('detects whether a 404 route exists', async () => {
     const with404 = createConfigRegistry(async () => [route('404')]);
     await with404.initialize();
