@@ -48,7 +48,7 @@ const run = async () => {
   } else if (cmd === 'router') {
     const { runRouter } = await import('./lib/vite-rsc/cmd-router.js');
     await runRouter(positionals[1]);
-    process.exit(0);
+    process.exit();
   } else {
     if (cmd) {
       console.error('Unknown command:', cmd);
