@@ -51,6 +51,7 @@ const run = async () => {
   } else {
     if (cmd) {
       console.error('Unknown command:', cmd);
+      process.exitCode = 1;
     }
     displayUsage();
   }
