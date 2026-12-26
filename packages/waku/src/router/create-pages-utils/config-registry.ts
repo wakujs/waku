@@ -1,6 +1,5 @@
 import {
   encodePath,
-  getPathMapping,
   getPathMappingFromSegments,
   getPathSegments,
 } from '../isomorphic-utils/path-spec.js';
@@ -15,6 +14,7 @@ export type ConfigRegistry = ReturnType<typeof createConfigRegistry>;
 
 export function createConfigRegistry(getConfigs: () => Promise<Iterable<RuntimeConfig>>) {
   let cachedConfigs: RuntimeConfig[] | undefined;
+  let cachedSlices: SliceConfig[] | undefined;
   let cachedHas404 = false;
 
   const initialize = async () => {
@@ -29,6 +29,7 @@ export function createConfigRegistry(getConfigs: () => Promise<Iterable<RuntimeC
       }
     });
     cachedConfigs = configs;
+    cachedSlices = configs.filter((item) => item.type === 'slice');
     cachedHas404 = configs.some((item) => item.type === 'route' && is404(item.pathSpec));
   };
 
@@ -62,16 +63,16 @@ export function createConfigRegistry(getConfigs: () => Promise<Iterable<RuntimeC
   const findSliceConfig = (
     sliceId: string,
   ): { sliceConfig: SliceConfig; params?: Record<string, string | string[]> } | undefined => {
-    const slicePath = '/' + encodePath(sliceId);
-    for (const item of getAll()) {
-      if (item.type !== 'slice') {
-        continue;
-      }
+    if (!cachedSlices) {
+      throw new Error('defineRouter: configs not initialized');
+    }
+    const segments = getPathSegments('/' + encodePath(sliceId));
+    for (const item of cachedSlices) {
       if (item.id === sliceId) {
         return { sliceConfig: item };
       }
-      if (item.pathSpec) {
-        const params = getPathMapping(item.pathSpec, slicePath);
+      if (item.pathSpec && segments) {
+        const params = getPathMappingFromSegments(item.pathSpec, segments);
         if (params) {
           return { sliceConfig: item, params };
         }
