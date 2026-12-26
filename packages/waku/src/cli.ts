@@ -1,8 +1,5 @@
-import { createRequire } from 'node:module';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
-
-const require = createRequire(new URL('.', import.meta.url));
 
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
@@ -30,7 +27,11 @@ const cmd = positionals[0];
 
 const run = async () => {
   if (values.version) {
-    const { version } = require('../package.json');
+    const {
+      default: { version },
+    } = await import('../package.json', {
+      with: { type: 'json' },
+    });
     console.log(version);
   } else if (values.help) {
     displayUsage();
