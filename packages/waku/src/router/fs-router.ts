@@ -13,9 +13,7 @@ const METHODS: Record<Exclude<keyof DynamicApi['handlers'], 'all'>, true> = {
   POST: true,
   PUT: true,
   DELETE: true,
-  CONNECT: true,
   OPTIONS: true,
-  TRACE: true,
   PATCH: true,
   QUERY: true,
 };
