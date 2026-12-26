@@ -122,6 +122,11 @@
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1"
   },
+  "peerDependenciesMeta": {
+    "react-server-dom-webpack": {
+      "optional": true
+    }
+  },
   "engines": {
     "node": "^26.0.0 || ^24.0.0 || ^22.15.0"
   }

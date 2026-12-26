@@ -524,6 +524,18 @@ importers:
         specifier: latest
         version: link:../../../packages/waku
 
+  e2e/fixtures/optional-rsdw:
+    dependencies:
+      react:
+        specifier: ~19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ~19.3.1
+        version: 19.3.1(react@19.3.1)
+      waku:
+        specifier: latest
+        version: link:../../../packages/waku
+
   e2e/fixtures/partial-build:
     dependencies:
       react:
