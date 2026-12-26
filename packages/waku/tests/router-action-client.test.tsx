@@ -8,7 +8,7 @@ import { callServerRsc } from '../src/minimal/client-runtime.js';
 import { clearInitialRscEntries } from '../src/minimal/client-utils/initial-rsc-store.js';
 import { Children_UNSTABLE as Children } from '../src/minimal/client.js';
 import type { Unstable_RscEnhancer } from '../src/minimal/client.js';
-import { Link, Router, useRouter } from '../src/router/client.js';
+import { ErrorBoundary, Link, Router, useRouter } from '../src/router/client.js';
 import {
   ACTION_LOCATION_HEADER,
   IS_ORIGIN_ID,
@@ -69,7 +69,11 @@ const mount = async (rscEnhancers: readonly Unstable_RscEnhancer[] = []) => {
     useEffect(() => {
       api = { router };
     });
-    return <Children />;
+    return (
+      <ErrorBoundary>
+        <Children />
+      </ErrorBoundary>
+    );
   };
   decode.mockReturnValue({
     root: <Probe />,
@@ -625,6 +629,92 @@ test('an HMR refetch cancels a pending navigation without reporting it supersede
     });
     expect(view.container.textContent).toBe('refreshed start');
     expect(onSuperseded).not.toHaveBeenCalled();
+  } finally {
+    Reflect.deleteProperty(import.meta, 'hot');
+  }
+});
+
+test('an HMR refetch reloads the page when a failed navigation has not rendered yet', async () => {
+  Object.defineProperty(import.meta, 'hot', { configurable: true, value: {} });
+  try {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const view = await mount();
+    decode.mockImplementationOnce(() => {
+      throw new Error('broken');
+    });
+    await act(async () => {
+      await expect(view.getRouter().push('/broken')).rejects.toThrow('broken');
+      expect(view.container.textContent).toBe('start');
+      (
+        globalThis as { __WAKU_RSC_RELOAD_LISTENERS__?: (() => void)[] }
+      ).__WAKU_RSC_RELOAD_LISTENERS__?.forEach((listener) => listener());
+    });
+    expect(reload).toHaveBeenCalledOnce();
+  } finally {
+    Reflect.deleteProperty(import.meta, 'hot');
+  }
+});
+
+test('an HMR refetch reloads the page while a navigation started from a failure is loading', async () => {
+  Object.defineProperty(import.meta, 'hot', { configurable: true, value: {} });
+  try {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const view = await mount();
+    const fallbackFetched = deferred<void>(undefined);
+    decode
+      .mockImplementationOnce(() => {
+        throw new Error('broken');
+      })
+      .mockImplementationOnce(() => {
+        fallbackFetched.resolve();
+        return deferred<Record<string, unknown>>({}).promise;
+      });
+    await act(async () => {
+      await view
+        .getRouter()
+        .push('/broken')
+        .catch(() => {
+          void view.getRouter().push('/fallback');
+        });
+      await fallbackFetched.promise;
+      (
+        globalThis as { __WAKU_RSC_RELOAD_LISTENERS__?: (() => void)[] }
+      ).__WAKU_RSC_RELOAD_LISTENERS__?.forEach((listener) => listener());
+    });
+    expect(reload).toHaveBeenCalledOnce();
+  } finally {
+    Reflect.deleteProperty(import.meta, 'hot');
+  }
+});
+
+test('an HMR refetch keeps a navigation accepted after a failed one', async () => {
+  Object.defineProperty(import.meta, 'hot', { configurable: true, value: {} });
+  try {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const view = await mount();
+    decode.mockImplementationOnce(() => {
+      throw new Error('broken');
+    });
+    await act(async () => {
+      await expect(view.getRouter().push('/broken')).rejects.toThrow('broken');
+    });
+    expect(view.container.textContent).toContain('broken');
+    const next = (text: string) => ({
+      [getRouteSlotId('/next')]: text,
+      [ROUTE_ID]: ['/next', ''],
+      [IS_STATIC_ID]: false,
+    });
+    decode.mockReturnValueOnce(next('next')).mockReturnValueOnce(next('updated next'));
+    await act(async () => {
+      await view.getRouter().push('/next');
+      expect(view.container.textContent).toContain('broken');
+      (
+        globalThis as { __WAKU_RSC_RELOAD_LISTENERS__?: (() => void)[] }
+      ).__WAKU_RSC_RELOAD_LISTENERS__?.forEach((listener) => listener());
+    });
+    expect(reload).not.toHaveBeenCalled();
+    expect(view.container.textContent).toBe('updated next');
+    expect(window.location.pathname).toBe('/next');
   } finally {
     Reflect.deleteProperty(import.meta, 'hot');
   }
