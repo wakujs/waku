@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, expect, test, vi } from 'vitest';
-import { loadDotEnv } from '../src/lib/vite-rsc/loader.js';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
+import { loadConfig, loadDotEnv } from '../src/lib/vite-rsc/loader.js';
 
 const cwd = process.cwd();
 
@@ -12,6 +12,17 @@ afterEach(() => {
   delete process.env.WAKU_TEST_REMOVED;
   vi.unstubAllEnvs();
 });
+
+test.each(['waku.config.js', 'waku.config.ts', 'waku.config.mjs', 'waku.config.mts'] as const)(
+  'loads %s',
+  async (filename) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'waku-config-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    process.chdir(dir);
+    writeFileSync(filename, "export default { basePath: '/app/' };");
+    expect((await loadConfig()).basePath).toBe('/app/');
+  },
+);
 
 test('reloading .env applies edits without overriding the shell', () => {
   process.chdir(mkdtempSync(path.join(tmpdir(), 'waku-dotenv-')));

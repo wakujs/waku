@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import * as dotenv from 'dotenv';
 import * as vite from 'vite';
 import type { Config } from '../../config.js';
+import { CONFIG_FILES } from '../constants.js';
 import { resolveConfig } from '../utils-build/config.js';
 
 let dotEnvKeys: string[] = [];
@@ -17,7 +18,7 @@ export function loadDotEnv() {
 
 export async function loadConfig(): Promise<Required<Config>> {
   let config: Config | undefined;
-  if (existsSync('waku.config.ts') || existsSync('waku.config.js')) {
+  if (CONFIG_FILES.some(existsSync)) {
     const imported = await vite.runnerImport<{ default: Config }>('/waku.config');
     config = imported.module.default;
   }
