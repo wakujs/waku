@@ -17,6 +17,7 @@ export async function runRouter(subCommand: string | undefined) {
   } else {
     if (subCommand) {
       console.error('Unknown router subcommand:', subCommand);
+      process.exitCode = 1;
     }
     console.log(`
 Usage: waku router <subcommand>
