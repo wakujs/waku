@@ -187,6 +187,44 @@ describe('createRenderUtils', () => {
     }
   });
 
+  test('stops the RSC renders once every reader of the document cancels', async () => {
+    const renderToReadableStream = vi.fn(
+      (_data: unknown, _options?: object) => new ReadableStream(),
+    );
+    const cancelDocument = vi.fn();
+    const renderUtils = createRenderUtils({
+      temporaryReferences: undefined,
+      renderToReadableStream,
+      loadSsrEntryModule: async () =>
+        ({
+          INTERNAL_renderHtmlStream: async () => ({
+            stream: new ReadableStream({ cancel: cancelDocument }),
+            status: undefined,
+          }),
+        }) as any,
+      buildId: '',
+      onError: vi.fn(),
+    });
+    const response = await renderUtils.renderHtml(
+      await renderUtils.renderRsc({ App: 'app' }),
+      'html',
+    );
+    await renderUtils.renderRsc({ App: 'another render' });
+    const isAborted = () =>
+      renderToReadableStream.mock.calls.map(
+        ([, options]) => (options as { signal: AbortSignal }).signal.aborted,
+      );
+    const clone = response.clone();
+
+    const cancelled = response.body!.cancel();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(isAborted()).toEqual([false, false, false]);
+
+    await Promise.all([cancelled, clone.body!.cancel()]);
+    expect(isAborted()).toEqual([true, true, false]);
+    expect(cancelDocument).toHaveBeenCalledOnce();
+  });
+
   test('passes extra bootstrap code to the HTML renderer', async () => {
     const renderHtmlStream = vi.fn().mockResolvedValue({
       stream: new ReadableStream(),

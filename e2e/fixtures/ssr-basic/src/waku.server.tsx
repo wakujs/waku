@@ -3,6 +3,7 @@ import { Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 import App from './components/app.js';
 import { MixedForms, receivePlainPost } from './components/mixed-forms.js';
 import TestApp from './components/test-app.js';
+import { Ticker, getLiveTickerCount } from './components/ticker.js';
 
 export default adapter({
   handleRequest: async (input, { renderRsc, renderHtml }) => {
@@ -38,6 +39,12 @@ export default adapter({
       }
       if (input.pathname === '/') {
         return renderHtml(await renderRsc({ App: <App name="Waku" /> }), <Slot id="App" />);
+      }
+      if (input.pathname === '/ticker') {
+        return renderHtml(await renderRsc({ Ticker: <Ticker /> }), <Slot id="Ticker" />);
+      }
+      if (input.pathname === '/live-ticker-count') {
+        return new Response(String(getLiveTickerCount()));
       }
       if (input.pathname === '/test') {
         return renderHtml(await renderRsc({ TestApp: <TestApp /> }), <Slot id="TestApp" />);

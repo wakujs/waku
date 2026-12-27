@@ -1,4 +1,4 @@
-const cancellation = Symbol('waku.render-cancellation');
+export const RENDER_CANCELLATION = Symbol('waku.render-cancellation');
 
 const CANCEL_RENDER_DIGEST = 'WAKU_CANCEL_RENDER';
 
@@ -8,7 +8,7 @@ const CANCEL_RENDER_DIGEST = 'WAKU_CANCEL_RENDER';
  * `hasRenderCancellationDigest`.
  */
 export function isRenderCancellation(error: unknown): boolean {
-  return error === cancellation;
+  return error === RENDER_CANCELLATION;
 }
 
 /**
@@ -45,7 +45,7 @@ export function getDigestIfRenderCancellation(error: unknown): string | undefine
  * if (!allowed) cancelRender();
  */
 export function cancelRender(): never {
-  throw cancellation;
+  throw RENDER_CANCELLATION;
 }
 
 /**
@@ -54,5 +54,5 @@ export function cancelRender(): never {
  * It does not record a redirect or not-found intent.
  */
 export function cancelRenderStream(stream: ReadableStream | null): Promise<void> | undefined {
-  return stream?.cancel(cancellation);
+  return stream?.cancel(RENDER_CANCELLATION);
 }

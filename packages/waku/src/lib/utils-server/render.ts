@@ -1,6 +1,9 @@
 import type { RenderHtml, RenderHtmlFallback, RenderRsc } from '../types.js';
 import { ETAGS_ID } from '../utils-isomorphic/etags.js';
-import { getDigestIfRenderCancellation } from '../utils-isomorphic/render-cancellation.js';
+import {
+  RENDER_CANCELLATION,
+  getDigestIfRenderCancellation,
+} from '../utils-isomorphic/render-cancellation.js';
 import { renderWithWeakPromises } from './weak-promise-stream.js';
 
 const HTML_HEADERS = {
@@ -54,6 +57,8 @@ export function createRenderUtils({
     reportError(error);
   };
 
+  const abortControllerByRscStream = new WeakMap<ReadableStream, AbortController>();
+
   return {
     async renderRsc(elements, options) {
       validateRscElementIds(elements);
@@ -66,11 +71,13 @@ export function createRenderUtils({
       if (options?.etags && Object.keys(options.etags).length) {
         data[ETAGS_ID] = options.etags;
       }
-      return renderWithWeakPromises(data, (model) =>
+      const abortController = new AbortController();
+      const rscStream = renderWithWeakPromises(data, (model) =>
         renderToReadableStream(
           model,
           {
             temporaryReferences,
+            signal: abortController.signal,
             onError,
             debugChannel: createDebugChannel?.(),
           },
@@ -85,11 +92,18 @@ export function createRenderUtils({
           },
         ),
       );
+      abortControllerByRscStream.set(rscStream, abortController);
+      return rscStream;
     },
     async renderHtml(elementsStream, html, options) {
       const { INTERNAL_renderHtmlStream: renderHtmlStream } = await loadSsrEntryModule();
 
-      const rscHtmlStream = renderToReadableStream(html, { onError });
+      const abortController =
+        abortControllerByRscStream.get(elementsStream) ?? new AbortController();
+      const rscHtmlStream = renderToReadableStream(html, {
+        signal: abortController.signal,
+        onError,
+      });
       const htmlResult = await renderHtmlStream(elementsStream, rscHtmlStream, {
         formState: options?.formState as never,
         nonce: options?.nonce,
@@ -97,7 +111,14 @@ export function createRenderUtils({
         debugId,
         onError,
       });
-      return new Response(htmlResult.stream, {
+      const htmlStream = htmlResult.stream.pipeThrough(
+        new TransformStream({
+          cancel() {
+            abortController.abort(RENDER_CANCELLATION);
+          },
+        } as Transformer<Uint8Array, Uint8Array>),
+      );
+      return new Response(htmlStream, {
         status: htmlResult.status || options?.status || 200,
         headers: HTML_HEADERS,
       });
