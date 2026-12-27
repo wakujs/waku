@@ -23,7 +23,7 @@
     "waku": "workspace:*"
   },
   "devDependencies": {
-    "@fontsource/inter": "^6.0.0",
+    "@fontsource/inter": "5.3.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
