@@ -1,5 +1,5 @@
-import { exec, spawn } from 'node:child_process';
-import type { ChildProcess } from 'node:child_process';
+import { exec, execFile, spawn } from 'node:child_process';
+import type { ChildProcess, PromiseWithChild } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -28,6 +28,7 @@ declare global {
 }
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export const FETCH_ERROR_MESSAGES = {
   chromium: 'Failed to fetch',
@@ -308,7 +309,7 @@ const isRunning = (pidFile: string) => {
 // only when it opens: reopen it to rebuild after a source change.
 const buildOnce = async (
   fixtureDir: string,
-  build: () => Promise<BuildResult>,
+  build: () => PromiseWithChild<BuildResult>,
 ): Promise<BuildResult> => {
   const buildsDir = join(test.info().project.outputDir, '.builds');
   const lockFile = join(buildsDir, `${basename(fixtureDir)}.lock`);
@@ -327,15 +328,25 @@ const buildOnce = async (
       await new Promise((resolve) => setTimeout(resolve, 100));
       continue;
     }
+    let building: PromiseWithChild<BuildResult> | undefined;
+    const release = () => {
+      building?.child.kill('SIGKILL');
+      rmSync(lockFile, { force: true });
+    };
+    // A worker exits mid-build when its hook times out.
+    process.once('exit', release);
     try {
-      const result = await build();
+      building = build();
+      const result = await building;
       // Rename, so that a waiting worker never reads a partial file.
       writeFileSync(`${resultFile}.tmp`, JSON.stringify(result));
       renameSync(`${resultFile}.tmp`, resultFile);
     } catch (err) {
       // Let the next worker try again.
-      rmSync(lockFile);
+      release();
       throw err;
+    } finally {
+      process.off('exit', release);
     }
   }
   return JSON.parse(readFileSync(resultFile, 'utf8'));
@@ -364,7 +375,8 @@ export const prepareNormalSetup = (
         ? undefined
         : await buildOnce(fixtureDir, () => {
             rmSync(`${fixtureDir}/dist`, { recursive: true, force: true });
-            return execAsync(`node ${waku} build`, { cwd: fixtureDir });
+            // Without a shell, killing the child stops the build itself.
+            return execFileAsync('node', [waku, 'build'], { cwd: fixtureDir });
           });
     let cmd: string;
     switch (mode) {
