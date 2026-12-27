@@ -420,8 +420,8 @@ export default defineConfig({
     await expectVersion('edited');
   });
 
-  test('keeps the server running when the waku config fails to load', async ({ request }) => {
-    const createConfig = (version: string) =>
+  test('keeps the server running when a restart fails', async ({ request }) => {
+    const createConfig = (version: string, setup = '') =>
       createFile(
         standaloneDir,
         'waku.config.ts',
@@ -433,22 +433,13 @@ export default defineConfig({
       {
         name: 'test-config-version',
         configureServer(server) {
+          ${setup}
           server.middlewares.use('/__test_config_version', (_req, res) => res.end('${version}'));
         },
       },
     ],
   },
 });
-`,
-      );
-    // The slow load leaves time to fix the config before it fails.
-    const createFailingConfig = (name: string) =>
-      createFile(
-        standaloneDir,
-        'waku.config.ts',
-        `console.log('loading ${name}');
-await new Promise((resolve) => setTimeout(resolve, 500));
-throw new Error('${name} failed');
 `,
       );
     const getVersion = async () =>
@@ -459,12 +450,20 @@ throw new Error('${name} failed');
       timeout: 10_000,
     });
 
-    createFailingConfig('first config');
-    await expect.poll(() => serverOutput).toContain('Error: first config failed');
+    createConfig('broken', `throw new Error('plugin failed');`);
+    await expect.poll(() => serverOutput).toContain('Error: plugin failed');
     expect(await getVersion()).toBe('working');
 
-    createFailingConfig('second config');
-    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('loading second config');
+    // The slow load leaves time to fix the config before it fails.
+    createFile(
+      standaloneDir,
+      'waku.config.ts',
+      `console.log('loading failing config');
+await new Promise((resolve) => setTimeout(resolve, 500));
+throw new Error('config failed');
+`,
+    );
+    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('loading failing config');
     createConfig('fixed');
     await expect(async () => expect(await getVersion()).toBe('fixed')).toPass({
       timeout: 10_000,
