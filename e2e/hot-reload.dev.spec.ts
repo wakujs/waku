@@ -463,6 +463,52 @@ export default defineConfig({
     expect(serverOutput).not.toContain('server restarted');
   });
 
+  test('restarts when a plugin calls the restart function it saved during setup', async ({
+    request,
+  }) => {
+    createFile(
+      standaloneDir,
+      'waku.config.ts',
+      `import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  vite: {
+    plugins: [
+      {
+        name: 'test-saved-restart',
+        configureServer(server) {
+          const { restart } = server;
+          const setupCount = (globalThis.__testSetupCount ?? 0) + 1;
+          globalThis.__testSetupCount = setupCount;
+          server.middlewares.use('/__test_setup_count', (_req, res) => res.end(String(setupCount)));
+          server.middlewares.use('/__test_restart', (_req, res) => {
+            res.end();
+            restart();
+          });
+        },
+      },
+    ],
+  },
+});
+`,
+    );
+    const getSetupCount = async () => {
+      const res = await request.get(`http://localhost:${port}/__test_setup_count`);
+      const count = Number(await res.text());
+      expect(count).toBeGreaterThan(0);
+      return count;
+    };
+
+    let initialCount = 0;
+    await expect(async () => {
+      initialCount = await getSetupCount();
+    }).toPass({ timeout: 10_000 });
+    await request.get(`http://localhost:${port}/__test_restart`);
+    await expect(async () => {
+      expect(await getSetupCount()).toBeGreaterThan(initialCount);
+    }).toPass({ timeout: 10_000 });
+  });
+
   test('reload environment variables when .env changes', async ({ request }) => {
     // Create initial .env file with only one variable
     createFile(standaloneDir, '.env', 'TEST_MESSAGE=Hello from initial .env\n');

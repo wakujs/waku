@@ -57,6 +57,9 @@ const startDevServer = async (
   strictPort: boolean,
 ) => {
   let restartRequested = false;
+  let restart = async () => {
+    restartRequested = true;
+  };
   const server = await vite.createServer({
     configFile: false,
     plugins: [
@@ -64,9 +67,7 @@ const startDevServer = async (
         name: 'waku:defer-restart',
         enforce: 'pre',
         configureServer(server) {
-          server.restart = async () => {
-            restartRequested = true;
-          };
+          server.restart = () => restart();
         },
       },
       combinedPlugins(config),
@@ -75,10 +76,11 @@ const startDevServer = async (
   });
   const handleServerRestart = createServerRestartHandler(strictPort);
   // Override Vite's restart to intercept automatic restarts (.env, tsconfig, etc.)
-  server.restart = async () => {
+  restart = async () => {
     console.log('Vite server restart intercepted, reloading Waku plugins...');
     await handleServerRestart(host, port, server);
   };
+  server.restart = restart;
   await server.listen();
   const url = server.resolvedUrls?.network?.[0] ?? server.resolvedUrls?.local?.[0];
   console.log(`ready: Listening on ${url}`);
