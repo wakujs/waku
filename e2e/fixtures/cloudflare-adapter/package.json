@@ -14,7 +14,7 @@
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1",
     "waku": "latest",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.177.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.2",
