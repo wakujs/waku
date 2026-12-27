@@ -521,6 +521,47 @@ export default defineConfig({
     expect(serverOutput).not.toContain('server restarted');
   });
 
+  test('applies a .env edit made while the old server closes', async ({ request }) => {
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=first\n');
+    createFile(
+      standaloneDir,
+      'waku.config.ts',
+      `import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  vite: {
+    plugins: [
+      {
+        name: 'test-slow-close',
+        configureServer(server) {
+          const message = process.env.TEST_MESSAGE;
+          server.middlewares.use('/__test_close', (_req, res) => res.end(message));
+        },
+        async closeBundle() {
+          console.log('closing the old server');
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        },
+      },
+    ],
+  },
+});
+`,
+    );
+    const expectMessage = (message: string) =>
+      expect(async () => {
+        const res = await request.get(`http://localhost:${port}/__test_close`);
+        expect(await res.text()).toBe(message);
+      }).toPass({ timeout: 10_000 });
+
+    await expectMessage('first');
+    serverOutput = '';
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=second\n');
+    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('closing the old server');
+    // The new server watches files by now, but the old one still holds the port.
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=third\n');
+    await expectMessage('third');
+  });
+
   test('restarts when a plugin calls the restart function it saved during setup', async ({
     request,
   }) => {
