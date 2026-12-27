@@ -12,8 +12,8 @@
   "dependencies": {
     "@sindresorhus/slugify": "^4.0.1",
     "classnames": "2.3.2",
-    "framer-motion": "^15.0.2",
-    "jotai": "^3.1.0",
+    "framer-motion": "^15.0.3",
+    "jotai": "^3.1.1",
     "next-mdx-remote": "^6.0.0",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
@@ -23,12 +23,12 @@
     "waku": "workspace:*"
   },
   "devDependencies": {
-    "@fontsource/inter": "^5.3.2",
+    "@fontsource/inter": "5.3.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vercel/og": "1.0.1",
-    "shiki": "^4.6.1",
+    "shiki": "^4.8.2",
     "tailwindcss": "4.3.5",
     "typescript": "^7.1.2"
   }

@@ -9,8 +9,8 @@
     "start": "waku start"
   },
   "dependencies": {
-    "@ai-sdk/rsc": "^3.0.196",
-    "ai": "^7.1.5",
+    "@ai-sdk/rsc": "^3.0.211",
+    "ai": "^7.1.20",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "react-server-dom-webpack": "~19.3.1",

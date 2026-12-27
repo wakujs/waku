@@ -43,8 +43,9 @@ export type TestOptions = {
 export const getAvailablePort = async (): Promise<number> => {
   // Start above 10080 to avoid browser-unsafe ports (e.g. 6665-6669, 10080)
   // that Chromium/Firefox refuse to connect to with ERR_UNSAFE_PORT.
+  // Stay below the ephemeral ports, where Windows services listen. Linux starts them at 32768.
   const MIN_PORT = 10100;
-  const MAX_PORT = 60000;
+  const MAX_PORT = 32768;
   const port = MIN_PORT + Math.floor(Math.random() * (MAX_PORT - MIN_PORT));
   return new Promise((resolve) => {
     const server = createServer();
