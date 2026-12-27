@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "cookie": "^2.0.2",
-    "hono": "^5.0.3",
+    "hono": "^5.0.5",
     "jotai": "^3.1.0",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
