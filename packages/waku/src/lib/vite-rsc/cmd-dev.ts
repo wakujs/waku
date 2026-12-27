@@ -64,7 +64,6 @@ const startDevServer = async (
         name: 'waku:defer-restart',
         enforce: 'pre',
         configureServer(server) {
-          // Vite can restart from here on, but a half-started server must not be replaced.
           server.restart = async () => {
             restartRequested = true;
           };
@@ -99,7 +98,6 @@ const startDevServer = async (
   watcher.on('unlink', handleConfigChange);
   watcher.on('add', handleConfigChange);
 
-  // No event reports an edit made after the config was read and before the watcher's first scan.
   const restartIfEdited = async () => {
     if (restartRequested || readConfigFiles() !== loadedConfigFiles) {
       await server.restart();

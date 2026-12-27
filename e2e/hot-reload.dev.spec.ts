@@ -408,6 +408,7 @@ export default defineConfig({
       }).toPass({ timeout: 10_000 });
 
     // The slow load leaves time to edit the config after the server has read it.
+    // The watcher reports no event for an edit made before its first scan.
     createConfig('slow', 500);
     await expectVersion('slow');
     serverOutput = '';
@@ -432,7 +433,7 @@ export default defineConfig({
       {
         name: 'test-slow-setup',
         async configureServer(server) {
-          // By now the watcher reports edits.
+          // By now the watcher reports edits, so Vite can restart a half-started server.
           await new Promise((resolve) => setTimeout(resolve, 500));
           console.log('setting up with ' + process.env.TEST_MESSAGE);
           await new Promise((resolve) => setTimeout(resolve, 1000));
