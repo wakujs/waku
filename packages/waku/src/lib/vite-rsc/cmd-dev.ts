@@ -1,9 +1,8 @@
 import path from 'node:path';
 import * as vite from 'vite';
 import type { Config } from '../../config.js';
-import { CONFIG_FILES } from '../constants.js';
 import { combinedPlugins } from '../vite-plugins/combined-plugins.js';
-import { loadConfig, loadDotEnv } from './loader.js';
+import { CONFIG_FILES, loadConfig, loadDotEnv } from './loader.js';
 
 loadDotEnv();
 

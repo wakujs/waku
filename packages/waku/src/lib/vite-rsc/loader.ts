@@ -2,10 +2,16 @@ import { existsSync } from 'node:fs';
 import * as dotenv from 'dotenv';
 import * as vite from 'vite';
 import type { Config } from '../../config.js';
-import { CONFIG_FILES } from '../constants.js';
 import { resolveConfig } from '../utils-build/config.js';
 
 let dotEnvKeys: string[] = [];
+
+export const CONFIG_FILES = [
+  'waku.config.js',
+  'waku.config.ts',
+  'waku.config.mjs',
+  'waku.config.mts',
+];
 
 export function loadDotEnv() {
   for (const key of dotEnvKeys) {
