@@ -27,15 +27,14 @@ const loadFreshConfig = () => {
 };
 
 const createServerRestartHandler = (strictPort: boolean) => {
-  let restartInFlight = false;
+  let restartInFlight: Promise<void> | undefined;
 
-  return async (host: string | undefined, port: number, server: vite.ViteDevServer) => {
+  return (host: string | undefined, port: number, server: vite.ViteDevServer) => {
     if (restartInFlight) {
       console.log('Server restart already in progress, skipping...');
-      return;
+      return restartInFlight;
     }
-    restartInFlight = true;
-    try {
+    restartInFlight = (async () => {
       console.log('Restarting server with fresh plugin configuration...');
       const previousUrls = server.resolvedUrls;
       let startServer: (() => Promise<vite.ViteDevServer>) | undefined;
@@ -54,9 +53,10 @@ const createServerRestartHandler = (strictPort: boolean) => {
       if (previousUrls) {
         server.resolvedUrls = newServer.resolvedUrls;
       }
-    } finally {
-      restartInFlight = false;
-    }
+    })().finally(() => {
+      restartInFlight = undefined;
+    });
+    return restartInFlight;
   };
 };
 

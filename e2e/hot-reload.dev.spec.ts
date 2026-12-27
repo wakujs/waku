@@ -393,6 +393,11 @@ export default defineConfig({
       {
         name: 'test-version',
         configureServer(server) {
+          const { restart } = server;
+          server.restart = async () => {
+            await restart();
+            console.log('restart finished');
+          };
           server.middlewares.use('/__test_version', (_req, res) => res.end('${version}'));
         },
       },
@@ -418,6 +423,9 @@ export default defineConfig({
       .toContain('loading waku config slow');
     createConfig('edited', 0);
     await expectVersion('edited');
+    // The edit requests a second restart, which must not finish before the first one.
+    await expect.poll(() => serverOutput).toContain('restart finished');
+    expect(serverOutput.split('restart finished')[0]).toContain('ready: Listening');
   });
 
   test('keeps the server running when a restart fails', async ({ request }) => {
