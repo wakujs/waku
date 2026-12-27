@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as vite from 'vite';
 import type { Config } from '../../config.js';
@@ -5,6 +6,25 @@ import { combinedPlugins } from '../vite-plugins/combined-plugins.js';
 import { loadConfig, loadDotEnv } from './loader.js';
 
 loadDotEnv();
+
+const readConfigFiles = () =>
+  JSON.stringify(
+    ['.env', '.env.local', 'waku.config.ts', 'waku.config.js'].map((file) => {
+      try {
+        return readFileSync(file, 'utf8');
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+let loadedConfigFiles: string;
+
+const loadFreshConfig = () => {
+  loadedConfigFiles = readConfigFiles();
+  loadDotEnv();
+  return loadConfig();
+};
 
 const createServerRestartHandler = (strictPort: boolean) => {
   let restartInFlight = false;
@@ -19,8 +39,7 @@ const createServerRestartHandler = (strictPort: boolean) => {
       console.log('Restarting server with fresh plugin configuration...');
       const previousUrls = server.resolvedUrls;
       await server.close();
-      loadDotEnv();
-      const freshConfig = await loadConfig();
+      const freshConfig = await loadFreshConfig();
       const newServer = await startDevServer(host, port, freshConfig, strictPort);
       if (previousUrls) {
         server.resolvedUrls = newServer.resolvedUrls;
@@ -37,9 +56,22 @@ const startDevServer = async (
   config: Required<Config>,
   strictPort: boolean,
 ) => {
+  let restartRequested = false;
   const server = await vite.createServer({
     configFile: false,
-    plugins: [combinedPlugins(config)],
+    plugins: [
+      {
+        name: 'waku:defer-restart',
+        enforce: 'pre',
+        configureServer(server) {
+          // Vite can restart from here on, but a half-started server must not be replaced.
+          server.restart = async () => {
+            restartRequested = true;
+          };
+        },
+      },
+      combinedPlugins(config),
+    ],
     server: host ? { host, port, strictPort } : { port, strictPort },
   });
   const handleServerRestart = createServerRestartHandler(strictPort);
@@ -67,13 +99,22 @@ const startDevServer = async (
   watcher.on('unlink', handleConfigChange);
   watcher.on('add', handleConfigChange);
 
+  // No event reports an edit made after the config was read and before the watcher's first scan.
+  const restartIfEdited = async () => {
+    if (restartRequested || readConfigFiles() !== loadedConfigFiles) {
+      await server.restart();
+    }
+  };
+  watcher.once('ready', restartIfEdited);
+  await restartIfEdited();
+
   return server;
 };
 
 export async function runDev(flags: { host?: string; port?: string }) {
   // set NODE_ENV before vite.runnerImport: https://github.com/vitejs/vite/issues/20299
   process.env.NODE_ENV ??= 'development';
-  const config = await loadConfig();
+  const config = await loadFreshConfig();
   const host = flags.host;
   const configuredPort = flags.port ?? process.env.PORT;
   const port = parseInt(configuredPort ?? '3000', 10);

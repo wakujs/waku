@@ -88,9 +88,18 @@ test.describe('hot reload', () => {
   let port: number;
   let stopApp: () => Promise<void>;
   let standaloneDir: string;
+  let serverOutput = '';
 
   test.beforeAll(async () => {
-    ({ port, stopApp, fixtureDir: standaloneDir } = await startApp('DEV'));
+    ({
+      port,
+      stopApp,
+      fixtureDir: standaloneDir,
+    } = await startApp('DEV', {
+      onServerOutput: (data) => {
+        serverOutput += data;
+      },
+    }));
   });
 
   test.afterAll(async () => {
@@ -366,6 +375,91 @@ defineConfig({
       const res = await request.get(`http://localhost:${port}/__test_edit`);
       expect(await res.text()).toEqual('ok');
     }).toPass({ timeout: 10_000 });
+  });
+
+  test('applies a waku config edit made while the server restarts', async ({ request }) => {
+    const createConfig = (version: string, loadTime: number) =>
+      createFile(
+        standaloneDir,
+        'waku.config.ts',
+        `import { defineConfig } from 'waku/config';
+
+console.log('loading waku config ${version}');
+await new Promise((resolve) => setTimeout(resolve, ${loadTime}));
+
+export default defineConfig({
+  vite: {
+    plugins: [
+      {
+        name: 'test-version',
+        configureServer(server) {
+          server.middlewares.use('/__test_version', (_req, res) => res.end('${version}'));
+        },
+      },
+    ],
+  },
+});
+`,
+      );
+    const expectVersion = (version: string) =>
+      expect(async () => {
+        const res = await request.get(`http://localhost:${port}/__test_version`);
+        expect(await res.text()).toBe(version);
+      }).toPass({ timeout: 10_000 });
+
+    // The slow load leaves time to edit the config after the server has read it.
+    createConfig('slow', 500);
+    await expectVersion('slow');
+    serverOutput = '';
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=restart\n');
+    await expect
+      .poll(() => serverOutput, { intervals: [50] })
+      .toContain('loading waku config slow');
+    createConfig('edited', 0);
+    await expectVersion('edited');
+  });
+
+  test('applies a .env edit made while plugins set up the server', async ({ request }) => {
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=first\n');
+    createFile(
+      standaloneDir,
+      'waku.config.ts',
+      `import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  vite: {
+    plugins: [
+      {
+        name: 'test-slow-setup',
+        async configureServer(server) {
+          // By now the watcher reports edits.
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          console.log('setting up with ' + process.env.TEST_MESSAGE);
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          server.middlewares.use('/__test_message', (_req, res) =>
+            res.end(process.env.TEST_MESSAGE),
+          );
+        },
+      },
+    ],
+  },
+});
+`,
+    );
+    const expectMessage = (message: string) =>
+      expect(async () => {
+        const res = await request.get(`http://localhost:${port}/__test_message`);
+        expect(await res.text()).toBe(message);
+      }).toPass({ timeout: 10_000 });
+
+    await expectMessage('first');
+    serverOutput = '';
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=second\n');
+    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('setting up with second');
+    createFile(standaloneDir, '.env', 'TEST_MESSAGE=third\n');
+    await expectMessage('third');
+    // Vite's own restart would leave a second server running.
+    expect(serverOutput).not.toContain('server restarted');
   });
 
   test('reload environment variables when .env changes', async ({ request }) => {
