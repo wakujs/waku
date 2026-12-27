@@ -1,14 +1,17 @@
+import { cpSync } from 'node:fs';
+import { join } from 'node:path';
 import { type Page, expect } from '@playwright/test';
-import { prepareNormalSetup, test, waitForHydration } from './utils.js';
+import { SERVE_CMD, prepareNormalSetup, test, waitForHydration } from './utils.js';
 
 const startApp = prepareNormalSetup('base-path');
 
 test.describe(`base-path`, () => {
   let port: number;
   let stopApp: () => Promise<void>;
+  let fixtureDir: string;
 
   test.beforeAll(async ({ mode }) => {
-    ({ port, stopApp } = await startApp(mode));
+    ({ port, stopApp, fixtureDir } = await startApp(mode));
   });
 
   test.afterAll(async () => {
@@ -119,8 +122,10 @@ test.describe(`base-path`, () => {
 
     // test static
     await stopApp();
+    const staticDir = test.info().outputPath('static');
+    cpSync(join(fixtureDir, 'dist/public'), join(staticDir, 'custom/base'), { recursive: true });
     ({ port, stopApp } = await startApp('PRD', {
-      cmd: 'pnpm start-static',
+      cmd: `${SERVE_CMD} "${staticDir}"`,
     }));
     await basicTest(page, `http://localhost:${port}/custom/base/`);
   });

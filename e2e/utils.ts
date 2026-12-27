@@ -3,16 +3,18 @@ import type { ChildProcess } from 'node:child_process';
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createConnection, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { info, notice, warning } from '@actions/core';
@@ -288,6 +290,59 @@ const waitForServerReadyMessage = async (cp: ChildProcess) => {
   }
 };
 
+type BuildResult = { stdout: string; stderr: string };
+
+const isRunning = (pidFile: string) => {
+  try {
+    return process.kill(Number(readFileSync(pidFile, 'utf8')), 0);
+  } catch {
+    return false;
+  }
+};
+
+// Every browser project uses the same fixture dir, in its own worker process.
+// The first worker to get here builds and the others wait for its result, so
+// that no worker deletes a dist another one is serving. Playwright empties the
+// output dir when a run starts, so every run builds again. UI mode empties it
+// only when it opens: reopen it to rebuild after a source change.
+const buildOnce = async (
+  fixtureDir: string,
+  build: () => Promise<BuildResult>,
+): Promise<BuildResult> => {
+  const buildsDir = join(test.info().project.outputDir, '.builds');
+  const lockFile = join(buildsDir, `${basename(fixtureDir)}.lock`);
+  const resultFile = join(buildsDir, `${basename(fixtureDir)}.json`);
+  mkdirSync(buildsDir, { recursive: true });
+  while (!existsSync(resultFile)) {
+    try {
+      writeFileSync(lockFile, String(process.pid), { flag: 'wx' });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') {
+        throw err;
+      }
+      if (!isRunning(lockFile) && existsSync(lockFile) && !existsSync(resultFile)) {
+        throw new Error(`The worker building ${fixtureDir} exited before it finished`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      continue;
+    }
+    try {
+      const result = await build();
+      // Rename, so that a waiting worker never reads a partial file.
+      writeFileSync(`${resultFile}.tmp`, JSON.stringify(result));
+      renameSync(`${resultFile}.tmp`, resultFile);
+    } catch (err) {
+      // Let the next worker try again.
+      rmSync(lockFile);
+      throw err;
+    }
+  }
+  return JSON.parse(readFileSync(resultFile, 'utf8'));
+};
+
+// `pnpm serve` could run an install first, when a spec has added a temporary fixture.
+export const SERVE_CMD = 'node ./node_modules/serve/build/main.js';
+
 export const prepareNormalSetup = (
   fixtureName: string,
   { fixtureDir: fixtureDirOverride }: { fixtureDir?: string } = {},
@@ -295,8 +350,6 @@ export const prepareNormalSetup = (
   const waku = fileURLToPath(new URL('../packages/waku/dist/cli.js', import.meta.url));
   const fixtureDir =
     fixtureDirOverride ?? fileURLToPath(new URL('./fixtures/' + fixtureName, import.meta.url));
-  let built = false;
-  let buildResult: { stdout: string; stderr: string } | undefined;
   const startApp = async (
     mode: 'DEV' | 'PRD' | 'STATIC',
     options?: {
@@ -305,11 +358,13 @@ export const prepareNormalSetup = (
       onServerOutput?: (data: string) => void;
     },
   ) => {
-    if (mode !== 'DEV' && !built) {
-      rmSync(`${fixtureDir}/dist`, { recursive: true, force: true });
-      buildResult = await execAsync(`node ${waku} build`, { cwd: fixtureDir });
-      built = true;
-    }
+    const buildResult =
+      mode === 'DEV'
+        ? undefined
+        : await buildOnce(fixtureDir, () => {
+            rmSync(`${fixtureDir}/dist`, { recursive: true, force: true });
+            return execAsync(`node ${waku} build`, { cwd: fixtureDir });
+          });
     let cmd: string;
     switch (mode) {
       case 'DEV':
@@ -319,7 +374,7 @@ export const prepareNormalSetup = (
         cmd = `node ${waku} start`;
         break;
       case 'STATIC':
-        cmd = `pnpm serve dist/public`;
+        cmd = `${SERVE_CMD} dist/public`;
         break;
     }
     if (options?.cmd) {
