@@ -47,7 +47,7 @@ export function combinedPlugins(config: Required<Config>): PluginOption {
     allowServerPlugin(), // apply `allowServer` DCE before "use client" transform
     rsc({
       serverHandler: false,
-      keepUseCientProxy: true,
+      keepUseClientProxy: true,
       useBuildAppHook: true,
       clientChunks: (meta) => meta.serverChunk,
     }),
