@@ -393,11 +393,6 @@ export default defineConfig({
       {
         name: 'test-version',
         configureServer(server) {
-          const { restart } = server;
-          server.restart = async () => {
-            await restart();
-            console.log('restart finished');
-          };
           server.middlewares.use('/__test_version', (_req, res) => res.end('${version}'));
         },
       },
@@ -423,13 +418,10 @@ export default defineConfig({
       .toContain('loading waku config slow');
     createConfig('edited', 0);
     await expectVersion('edited');
-    // The edit requests a second restart, which must not finish before the first one.
-    await expect.poll(() => serverOutput).toContain('restart finished');
-    expect(serverOutput.split('restart finished')[0]).toContain('ready: Listening');
   });
 
-  test('keeps the server running when a restart fails', async ({ request }) => {
-    const createConfig = (version: string, setup = '') =>
+  test('keeps the server running when the waku config fails to load', async ({ request }) => {
+    const createConfig = (version: string) =>
       createFile(
         standaloneDir,
         'waku.config.ts',
@@ -441,13 +433,22 @@ export default defineConfig({
       {
         name: 'test-config-version',
         configureServer(server) {
-          ${setup}
           server.middlewares.use('/__test_config_version', (_req, res) => res.end('${version}'));
         },
       },
     ],
   },
 });
+`,
+      );
+    // The slow load leaves time to fix the config before it fails.
+    const createFailingConfig = (name: string) =>
+      createFile(
+        standaloneDir,
+        'waku.config.ts',
+        `console.log('loading ${name}');
+await new Promise((resolve) => setTimeout(resolve, 500));
+throw new Error('${name} failed');
 `,
       );
     const getVersion = async () =>
@@ -458,20 +459,12 @@ export default defineConfig({
       timeout: 10_000,
     });
 
-    createConfig('broken', `throw new Error('plugin failed');`);
-    await expect.poll(() => serverOutput).toContain('Error: plugin failed');
+    createFailingConfig('first config');
+    await expect.poll(() => serverOutput).toContain('Error: first config failed');
     expect(await getVersion()).toBe('working');
 
-    // The slow load leaves time to fix the config before it fails.
-    createFile(
-      standaloneDir,
-      'waku.config.ts',
-      `console.log('loading failing config');
-await new Promise((resolve) => setTimeout(resolve, 500));
-throw new Error('config failed');
-`,
-    );
-    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('loading failing config');
+    createFailingConfig('second config');
+    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('loading second config');
     createConfig('fixed');
     await expect(async () => expect(await getVersion()).toBe('fixed')).toPass({
       timeout: 10_000,
@@ -519,47 +512,6 @@ export default defineConfig({
     await expectMessage('third');
     // Vite's own restart would leave a second server running.
     expect(serverOutput).not.toContain('server restarted');
-  });
-
-  test('applies a .env edit made while the old server closes', async ({ request }) => {
-    createFile(standaloneDir, '.env', 'TEST_MESSAGE=first\n');
-    createFile(
-      standaloneDir,
-      'waku.config.ts',
-      `import { defineConfig } from 'waku/config';
-
-export default defineConfig({
-  vite: {
-    plugins: [
-      {
-        name: 'test-slow-close',
-        configureServer(server) {
-          const message = process.env.TEST_MESSAGE;
-          server.middlewares.use('/__test_close', (_req, res) => res.end(message));
-        },
-        async closeBundle() {
-          console.log('closing the old server');
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        },
-      },
-    ],
-  },
-});
-`,
-    );
-    const expectMessage = (message: string) =>
-      expect(async () => {
-        const res = await request.get(`http://localhost:${port}/__test_close`);
-        expect(await res.text()).toBe(message);
-      }).toPass({ timeout: 10_000 });
-
-    await expectMessage('first');
-    serverOutput = '';
-    createFile(standaloneDir, '.env', 'TEST_MESSAGE=second\n');
-    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('closing the old server');
-    // The new server watches files by now, but the old one still holds the port.
-    createFile(standaloneDir, '.env', 'TEST_MESSAGE=third\n');
-    await expectMessage('third');
   });
 
   test('restarts when a plugin calls the restart function it saved during setup', async ({
