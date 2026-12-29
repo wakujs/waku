@@ -15,6 +15,8 @@ An extension changes Waku's client app or its server handlers, without your own 
 
 [Middleware](/guides/middleware) works on HTTP requests and responses. A server enhancer works on Waku's handlers, so it can also change how Waku renders, pass data to server components and server functions, and wrap the build.
 
+Each extension has its own directory in `src/extensions`. The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost.
+
 The API is experimental, and its names carry the unstable prefix.
 
 ## Add a Client Enhancer
@@ -85,8 +87,6 @@ Dynamic pages, streamed content and server functions can call `getRequestData()`
 
 Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
 
-The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost.
-
 ### Limitations
 
 - A server enhancer runs outside the router's request context. `getRequest()`, `requestRedirect()` and `requestNotFound()` throw in the enhancer itself, and work as usual in the pages and server functions it wraps. Read the request from `input.req`. To redirect before rendering, use middleware, as in [Authentication](/guides/authentication).
@@ -124,9 +124,14 @@ To publish an extension, export `./client-enhancer`, `./server-enhancer` or both
 }
 ```
 
-In development, Vite processes the listed package, but not its dependencies. If a dependency imports Waku or has `react-server` exports, the app has to add it to `vite.environments.rsc.resolve.noExternal` in `waku.config.ts`.
+In development, Vite processes the listed package, but not its dependencies. The app then has to add some of them to `waku.config.ts`:
+
+- If the server enhancer uses a dependency that imports Waku or has `react-server` exports, add it to `vite.environments.rsc.resolve.noExternal`.
+- If the client enhancer uses a CommonJS dependency, add `'some-package > dependency'` to `vite.optimizeDeps.include`.
 
 ## With Your Own Entry
+
+### Server Entry
 
 A custom `src/waku.server.tsx` does not apply the server enhancers from `src/extensions` or from listed packages on its own. Apply them to the router:
 
@@ -142,6 +147,8 @@ export default adapter(requestDataEnhancer(fsRouter(import.meta.glob('./pages/**
 If you import an enhancer from a package, keep the package in `unstable_extensions`. Vite then processes it in development, as it does in a build, and it gets its `react-server` exports.
 
 To combine routers, see [Custom Router](/guides/custom-router). Enhance the combined router, not one of its routers.
+
+### Client Entry
 
 With a custom `src/waku.client.tsx`, Waku applies no client enhancers, in the browser or in the server HTML. Compose the app in that file. To add its providers to the server HTML too, wrap the HTML in a server enhancer:
 
