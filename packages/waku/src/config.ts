@@ -43,6 +43,25 @@ export interface Config {
    */
   unstable_adapter?: string;
   /**
+   * Modules that default-export an `Unstable_ServerEnhancer`, applied to the
+   * default server entry with the first one outermost. An app with its own
+   * `waku.server` file applies enhancers there, and this option has no effect.
+   *
+   * An entry is a package path, or a file path or glob that starts with `./`,
+   * relative to root. A glob's files run in alphabetical order, and an enhancer
+   * listed twice runs once, at its first position.
+   *
+   * Defaults to the `extensions/<name>/server-enhancer` files in `srcDir`. A
+   * value replaces that list.
+   *
+   * @example
+   * unstable_serverEnhancers: [
+   *   'some-package/server-enhancer',
+   *   './src/extensions/*\/server-enhancer.{ts,tsx}',
+   * ]
+   */
+  unstable_serverEnhancers?: string[];
+  /**
    * Vite configuration options.
    * See https://vite.dev/guide/api-environment-plugins.html#environment-api-for-plugins
    * for how to configure or enable plugins per environment.

@@ -1,0 +1,138 @@
+---
+slug: extensions
+title: Extensions
+description: Wrap Waku's server handlers with a file in your app or with a package.
+category: Runtime and Middleware
+order: 15
+---
+
+## When to Use an Extension
+
+An extension changes how Waku handles requests and builds, without your own server entry. It is a function that takes Waku's server handlers and returns new ones, called a server enhancer.
+
+[Middleware](/guides/middleware) works on HTTP requests and responses. A server enhancer works on Waku's handlers, so it can also change how Waku renders, pass data to server components and server functions, and wrap the build.
+
+The API is experimental, and its names carry the unstable prefix.
+
+## Add a Server Enhancer
+
+Without a `src/waku.server.tsx`, Waku applies the default export of each `src/extensions/<name>/server-enhancer` file. This one passes request data to server code through your own `AsyncLocalStorage`:
+
+```ts
+// ./src/extensions/request-data/server-enhancer.ts
+import type { Unstable_ServerEnhancer as ServerEnhancer } from 'waku/server';
+import { runWithRequestData } from '../../lib/request-data';
+
+const requestDataEnhancer: ServerEnhancer = (handlers) => ({
+  ...handlers,
+  handleRequest: (input, utils) => {
+    const country = input.req.headers.get('cf-ipcountry') ?? 'unknown';
+    return runWithRequestData({ country }, () => handlers.handleRequest(input, utils));
+  },
+});
+
+export default requestDataEnhancer;
+```
+
+```ts
+// ./src/lib/request-data.ts
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+type RequestData = { country?: string };
+
+const store = new AsyncLocalStorage<RequestData>();
+
+export const getRequestData = (): RequestData => store.getStore() ?? {};
+
+export const runWithRequestData = <T>(data: RequestData, fn: () => T) => store.run(data, fn);
+```
+
+Dynamic pages, streamed content and server functions can call `getRequestData()`. Static pages render at build time, so to give them data, wrap `handleBuild` too.
+
+Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
+
+The directory name is only for organization and order. Waku applies the files in alphabetical order, with the first one outermost.
+
+### Limitations
+
+- A server enhancer runs outside the router's request context. `getRequest()`, `requestRedirect()` and `requestNotFound()` throw in the enhancer itself, and work as usual in the pages and server functions it wraps. Read the request from `input.req`. To redirect before rendering, use middleware, as in [Authentication](/guides/integrations/authentication).
+- In production, `handleRequest` doesn't run for prerendered files. A check that must run on every visit needs a dynamic page.
+- `handleBuild` runs once for the whole build, not once per page.
+
+## Use a Package
+
+List the package's module in `waku.config.ts`. The list replaces the default one, so include your own files if you have any:
+
+```ts
+// ./waku.config.ts
+import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  unstable_serverEnhancers: [
+    'some-package/server-enhancer',
+    './src/extensions/*/server-enhancer.{ts,tsx}',
+  ],
+});
+```
+
+An entry is a package path, or a file path or glob that starts with `./`, relative to the project root. The first entry is the outermost. An enhancer listed twice runs once, at its first position, so you can put one file before a glob that also matches it. An empty list turns server enhancers off.
+
+You can also leave the config alone and export the package's enhancer from a file of your own:
+
+```ts
+// ./src/extensions/some-package/server-enhancer.ts
+export { default } from 'some-package/server-enhancer';
+```
+
+To publish an enhancer, list `waku` in the package's `peerDependencies`. Vite then processes the package on the server in development, as it does in a build, so that it shares your app's copy of Waku and gets its `react-server` exports.
+
+## With Your Own Server Entry
+
+A custom `src/waku.server.tsx` does not load `src/extensions` on its own, and `unstable_serverEnhancers` has no effect. Apply the enhancers to the router:
+
+```tsx
+// ./src/waku.server.tsx
+import { fsRouter } from 'waku';
+import adapter from 'waku/adapters/default';
+import requestDataEnhancer from './extensions/request-data/server-enhancer';
+
+export default adapter(requestDataEnhancer(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}'))));
+```
+
+With `unstable_combineRouters`, enhance the combined router, not one of its routers.
+
+## Combine Routers
+
+To add a second router, you don't need your own server entry. The last enhancer can ignore the handlers it gets and return a combined router:
+
+```tsx
+// ./src/routers.tsx
+import {
+  createPages,
+  fsRouter,
+  unstable_combineRouters as combineRouters,
+} from 'waku/router/server';
+import type { Unstable_ServerEnhancer as ServerEnhancer } from 'waku/server';
+import { Company } from './components/company';
+
+const routers: ServerEnhancer = () =>
+  combineRouters(
+    createPages(async ({ createPage }) => [
+      createPage({ path: '/company', render: 'dynamic', component: Company }),
+    ]),
+    fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')),
+  );
+
+export default routers;
+```
+
+```ts
+// ./waku.config.ts
+import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  unstable_serverEnhancers: ['./src/extensions/*/server-enhancer.{ts,tsx}', './src/routers.tsx'],
+});
+```
+
+It must be last in the list, because Waku drops the enhancers after it without an error.

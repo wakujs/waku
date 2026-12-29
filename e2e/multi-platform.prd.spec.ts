@@ -132,7 +132,7 @@ const linkNodeModules = (srcDir: string, destDir: string) => {
 };
 
 const ensureServerEntryWithAdapter = (file: string, adapter: string) => {
-  const content = existsSync(file) ? readFileSync(file, 'utf-8') : getManagedServerEntry('src');
+  const content = existsSync(file) ? readFileSync(file, 'utf-8') : getManagedServerEntry('src', []);
   const replaced = content.replace(
     /import adapter from 'waku\/adapters\/default';/,
     `import adapter from 'waku/adapters/${adapter}';`,

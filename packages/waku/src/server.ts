@@ -1,4 +1,5 @@
 import { renderToReadableStream } from 'react-server-dom-webpack/server.edge';
+import type { Handlers } from './lib/types.js';
 import { sanitizeLog } from './lib/utils-isomorphic/log.js';
 import { getDigestIfRenderCancellation } from './lib/utils-isomorphic/render-cancellation.js';
 import { bytesToStream, streamToBytes } from './lib/utils-isomorphic/stream.js';
@@ -32,3 +33,26 @@ export async function deserializeRsc(bytes: Uint8Array): Promise<unknown> {
   const { createFromReadableStream } = await import('@vitejs/plugin-rsc/react/rsc/client');
   return createFromReadableStream(bytesToStream(bytes), {}, { preserveServerReferences: true });
 }
+
+/**
+ * Takes Waku's server handlers and returns new ones, to change the input, the
+ * rendering utilities, the response or the build. Return `{ ...handlers }` with
+ * the changes, so that the other handlers are kept.
+ *
+ * Waku applies the default export of each `src/extensions/<name>/server-enhancer`
+ * file, and the modules in the `unstable_serverEnhancers` config option.
+ *
+ * An enhancer runs outside the router's request context, so read the request
+ * from `input.req`. `handleRequest` does not run for prerendered files in
+ * production, and `handleBuild` runs once for the whole build.
+ *
+ * @example
+ * const requestDataEnhancer: Unstable_ServerEnhancer = (handlers) => ({
+ *   ...handlers,
+ *   handleRequest: (input, utils) =>
+ *     runWithRequestData({ country: input.req.headers.get('cf-ipcountry') }, () =>
+ *       handlers.handleRequest(input, utils),
+ *     ),
+ * });
+ */
+export type Unstable_ServerEnhancer = (handlers: Handlers) => Handlers;

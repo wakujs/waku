@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { UserConfig } from 'vite';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import type { Config } from '../src/config.js';
 import * as internals from '../src/internals.js';
 import { environmentsPlugin } from '../src/lib/vite-plugins/environments.js';
@@ -47,4 +50,26 @@ test('lets user-provided Vite base override basePath', async () => {
   });
 
   expect(config.base).toBe('https://cdn.example.com/assets/');
+});
+
+test('processes dependencies with a waku peer dependency in the server environments', async () => {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'waku-environments-')));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  const writePackageJson = (dir: string, packageJson: object) => {
+    mkdirSync(path.join(root, dir), { recursive: true });
+    writeFileSync(path.join(root, dir, 'package.json'), JSON.stringify(packageJson));
+  };
+  writePackageJson('.', { dependencies: { 'waku-extension': '1.0.0', other: '1.0.0' } });
+  writePackageJson('node_modules/waku-extension', {
+    name: 'waku-extension',
+    peerDependencies: { waku: '*' },
+  });
+  writePackageJson('node_modules/other', { name: 'other' });
+  const cwd = vi.spyOn(process, 'cwd').mockReturnValue(root);
+  onTestFinished(() => cwd.mockRestore());
+
+  const { environments } = await runConfigHook({});
+
+  expect(environments?.rsc?.resolve?.noExternal).toEqual(['waku-extension']);
+  expect(environments?.ssr?.resolve?.noExternal).toEqual(['waku-extension']);
 });

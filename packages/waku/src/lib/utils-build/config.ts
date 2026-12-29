@@ -1,4 +1,5 @@
 import type { Config } from '../../config.js';
+import { EXTENSIONS, SRC_EXTENSIONS } from '../constants.js';
 
 const getDefaultAdapter = () =>
   process.env.VERCEL
@@ -14,13 +15,17 @@ const getDefaultAdapter = () =>
  * Throws if `basePath` does not end with `/`.
  */
 export function resolveConfig(config: Config | undefined): Required<Config> {
+  const srcDir = config?.srcDir ?? 'src';
   const resolvedConfig: Required<Config> = {
     basePath: '/',
-    srcDir: 'src',
+    srcDir,
     distDir: 'dist',
     privateDir: 'private',
     rscBase: 'RSC',
     unstable_adapter: getDefaultAdapter(),
+    unstable_serverEnhancers: [
+      `./${srcDir}/${SRC_EXTENSIONS}/*/server-enhancer.{${EXTENSIONS.map((ext) => ext.slice(1)).join(',')}}`,
+    ],
     vite: undefined,
     ...config,
   };
