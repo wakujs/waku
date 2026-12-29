@@ -51,7 +51,7 @@ Dynamic pages, streamed content and server functions can call `getRequestData()`
 
 Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
 
-The directory name is only for organization and order. Waku applies the files in alphabetical order, with the first one outermost.
+The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost. To choose the order yourself, list the files in `unstable_serverEnhancers`, as below.
 
 ### Limitations
 
@@ -136,3 +136,5 @@ export default defineConfig({
 ```
 
 It must be last in the list, because Waku drops the enhancers after it without an error.
+
+Both routers must render the same root. If you have a `src/pages/_root.tsx`, also pass its component to `createRoot` in `createPages`, as [Custom Router](/guides/custom-router) explains. Otherwise the production build uses Waku's default root.

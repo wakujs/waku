@@ -49,8 +49,8 @@ export interface Config {
    *
    * An entry is a package path, or a file path or glob that starts with `./`,
    * relative to root. Only an entry with `*` or `{` is a glob. A glob's files
-   * run in alphabetical order, and an enhancer listed twice runs once, at its
-   * first position.
+   * are sorted by path, and an enhancer listed twice runs once, at its first
+   * position.
    *
    * Defaults to the `extensions/<name>/server-enhancer` files in `srcDir`. A
    * value replaces that list.
