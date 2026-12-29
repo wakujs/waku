@@ -1,9 +1,7 @@
 import type { ReactFormState } from 'react-dom/client';
-import type { Config } from '../../config.js';
 import type { HandleRequest } from '../types.js';
 import { ETAGS_HEADER, parseClientEtags } from '../utils-isomorphic/etags.js';
 import { isRenderCancellation } from '../utils-isomorphic/render-cancellation.js';
-import { parseRequestUrl } from './request-url.js';
 
 type HandleRequestInput = Parameters<HandleRequest>[0];
 
@@ -44,15 +42,16 @@ const loadServerFunction = async (
 
 export async function getInput(
   req: Request,
-  config: Omit<Required<Config>, 'vite'>,
+  parsed:
+    | { type: 'http'; pathname: string }
+    | { type: 'call'; pathname: string; serverFunctionId: string }
+    | { type: 'rsc'; pathname: string; rscPath: string; url: URL },
   temporaryReferences: unknown,
   decodeReply: (body: string | FormData, options?: object) => Promise<unknown>,
   decodeAction: (body: FormData) => Promise<() => Promise<void>> | null,
   decodeFormState: (actionResult: unknown, body: FormData) => Promise<ReactFormState | undefined>,
   loadServerAction: (id: string) => Promise<unknown>,
 ) {
-  const url = new URL(req.url);
-  const parsed = parseRequestUrl(url, config.basePath, config.rscBase);
   const { pathname } = parsed;
   const etags = parseClientEtags(req.headers.get(ETAGS_HEADER));
   let input: HandleRequestInput;
@@ -76,7 +75,7 @@ export async function getInput(
         etags,
       };
     } else {
-      let rscParams: unknown = url.searchParams;
+      let rscParams: unknown = parsed.url.searchParams;
       if (req.body) {
         validateSameOriginPost(req);
         rscParams = await decodeRequestBody(req, decodeReply, temporaryReferences);

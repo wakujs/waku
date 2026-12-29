@@ -15,7 +15,7 @@ export function parseRequestUrl(url: URL, basePath: string, rscBase: string) {
   if (serverFunctionId) {
     return { type: 'call' as const, pathname, serverFunctionId };
   }
-  return { type: 'rsc' as const, pathname, rscPath };
+  return { type: 'rsc' as const, pathname, rscPath, url };
 }
 
 type RequestInfo =
