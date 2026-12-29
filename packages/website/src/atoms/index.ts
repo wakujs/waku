@@ -5,8 +5,6 @@ export const menuAtom = atom(false);
 
 export const scrolledAtom = atom(false);
 
-export const destinationAtom = atom('');
-
 export type RoutingPreference = 'file-based' | 'config-based';
 
 const ROUTING_PREFERENCE_KEY = 'waku-routing-preference';

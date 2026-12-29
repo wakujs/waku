@@ -1,4 +1,3 @@
-import { Destination } from '../components/destination';
 import { components } from '../components/mdx';
 import { Meta } from '../components/meta';
 import { Page } from '../components/page';
@@ -69,8 +68,6 @@ export default async function HomePage() {
       <div className="xl:-right-37 relative z-10 mx-auto mb-8 mt-16 flex w-full max-w-[80ch] justify-center sm:mb-0 lg:mt-32 xl:max-w-[min(80ch,calc(100vw-296px-2rem))] 2xl:right-auto 2xl:max-w-[min(80ch,calc(100vw-296px*2-2rem))]">
         <StarWaku />
       </div>
-      {/* <div id="nudge" className="absolute top-px inline-block size-px" /> */}
-      <Destination />
     </Page>
   );
 }

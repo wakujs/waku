@@ -3,7 +3,7 @@
 import cx from 'classnames';
 import { useAtom, useSetAtom } from 'jotai';
 import { Link } from 'waku';
-import { destinationAtom, menuAtom } from '../atoms';
+import { menuAtom } from '../atoms';
 import { Logo } from '../components/logo';
 import { Sponsors } from '../components/sponsors';
 import { scrollTo } from '../utils';
@@ -15,7 +15,6 @@ type NavigationProps = {
 
 export const Navigation = ({ isHome }: NavigationProps) => {
   const [isMenuOpen, setIsMenuOpen] = useAtom(menuAtom);
-  const setDestination = useSetAtom(destinationAtom);
 
   return (
     <nav
@@ -37,14 +36,7 @@ export const Navigation = ({ isHome }: NavigationProps) => {
               <Logo />
             </button>
           ) : (
-            <Link
-              to="/"
-              onClick={() => {
-                setDestination('nudge');
-                setIsMenuOpen(false);
-              }}
-              className={logoClassNames}
-            >
+            <Link to="/" onClick={() => setIsMenuOpen(false)} className={logoClassNames}>
               <Logo />
             </Link>
           )}
@@ -54,11 +46,7 @@ export const Navigation = ({ isHome }: NavigationProps) => {
         </div>
         <div className="relative flex max-h-full w-full max-w-64 flex-col gap-0.5 md:left-auto xl:grow xl:gap-1.5">
           {docs.map((link) => {
-            return isHome ? (
-              <DocLink key={link.to} link={link} />
-            ) : (
-              <HomeLink key={link.to} link={link} />
-            );
+            return <DocLink key={link.to} link={link} />;
           })}
         </div>
         <ul className="relative z-100 mx-auto flex w-full max-w-64 shrink-0 flex-col items-center justify-center gap-3 text-center">
@@ -83,51 +71,14 @@ type LinkProps = {
   };
 };
 
-const HomeLink = ({ link }: LinkProps) => {
+const DocLink = ({ link }: { link: (typeof docs)[number] }) => {
   const setIsMenuOpen = useSetAtom(menuAtom);
-  const setDestination = useSetAtom(destinationAtom);
 
   return (
     <div>
-      <Link
-        to="/"
-        onClick={() => {
-          setDestination(link.to?.split('/#')?.[1] as string);
-          setIsMenuOpen(false);
-        }}
-        className={linkClassNames}
-      >
+      <Link to={link.to} scroll onClick={() => setIsMenuOpen(false)} className={linkClassNames}>
         {link.label}
       </Link>
-    </div>
-  );
-};
-
-const DocLink = ({ link }: LinkProps) => {
-  const setIsMenuOpen = useSetAtom(menuAtom);
-
-  return (
-    <div>
-      <a
-        href={link.to}
-        onClick={(event) => {
-          if (
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          ) {
-            return;
-          }
-          event.preventDefault();
-          scrollTo(link.to?.split('/#')?.[1] as string);
-          setIsMenuOpen(false);
-        }}
-        className={linkClassNames}
-      >
-        {link.label}
-      </a>
     </div>
   );
 };
@@ -191,7 +142,7 @@ const docs = [
   { to: '/#deployment', label: 'Deployment' },
   // { to: '/#community', label: 'Community' },
   // { to: '/#roadmap', label: 'Roadmap' },
-];
+] as const;
 
 const links = [
   { to: '/blog', icon: 'book', label: 'Blog' },
