@@ -99,42 +99,4 @@ import requestDataEnhancer from './extensions/request-data/server-enhancer';
 export default adapter(requestDataEnhancer(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}'))));
 ```
 
-With `unstable_combineRouters`, enhance the combined router, not one of its routers.
-
-## Combine Routers
-
-To add a second router, you don't need your own server entry. The last enhancer can ignore the handlers it gets and return a combined router:
-
-```tsx
-// ./src/routers.tsx
-import {
-  createPages,
-  fsRouter,
-  unstable_combineRouters as combineRouters,
-} from 'waku/router/server';
-import type { Unstable_ServerEnhancer as ServerEnhancer } from 'waku/server';
-import { Company } from './components/company';
-
-const routers: ServerEnhancer = () =>
-  combineRouters(
-    createPages(async ({ createPage }) => [
-      createPage({ path: '/company', render: 'dynamic', component: Company }),
-    ]),
-    fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}')),
-  );
-
-export default routers;
-```
-
-```ts
-// ./waku.config.ts
-import { defineConfig } from 'waku/config';
-
-export default defineConfig({
-  unstable_serverEnhancers: ['./src/extensions/*/server-enhancer.{ts,tsx}', './src/routers.tsx'],
-});
-```
-
-It must be last in the list, because Waku drops the enhancers after it without an error.
-
-Both routers must render the same root. If you have a `src/pages/_root.tsx`, also pass its component to `createRoot` in `createPages`, as [Custom Router](/guides/custom-router) explains. Otherwise the production build uses Waku's default root.
+To combine routers, see [Custom Router](/guides/custom-router). Enhance the combined router, not one of its routers.
