@@ -39,8 +39,9 @@ export async function deserializeRsc(bytes: Uint8Array): Promise<unknown> {
  * rendering utilities, the response or the build. Return `{ ...handlers }` with
  * the changes, so that the other handlers are kept.
  *
- * Waku applies the default export of each `src/extensions/<name>/server-enhancer`
- * file, and the modules in the `unstable_serverEnhancers` config option.
+ * Waku applies the default export of each `extensions/<name>/server-enhancer`
+ * file in `srcDir`, and the modules in the `unstable_serverEnhancers` config
+ * option.
  *
  * An enhancer runs outside the router's request context, so read the request
  * from `input.req`. `handleRequest` does not run for prerendered files in
