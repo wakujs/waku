@@ -75,7 +75,7 @@ export default defineConfig({
 });
 ```
 
-An entry is a package path, or a file path or glob that starts with `./`, relative to the project root. The first entry is the outermost. An enhancer listed twice runs once, at its first position, so you can put one file before a glob that also matches it. An empty list turns server enhancers off.
+An entry is a package path, or a file path or glob that starts with `./`, relative to the project root. Only an entry with `*` or `{` is a glob. The first entry is the outermost. An enhancer listed twice runs once, at its first position, so you can put one file before a glob that also matches it. An empty list turns server enhancers off.
 
 You can also leave the config alone and export the package's enhancer from a file of your own:
 

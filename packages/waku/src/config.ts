@@ -48,8 +48,9 @@ export interface Config {
    * `waku.server` file applies enhancers there, and this option has no effect.
    *
    * An entry is a package path, or a file path or glob that starts with `./`,
-   * relative to root. A glob's files run in alphabetical order, and an enhancer
-   * listed twice runs once, at its first position.
+   * relative to root. Only an entry with `*` or `{` is a glob. A glob's files
+   * run in alphabetical order, and an enhancer listed twice runs once, at its
+   * first position.
    *
    * Defaults to the `extensions/<name>/server-enhancer` files in `srcDir`. A
    * value replaces that list.
