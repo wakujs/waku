@@ -11,7 +11,6 @@ type Chunk = {
   moduleIds: string[];
   isDynamicEntry: boolean;
   isEntry: boolean;
-  name: string;
   viteMetadata?: {
     importedAssets?: Set<string>;
     importedCss?: Set<string>;
