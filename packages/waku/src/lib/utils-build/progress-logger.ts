@@ -5,8 +5,6 @@ export function createProgressLogger() {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const INTERVAL = 100; // rate limit updates to every 100ms
 
-  const getPrefix = () => `(${count}) `;
-
   const update = (message: string) => {
     count++;
     if (timer) {
@@ -16,7 +14,7 @@ export function createProgressLogger() {
     if (showProgress) {
       process.stdout.clearLine(0);
       process.stdout.cursorTo(0);
-      process.stdout.write(getPrefix() + message);
+      process.stdout.write(`(${count}) ${message}`);
     }
   };
 
