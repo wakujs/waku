@@ -110,6 +110,8 @@ export default defineConfig({
 
 Waku applies the default exports of `some-package/client-enhancer` and `some-package/server-enhancer`. A package can have only one of them. The first listed package is the outermost, and your own files are inside all of them. For another order, use [your own entry](#with-your-own-entry).
 
+The option takes package names, not subpaths or files. A package that is listed twice, or both listed and exported from your own file, runs twice.
+
 To publish an extension, export `./client-enhancer`, `./server-enhancer` or both as ES modules from the package, and list `waku` and `react` as peer dependencies so that it shares your app's copies:
 
 ```json
