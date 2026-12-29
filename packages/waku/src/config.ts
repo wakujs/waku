@@ -43,23 +43,13 @@ export interface Config {
    */
   unstable_adapter?: string;
   /**
-   * Modules that default-export an `Unstable_ServerEnhancer`, applied to the
-   * default server entry with the first one outermost. An app with its own
-   * `waku.server` file applies enhancers there, and this option has no effect.
+   * Modules from packages that default-export an `Unstable_ServerEnhancer`,
+   * such as `some-package/server-enhancer`. Waku applies them to the default
+   * server entry in this order, the first one outermost, and then the app's
+   * `extensions/<name>/server-enhancer` files in `srcDir` inside them.
    *
-   * An entry is a package path, or a file path or glob that starts with `./`,
-   * relative to root. Only an entry with `*` or `{` is a glob. A glob's files
-   * are sorted by path, and an enhancer listed twice runs once, at its first
-   * position.
-   *
-   * Defaults to the `extensions/<name>/server-enhancer` files in `srcDir`. A
-   * value replaces that list.
-   *
-   * @example
-   * unstable_serverEnhancers: [
-   *   'some-package/server-enhancer',
-   *   './src/extensions/*\/server-enhancer.{ts,tsx}',
-   * ]
+   * An app with its own `waku.server` file applies enhancers there, and this
+   * option has no effect.
    */
   unstable_serverEnhancers?: string[];
   /**

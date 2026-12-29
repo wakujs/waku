@@ -50,7 +50,7 @@ test('getManagedServerEntry excludes test and spec files from middleware glob', 
   expect(entry).toContain('!/src/middleware/*.{test,spec}.');
 });
 
-test('applies the server enhancers in srcDir by default', async () => {
+test('applies the server enhancers in srcDir, sorted by path', async () => {
   const entry = await loadServerEntry(
     { srcDir: 'app' },
     {
@@ -63,32 +63,23 @@ test('applies the server enhancers in srcDir by default', async () => {
   expect(entry).toEqual({ order: ['a', 'b'] });
 });
 
-test('applies the configured server enhancers in order, each one once', async () => {
+test('applies the configured server enhancers outside those in srcDir', async () => {
+  const createPackage = (name: string) => ({
+    [`node_modules/${name}/package.json`]: JSON.stringify({
+      name,
+      type: 'module',
+      exports: { './server-enhancer': './server-enhancer.js' },
+    }),
+    [`node_modules/${name}/server-enhancer.js`]: createEnhancer(name),
+  });
   const entry = await loadServerEntry(
+    { unstable_serverEnhancers: ['package-b/server-enhancer', 'package-a/server-enhancer'] },
     {
-      unstable_serverEnhancers: [
-        './src/extensions/b/server-enhancer.js',
-        'some-package/server-enhancer',
-        './src/extensions/*/server-enhancer.js',
-      ],
-    },
-    {
-      'src/extensions/a/server-enhancer.js': createEnhancer('a'),
-      'src/extensions/b/server-enhancer.js': createEnhancer('b'),
-      'node_modules/some-package/package.json': JSON.stringify({
-        name: 'some-package',
-        type: 'module',
-        exports: { './server-enhancer': './server-enhancer.js' },
-      }),
-      'node_modules/some-package/server-enhancer.js': createEnhancer('package'),
+      'src/extensions/app/server-enhancer.js': createEnhancer('app'),
+      ...createPackage('package-a'),
+      ...createPackage('package-b'),
     },
   );
 
-  expect(entry).toEqual({ order: ['b', 'package', 'a'] });
-});
-
-test('rejects a server enhancer file that does not exist', async () => {
-  await expect(
-    loadServerEntry({ unstable_serverEnhancers: ['./src/missing.js'] }, {}),
-  ).rejects.toThrow('/src/missing.js');
+  expect(entry).toEqual({ order: ['package-b', 'package-a', 'app'] });
 });

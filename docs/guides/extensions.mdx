@@ -51,7 +51,7 @@ Dynamic pages, streamed content and server functions can call `getRequestData()`
 
 Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
 
-The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost. To choose the order yourself, list the files in `unstable_serverEnhancers`, as below.
+The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost.
 
 ### Limitations
 
@@ -61,26 +61,23 @@ The directory name is only for organization and order. Waku sorts the files by p
 
 ## Use a Package
 
-List the package's module in `waku.config.ts`. The list replaces the default one, so include your own files if you have any:
+List the package's module in `waku.config.ts`:
 
 ```ts
 // ./waku.config.ts
 import { defineConfig } from 'waku/config';
 
 export default defineConfig({
-  unstable_serverEnhancers: [
-    'some-package/server-enhancer',
-    './src/extensions/*/server-enhancer.{ts,tsx}',
-  ],
+  unstable_serverEnhancers: ['some-package/server-enhancer'],
 });
 ```
 
-An entry is a package path, or a file path or glob that starts with `./`, relative to the project root. Only an entry with `*` or `{` is a glob. The first entry is the outermost. An enhancer listed twice runs once, at its first position, so you can put one file before a glob that also matches it. An empty list turns server enhancers off.
+Waku applies the listed modules in order, the first one outermost, and your own files inside them.
 
-You can also leave the config alone and export the package's enhancer from a file of your own:
+For another order, leave the package out of the config and export its enhancer from a file of your own. The directory name then sets its position:
 
 ```ts
-// ./src/extensions/some-package/server-enhancer.ts
+// ./src/extensions/b-some-package/server-enhancer.ts
 export { default } from 'some-package/server-enhancer';
 ```
 
