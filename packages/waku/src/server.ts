@@ -45,7 +45,7 @@ export async function deserializeRsc(bytes: Uint8Array): Promise<unknown> {
  *
  * An enhancer runs outside the router's request context, so read the request
  * from `input.req`. `handleRequest` does not run for prerendered files in
- * production, and `handleBuild` runs once for the whole build.
+ * production, and `handleBuild` runs once for the whole build, without a request.
  *
  * @example
  * const requestDataEnhancer: Unstable_ServerEnhancer = (handlers) => ({

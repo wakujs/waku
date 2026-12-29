@@ -47,7 +47,7 @@ export const getRequestData = (): RequestData => store.getStore() ?? {};
 export const runWithRequestData = <T>(data: RequestData, fn: () => T) => store.run(data, fn);
 ```
 
-Dynamic pages, streamed content and server functions can call `getRequestData()`. Static pages render at build time, so to give them data, wrap `handleBuild` too.
+Dynamic pages, streamed content and server functions can call `getRequestData()`. Static pages render at build time, where there is no request. To give them data for the whole build, wrap `handleBuild` too.
 
 Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
 
@@ -57,7 +57,7 @@ The directory name is only for organization and order. Waku sorts the files by p
 
 - A server enhancer runs outside the router's request context. `getRequest()`, `requestRedirect()` and `requestNotFound()` throw in the enhancer itself, and work as usual in the pages and server functions it wraps. Read the request from `input.req`. To redirect before rendering, use middleware, as in [Authentication](/guides/authentication).
 - In production, `handleRequest` doesn't run for prerendered files. A check that must run on every visit needs a dynamic page.
-- `handleBuild` runs once for the whole build, not once per page.
+- `handleBuild` runs once for the whole build, not once per page, and has no request. Don't rely on headers, cookies or other request data there.
 
 ## Use a Package
 
