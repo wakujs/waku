@@ -21,7 +21,7 @@ export function resolveConfig(config: Config | undefined): Required<Config> {
     privateDir: 'private',
     rscBase: 'RSC',
     unstable_adapter: getDefaultAdapter(),
-    unstable_serverEnhancers: [],
+    unstable_extensions: [],
     vite: undefined,
     ...config,
   };

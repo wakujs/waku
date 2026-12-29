@@ -63,7 +63,7 @@ test('applies the server enhancers in srcDir, sorted by path', async () => {
   expect(entry).toEqual({ order: ['a', 'b'] });
 });
 
-test('applies the configured server enhancers outside those in srcDir', async () => {
+test('applies the enhancers of the configured extensions outside those in srcDir', async () => {
   const createPackage = (name: string) => ({
     [`node_modules/${name}/package.json`]: JSON.stringify({
       name,
@@ -73,7 +73,7 @@ test('applies the configured server enhancers outside those in srcDir', async ()
     [`node_modules/${name}/server-enhancer.js`]: createEnhancer(name),
   });
   const entry = await loadServerEntry(
-    { unstable_serverEnhancers: ['package-b/server-enhancer', 'package-a/server-enhancer'] },
+    { unstable_extensions: ['package-b', 'package-a'] },
     {
       'src/extensions/app/server-enhancer.js': createEnhancer('app'),
       ...createPackage('package-a'),

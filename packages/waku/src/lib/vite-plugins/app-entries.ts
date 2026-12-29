@@ -4,10 +4,10 @@ import { getManagedClientEntry, getManagedServerEntry } from '../utils-build/man
 
 export function appEntriesPlugin({
   srcDir,
-  unstable_serverEnhancers: serverEnhancers,
+  unstable_extensions: extensions,
 }: {
   srcDir: string;
-  unstable_serverEnhancers: string[];
+  unstable_extensions: string[];
 }): Plugin {
   return {
     name: 'waku:vite-plugins:app-entries',
@@ -35,7 +35,7 @@ if (import.meta.hot) {
 `;
       }
       if (id === '\0virtual:vite-rsc-waku/server-entry-inner') {
-        return getManagedServerEntry(srcDir, serverEnhancers);
+        return getManagedServerEntry(srcDir, extensions);
       }
       if (id === '\0virtual:vite-rsc-waku/client-entry') {
         return getManagedClientEntry();

@@ -2,7 +2,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin, RunnableDevEnvironment, UserConfig } from 'vite';
 import { mergeConfig } from 'vite';
-import { crawlFrameworkPkgs } from 'vitefu';
 import type { Config } from '../../config.js';
 import {
   DIST_PUBLIC,
@@ -18,15 +17,7 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url));
 export function environmentsPlugin(config: Required<Config>): Plugin {
   return {
     name: 'waku:vite-plugins:environments',
-    async config(_config, env) {
-      // `@vitejs/plugin-rsc` covers only packages that depend on `react`.
-      const {
-        ssr: { noExternal },
-      } = await crawlFrameworkPkgs({
-        root: process.cwd(),
-        isBuild: env.command === 'build',
-        isFrameworkPkgByJson: ({ peerDependencies = {} }) => PKG_NAME in peerDependencies,
-      });
+    async config(_config) {
       let viteRscConfig: UserConfig = {
         base: config.basePath,
         define: {
@@ -65,7 +56,6 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
             },
           },
           ssr: {
-            resolve: { noExternal },
             build: {
               rolldownOptions: {
                 input: {
@@ -75,7 +65,6 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
             },
           },
           rsc: {
-            resolve: { noExternal },
             build: {
               rolldownOptions: {
                 input: {
@@ -127,7 +116,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
 
       return {
         resolve: {
-          noExternal: env.command === 'build' ? true : [PKG_NAME],
+          noExternal: env.command === 'build' ? true : [PKG_NAME, ...config.unstable_extensions],
         },
         optimizeDeps: {
           exclude: [

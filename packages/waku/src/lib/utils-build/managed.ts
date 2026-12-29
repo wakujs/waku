@@ -1,6 +1,6 @@
 import { EXTENSIONS, SRC_EXTENSIONS, SRC_MIDDLEWARE, SRC_PAGES } from '../constants.js';
 
-export function getManagedServerEntry(srcDir: string, serverEnhancers: string[]) {
+export function getManagedServerEntry(srcDir: string, extensions: string[]) {
   const exts = EXTENSIONS.map((ext) => ext.slice(1)).join(',');
   const globPattern = `/${srcDir}/${SRC_PAGES}/**/*.{${exts}}`;
   const srcDirPrefix = `/${srcDir}/`;
@@ -13,7 +13,7 @@ export function getManagedServerEntry(srcDir: string, serverEnhancers: string[])
   return `
 import { fsRouter } from 'waku';
 import adapter from 'waku/adapters/default';
-${serverEnhancers.map((source, i) => `import enhancer${i} from ${JSON.stringify(source)};`).join('\n')}
+${extensions.map((name, i) => `import enhancer${i} from ${JSON.stringify(`${name}/server-enhancer`)};`).join('\n')}
 
 const modules = Object.fromEntries(
   Object.entries(import.meta.glob(${JSON.stringify(globPattern)})).map(
@@ -22,7 +22,7 @@ const modules = Object.fromEntries(
 );
 
 const enhancers = [
-  ${serverEnhancers.map((_, i) => `enhancer${i},`).join('\n  ')}
+  ${extensions.map((_, i) => `enhancer${i},`).join('\n  ')}
   ...Object.values(
     import.meta.glob(${JSON.stringify(enhancerGlob)}, { eager: true, import: 'default' }),
   ),

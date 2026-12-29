@@ -105,8 +105,7 @@
     "magic-string": "^1.5.3",
     "picocolors": "^1.1.1",
     "rsc-html-stream": "^0.0.8",
-    "vite": "^8.4.4",
-    "vitefu": "^1.1.4"
+    "vite": "^8.4.4"
   },
   "devDependencies": {
     "@swc/cli": "^0.8.2",

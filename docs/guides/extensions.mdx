@@ -61,31 +61,36 @@ The directory name is only for organization and order. Waku sorts the files by p
 
 ## Use a Package
 
-List the package's module in `waku.config.ts`:
+List the package in `waku.config.ts`:
 
 ```ts
 // ./waku.config.ts
 import { defineConfig } from 'waku/config';
 
 export default defineConfig({
-  unstable_serverEnhancers: ['some-package/server-enhancer'],
+  unstable_extensions: ['some-package'],
 });
 ```
 
-Waku applies the listed modules in order, the first one outermost, and your own files inside them.
+Waku applies the default export of `some-package/server-enhancer`. The first listed package is the outermost, and your own files are inside all of them. For another order, use [your own server entry](#with-your-own-server-entry).
 
-For another order, leave the package out of the config and export its enhancer from a file of your own. The directory name then sets its position:
+To publish an extension, export `./server-enhancer` from the package, and list `waku` as a peer dependency so that it shares your app's copy:
 
-```ts
-// ./src/extensions/b-some-package/server-enhancer.ts
-export { default } from 'some-package/server-enhancer';
+```json
+{
+  "name": "some-package",
+  "exports": {
+    "./server-enhancer": "./dist/server-enhancer.js"
+  },
+  "peerDependencies": {
+    "waku": "*"
+  }
+}
 ```
-
-To publish an enhancer, list `waku` in the package's `peerDependencies`. Vite then processes the package on the server in development, as it does in a build, so that it shares your app's copy of Waku and gets its `react-server` exports.
 
 ## With Your Own Server Entry
 
-A custom `src/waku.server.tsx` does not load `src/extensions` on its own, and `unstable_serverEnhancers` has no effect. Apply the enhancers to the router:
+A custom `src/waku.server.tsx` does not apply the enhancers from `src/extensions` or from listed packages on its own. Apply them to the router:
 
 ```tsx
 // ./src/waku.server.tsx
@@ -95,5 +100,7 @@ import requestDataEnhancer from './extensions/request-data/server-enhancer';
 
 export default adapter(requestDataEnhancer(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}'))));
 ```
+
+If you import an enhancer from a package, keep the package in `unstable_extensions`. Vite then processes it in development, as it does in a build, and it gets its `react-server` exports.
 
 To combine routers, see [Custom Router](/guides/custom-router). Enhance the combined router, not one of its routers.
