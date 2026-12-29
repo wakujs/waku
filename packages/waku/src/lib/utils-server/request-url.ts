@@ -8,12 +8,12 @@ export function parseRequestUrl(url: URL, basePath: string, rscBase: string) {
   const pathname = removeBase(url.pathname, basePath);
   const prefix = '/' + rscBase + '/';
   if (!pathname.startsWith(prefix)) {
-    return { type: 'http' as const, pathname, url };
+    return { type: 'http' as const, pathname };
   }
   const rscPath = decodeRscPath(pathname.slice(prefix.length));
   const serverFunctionId = decodeServerFunctionId(rscPath);
   if (serverFunctionId) {
-    return { type: 'call' as const, pathname, serverFunctionId, url };
+    return { type: 'call' as const, pathname, serverFunctionId };
   }
   return { type: 'rsc' as const, pathname, rscPath, url };
 }

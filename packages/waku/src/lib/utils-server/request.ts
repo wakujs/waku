@@ -42,18 +42,17 @@ const loadServerFunction = async (
 
 export async function getInput(
   req: Request,
-  parsed: { pathname: string; url: URL } & (
-    | { type: 'http' }
-    | { type: 'call'; serverFunctionId: string }
-    | { type: 'rsc'; rscPath: string }
-  ),
+  parsed:
+    | { type: 'http'; pathname: string }
+    | { type: 'call'; pathname: string; serverFunctionId: string }
+    | { type: 'rsc'; pathname: string; rscPath: string; url: URL },
   temporaryReferences: unknown,
   decodeReply: (body: string | FormData, options?: object) => Promise<unknown>,
   decodeAction: (body: FormData) => Promise<() => Promise<void>> | null,
   decodeFormState: (actionResult: unknown, body: FormData) => Promise<ReactFormState | undefined>,
   loadServerAction: (id: string) => Promise<unknown>,
 ) {
-  const { pathname, url } = parsed;
+  const { pathname } = parsed;
   const etags = parseClientEtags(req.headers.get(ETAGS_HEADER));
   let input: HandleRequestInput;
   if (parsed.type !== 'http') {
@@ -76,7 +75,7 @@ export async function getInput(
         etags,
       };
     } else {
-      let rscParams: unknown = url.searchParams;
+      let rscParams: unknown = parsed.url.searchParams;
       if (req.body) {
         validateSameOriginPost(req);
         rscParams = await decodeRequestBody(req, decodeReply, temporaryReferences);
