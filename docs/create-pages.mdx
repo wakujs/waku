@@ -73,7 +73,7 @@ export default adapter(pages);
 
 ### Starting from the default template
 
-The default template has no `src/waku.server.tsx`: Waku builds the server entry from `src/pages` and `src/middleware` itself. Once you write your own entry, two template files need attention.
+The default template has no `src/waku.server.tsx`: Waku builds the server entry from `src/pages`, `src/middleware` and `src/extensions` itself. Once you write your own entry, apply any [server enhancers](https://waku.gg/guides/extensions) there, and two template files need attention.
 
 - `src/middleware` is no longer loaded automatically. Pass its modules to the adapter, or they are skipped without a warning:
 
