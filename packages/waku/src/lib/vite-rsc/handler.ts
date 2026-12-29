@@ -83,8 +83,9 @@ const toProcessRequest =
     if (debugId) {
       debugChannelRegistry?.delete(debugId);
     }
+    let parsed: ReturnType<typeof parseRequestUrl>;
     try {
-      parseRequestUrl(new URL(req.url), config.basePath, config.rscBase);
+      parsed = parseRequestUrl(new URL(req.url), config.basePath, config.rscBase);
     } catch {
       finishDebugChannel?.();
       return null;
@@ -107,7 +108,7 @@ const toProcessRequest =
     try {
       input = await getInput(
         req,
-        config,
+        parsed,
         temporaryReferences,
         decodeReply,
         decodeAction,
