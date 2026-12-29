@@ -86,32 +86,39 @@ export const getConfig = async () => {
 };
 ```
 
-For file-system-router apps, install `jotai` and `waku-jotai`, then create the Jotai integration in the client entry. Mount its `Provider` around Waku's `Router` and pass its enhancer to the `Router`; without this, every page fails with "Wrap Waku Root or Router with the Provider returned by createJotaiIntegration":
+For file-system-router apps, install `jotai` and `waku-jotai`, then add a [client enhancer](/guides/extensions#add-a-client-enhancer). It mounts the integration's `Provider` around the app and passes its RSC enhancer to the Router. Without this, every page fails with "Wrap Waku Root or Router with the Provider returned by createJotaiIntegration":
 
 ```tsx
-// src/waku.client.tsx
-import { StrictMode } from 'react';
-import { createRoot, hydrateRoot } from 'react-dom/client';
-import { unstable_defaultRootOptions as defaultRootOptions } from 'waku/client';
-import { Router } from 'waku/router/client';
+// src/extensions/jotai/client-enhancer.tsx
+import type { Unstable_ClientEnhancer as ClientEnhancer } from 'waku/client';
 import { createJotaiIntegration } from 'waku-jotai/router/client';
 
-const jotai = createJotaiIntegration();
-const rscEnhancers = [jotai.rscEnhancer];
+const jotaiEnhancer: ClientEnhancer = (next) => {
+  const jotai = createJotaiIntegration();
 
-const app = (
-  <StrictMode>
+  return (options) => (
     <jotai.Provider>
-      <Router unstable_rscEnhancers={rscEnhancers} />
+      {next({ ...options, rscEnhancers: [jotai.rscEnhancer, ...options.rscEnhancers] })}
     </jotai.Provider>
-  </StrictMode>
-);
+  );
+};
 
-if (globalThis.__WAKU_HYDRATE__) {
-  hydrateRoot(document, app, defaultRootOptions);
-} else {
-  createRoot(document, defaultRootOptions).render(app);
-}
+export default jotaiEnhancer;
+```
+
+Exclude `waku-jotai` from Vite's dependency optimization. Otherwise, `waku dev` loads two copies of it in the browser and fails with the same error:
+
+```ts
+// waku.config.ts
+import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  vite: {
+    optimizeDeps: {
+      exclude: ['waku-jotai'],
+    },
+  },
+});
 ```
 
 Then wrap the route tree with `RouterProvider`:

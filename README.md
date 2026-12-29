@@ -759,7 +759,7 @@ See the [Middleware guide](https://waku.gg/guides/middleware) for more, includin
 
 ## Extensions
 
-Files named `server-enhancer` in `./src/extensions/<name>/` wrap Waku's request and build handlers. Each file should default export an `Unstable_ServerEnhancer` from `waku/server`. See the [Extensions guide](https://waku.gg/guides/extensions) for an example, and for extensions from npm packages.
+Files in `./src/extensions/<name>/` change Waku without your own entry files. A `client-enhancer` file adds React providers or RSC request enhancers to the client app, and should default export an `Unstable_ClientEnhancer` from `waku/client`. A `server-enhancer` file wraps Waku's request and build handlers, and should default export an `Unstable_ServerEnhancer` from `waku/server`. See the [Extensions guide](https://waku.gg/guides/extensions) for an example, and for extensions from npm packages.
 
 ## Interceptors
 

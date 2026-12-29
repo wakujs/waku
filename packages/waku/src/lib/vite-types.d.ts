@@ -8,6 +8,11 @@ declare module 'virtual:vite-rsc-waku/server-entry' {
 
 declare module 'virtual:vite-rsc-waku/client-entry' {}
 
+declare module 'virtual:vite-rsc-waku/client-enhancer' {
+  const default_: import('../client.ts').Unstable_ClientEnhancer;
+  export default default_;
+}
+
 declare module 'virtual:vite-rsc-waku/build-metadata' {
   export const buildMetadata: Map<string, string>;
 }

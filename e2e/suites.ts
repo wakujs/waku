@@ -4,6 +4,7 @@ export const UBUNTU_LTS_ONLY_SPECS = [
   'base-path.spec.ts',
   'broken-links.spec.ts',
   'cache-tag.spec.ts',
+  'client-enhancer.spec.ts',
   'cloudflare-adapter.dev.spec.ts',
   'cloudflare-adapter.prd.spec.ts',
   'cloudflare-durable-objects.dev.spec.ts',
@@ -49,6 +50,7 @@ export const UBUNTU_LTS_ONLY_SPECS = [
 
 export const CHROMIUM_ONLY_SPECS = [
   'cache-tag.spec.ts',
+  'client-enhancer.spec.ts',
   'cloudflare-adapter.dev.spec.ts',
   'cloudflare-adapter.prd.spec.ts',
   'cloudflare-durable-objects.dev.spec.ts',

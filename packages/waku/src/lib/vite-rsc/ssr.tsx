@@ -6,6 +6,7 @@ import {
 import type { ReactFormState } from 'react-dom/client';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { injectRSCPayload } from 'rsc-html-stream/server';
+import clientEnhancer from 'virtual:vite-rsc-waku/client-enhancer';
 import htmlShell from 'virtual:vite-rsc-waku/html-shell';
 import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
 // Layering rule: src/lib must not import src modules outside src/lib.
@@ -79,12 +80,14 @@ export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStrea
     );
   };
 
+  const app = clientEnhancer(() => <SsrRoot />)({ rscEnhancers: [] });
+
   // render html
   const bootstrapScriptContent = createBootstrapScriptContent(getClientEntryUrl());
   let htmlStream: Awaited<ReturnType<typeof renderToReadableStream>>;
   let status: number | undefined;
   try {
-    htmlStream = await renderToReadableStream(<SsrRoot />, {
+    htmlStream = await renderToReadableStream(app, {
       bootstrapScriptContent:
         getBootstrapPreamble({
           hydrate: true,
