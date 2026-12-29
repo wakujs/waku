@@ -230,50 +230,47 @@ const hasDirective = (mod: ProgramNode, directive: string) => {
 export function allowServerPlugin(): Plugin {
   return {
     name: 'waku:vite-plugins:allow-server',
-    async transform(code) {
-      if (this.environment.name !== 'rsc') {
-        return;
-      }
-      if (!code.includes('use client')) {
-        return;
-      }
-
-      const mod = await parseAstAsync(code, {
-        jsx: true,
-        lang: 'tsx',
-      } as never);
-      if (!hasDirective(mod, 'use client')) {
-        return;
-      }
-
-      const { allowServerDependencies, allowServerItems, exportNames } =
-        transformExportedClientThings(mod);
-
-      const s = new MagicString(code);
-      for (const item of mod.body) {
-        if (!isNodeWithRange(item)) {
-          throw new Error('Expected NodeWithRange');
+    applyToEnvironment: (environment) => environment.name === 'rsc',
+    transform: {
+      filter: { code: 'use client' },
+      async handler(code) {
+        const mod = await parseAstAsync(code, {
+          jsx: true,
+          lang: 'tsx',
+        } as never);
+        if (!hasDirective(mod, 'use client')) {
+          return;
         }
-        if (isUseDirective(item, 'use client')) {
+
+        const { allowServerDependencies, allowServerItems, exportNames } =
+          transformExportedClientThings(mod);
+
+        const s = new MagicString(code);
+        for (const item of mod.body) {
+          if (!isNodeWithRange(item)) {
+            throw new Error('Expected NodeWithRange');
+          }
+          if (isUseDirective(item, 'use client')) {
+            s.remove(item.start, item.end);
+            continue;
+          }
+          if (shouldKeepStatement(item, allowServerDependencies)) {
+            continue;
+          }
           s.remove(item.start, item.end);
-          continue;
         }
-        if (shouldKeepStatement(item, allowServerDependencies)) {
-          continue;
-        }
-        s.remove(item.start, item.end);
-      }
 
-      for (const [allowServerName, callExp] of allowServerItems) {
-        const expressionSource = code.slice(callExp.start, callExp.end);
-        s.append(`\nexport const ${allowServerName} = ${expressionSource};`);
-      }
-      let newCode = s.toString().replace(/\n+/g, '\n');
-      for (const name of exportNames) {
-        const value = `() => { throw new Error('It is not possible to invoke a client function from the server: ${JSON.stringify(name)}') }`;
-        newCode += `\nexport ${name === 'default' ? name : `const ${name} =`} ${value};`;
-      }
-      return '"use client";' + newCode.trim() + '\n';
+        for (const [allowServerName, callExp] of allowServerItems) {
+          const expressionSource = code.slice(callExp.start, callExp.end);
+          s.append(`\nexport const ${allowServerName} = ${expressionSource};`);
+        }
+        let newCode = s.toString().replace(/\n+/g, '\n');
+        for (const name of exportNames) {
+          const value = `() => { throw new Error('It is not possible to invoke a client function from the server: ${JSON.stringify(name)}') }`;
+          newCode += `\nexport ${name === 'default' ? name : `const ${name} =`} ${value};`;
+        }
+        return '"use client";' + newCode.trim() + '\n';
+      },
     },
   };
 }
