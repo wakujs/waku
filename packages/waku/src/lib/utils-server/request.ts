@@ -2,7 +2,6 @@ import type { ReactFormState } from 'react-dom/client';
 import type { HandleRequest } from '../types.js';
 import { ETAGS_HEADER, parseClientEtags } from '../utils-isomorphic/etags.js';
 import { isRenderCancellation } from '../utils-isomorphic/render-cancellation.js';
-import type { parseRequestUrl } from './request-url.js';
 
 type HandleRequestInput = Parameters<HandleRequest>[0];
 
@@ -43,7 +42,11 @@ const loadServerFunction = async (
 
 export async function getInput(
   req: Request,
-  parsed: ReturnType<typeof parseRequestUrl>,
+  parsed: { pathname: string; url: URL } & (
+    | { type: 'http' }
+    | { type: 'call'; serverFunctionId: string }
+    | { type: 'rsc'; rscPath: string }
+  ),
   temporaryReferences: unknown,
   decodeReply: (body: string | FormData, options?: object) => Promise<unknown>,
   decodeAction: (body: FormData) => Promise<() => Promise<void>> | null,
