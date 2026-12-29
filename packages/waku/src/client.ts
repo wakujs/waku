@@ -39,7 +39,8 @@ export type Unstable_ClientRenderer = (options: {
  *
  * Waku calls an enhancer once in the browser, and once for each HTML render on
  * the server. Create state inside the enhancer, because requests share the
- * module on the server.
+ * module on the server. Call `next` outside components, and pass its result to
+ * them as `children`, because the Router needs a stable `rscEnhancers` array.
  *
  * @example
  * const jotaiEnhancer: Unstable_ClientEnhancer = (next) => {

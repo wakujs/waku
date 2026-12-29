@@ -62,9 +62,6 @@ const loadVirtualModule = async (
   return (await rsc.runner.import(`virtual:vite-rsc-waku/${name}`)).default;
 };
 
-const loadServerEntry = (config: Config, files: Record<string, string>) =>
-  loadVirtualModule('server-entry', config, files);
-
 const renderClientApp = async (config: Config, files: Record<string, string>) =>
   (await loadVirtualModule('client-enhancer', config, files))(() => [])({ rscEnhancers: [] });
 
@@ -75,7 +72,8 @@ test('getManagedServerEntry excludes test and spec files from middleware glob', 
 });
 
 test('applies the server enhancers in srcDir, sorted by path', async () => {
-  const entry = await loadServerEntry(
+  const entry = await loadVirtualModule(
+    'server-entry',
     { srcDir: 'app' },
     {
       'app/extensions/b/server-enhancer.ts': createEnhancer('b'),
@@ -88,7 +86,8 @@ test('applies the server enhancers in srcDir, sorted by path', async () => {
 });
 
 test('applies the enhancers of the configured extensions outside those in srcDir', async () => {
-  const entry = await loadServerEntry(
+  const entry = await loadVirtualModule(
+    'server-entry',
     { unstable_extensions: ['package-b', 'package-a'] },
     {
       'src/extensions/app/server-enhancer.js': createEnhancer('app'),
@@ -121,13 +120,16 @@ test('accepts an extension package with only one of the two enhancers', async ()
     ...createPackage('server-only', { 'server-enhancer': createEnhancer('server-only') }),
   };
 
-  expect(await loadServerEntry(config, files)).toEqual({ order: ['server-only'] });
+  expect(await loadVirtualModule('server-entry', config, files)).toEqual({
+    order: ['server-only'],
+  });
   expect(await renderClientApp(config, files)).toEqual(['client-only']);
 });
 
 test('fails for an extension package without an enhancer', async () => {
   await expect(
-    loadServerEntry(
+    loadVirtualModule(
+      'server-entry',
       { unstable_extensions: ['package-a'] },
       createPackage('package-a', { 'sever-enhancer': createEnhancer('package-a') }),
     ),

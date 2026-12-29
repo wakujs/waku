@@ -62,3 +62,12 @@ test('processes the configured extensions in the dev server environments', async
   expect(environments.rsc!.resolve.noExternal).toContain('some-extension');
   expect(environments.ssr!.resolve.noExternal).toContain('some-extension');
 });
+
+test('scans the client enhancers of the app when the dev server starts', async () => {
+  const { environments } = await resolveViteConfig(
+    { configFile: false, plugins: [environmentsPlugin(resolveConfig({ srcDir: 'app' }))] },
+    'serve',
+  );
+
+  expect(environments.client!.optimizeDeps.entries).toContain('app/extensions/*/client-enhancer.*');
+});

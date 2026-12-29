@@ -48,6 +48,7 @@ Waku applies client enhancers in the browser and for the server HTML, so a clien
 - The module has to load on the server. Use `window` or `document` in an effect or an event handler.
 - Create state inside the enhancer. Waku calls it once in the browser and once for each HTML render, while all requests share the module on the server.
 - An enhancer is not a component, so hooks don't work in it. Use them in a component that it returns.
+- Call `next` outside your components, and pass its result to them as `children`. A component that calls `next` while it renders can repeat RSC requests without end.
 - The module doesn't need `'use client'`. It never runs as a server component.
 
 ## Add a Server Enhancer
@@ -109,7 +110,7 @@ export default defineConfig({
 
 Waku applies the default exports of `some-package/client-enhancer` and `some-package/server-enhancer`. A package can have only one of them. The first listed package is the outermost, and your own files are inside all of them. For another order, use [your own entry](#with-your-own-entry).
 
-To publish an extension, export `./client-enhancer`, `./server-enhancer` or both as ES modules from the package, and list `waku` as a peer dependency so that it shares your app's copy:
+To publish an extension, export `./client-enhancer`, `./server-enhancer` or both as ES modules from the package, and list `waku` and `react` as peer dependencies so that it shares your app's copies:
 
 ```json
 {
@@ -119,6 +120,7 @@ To publish an extension, export `./client-enhancer`, `./server-enhancer` or both
     "./server-enhancer": "./dist/server-enhancer.js"
   },
   "peerDependencies": {
+    "react": "*",
     "waku": "*"
   }
 }
@@ -127,7 +129,8 @@ To publish an extension, export `./client-enhancer`, `./server-enhancer` or both
 In development, Vite processes the listed package, but not its dependencies. The app then has to add some of them to `waku.config.ts`:
 
 - If the server enhancer uses a dependency that imports Waku or has `react-server` exports, add it to `vite.environments.rsc.resolve.noExternal`.
-- If the client enhancer uses a CommonJS dependency, add `'some-package > dependency'` to `vite.optimizeDeps.include`.
+- If its client code uses a dependency that imports Waku, add it to `vite.environments.ssr.resolve.noExternal`.
+- If its client code uses a CommonJS dependency, add `'some-package > dependency'` to `vite.optimizeDeps.include`.
 
 ## With Your Own Entry
 
