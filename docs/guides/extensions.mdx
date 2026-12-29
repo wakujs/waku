@@ -88,7 +88,7 @@ To publish an extension, export `./server-enhancer` from the package, and list `
 }
 ```
 
-In development, Vite processes the listed package, but not its dependencies. Bundle a dependency that imports Waku or has `react-server` exports. Otherwise, the app has to add it to `vite.environments.rsc.resolve.noExternal` in `waku.config.ts`.
+In development, Vite processes the listed package, but not its dependencies. If a dependency imports Waku or has `react-server` exports, the app has to add it to `vite.environments.rsc.resolve.noExternal` in `waku.config.ts`.
 
 ## With Your Own Server Entry
 
