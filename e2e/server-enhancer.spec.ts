@@ -41,4 +41,9 @@ test.describe('server-enhancer', () => {
       expect(documents[index]).toContain(`<p data-testid="streamed-labels">${labels}</p>`);
     });
   });
+
+  test('applies the react-server export of a listed package', async ({ request }) => {
+    const response = await request.get(`http://localhost:${port}/dynamic`);
+    expect(response.headers()['x-enhancer-package']).toBe('applied');
+  });
 });

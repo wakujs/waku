@@ -828,6 +828,9 @@ importers:
 
   e2e/fixtures/server-enhancer:
     dependencies:
+      enhancer-package:
+        specifier: file:modules/enhancer-package
+        version: file:e2e/fixtures/server-enhancer/modules/enhancer-package(waku@packages+waku)
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -4568,6 +4571,11 @@ packages:
   enhanced-resolve@5.27.3:
     resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
     engines: {node: '>=10.13.0'}
+
+  enhancer-package@file:e2e/fixtures/server-enhancer/modules/enhancer-package:
+    resolution: {directory: e2e/fixtures/server-enhancer/modules/enhancer-package, type: directory}
+    peerDependencies:
+      waku: '*'
 
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
@@ -9415,6 +9423,10 @@ snapshots:
     dependencies:
       graceful-fs: 4.2.12
       tapable: 2.3.6
+
+  enhancer-package@file:e2e/fixtures/server-enhancer/modules/enhancer-package(waku@packages+waku):
+    dependencies:
+      waku: link:packages/waku
 
   entities@7.0.1: {}
 
