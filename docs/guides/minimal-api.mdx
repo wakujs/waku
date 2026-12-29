@@ -798,7 +798,7 @@ For the file-based Router, add them with a [client enhancer](/guides/extensions#
 
 ##### Migrating effect-based integrations
 
-`useRegisterRscEnhancer_UNSTABLE` has been removed. Configure Root's `rscEnhancers` or Router's `unstable_rscEnhancers` in the client entry.
+`useRegisterRscEnhancer_UNSTABLE` has been removed. Configure Root's `rscEnhancers` or Router's `unstable_rscEnhancers` in the client entry, or add a [client enhancer](/guides/extensions#add-a-client-enhancer).
 
 Keep subscriptions, atom discovery, and HMR listeners in companion components. For example, `waku-jotai` v0.8.0 provides a per-app store, a stable enhancer, and a Provider sharing that store:
 
