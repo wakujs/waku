@@ -1141,7 +1141,6 @@ export function createPages<AllPages extends (AnyPage | ReturnType<CreateLayout>
             );
             return {
               ...buildRouteConfigBase(pathKey, entry, expandedPathSpec, layouts, elements),
-              ...(entry.searchCodec ? { searchCodec: entry.searchCodec } : {}),
             };
           },
         );

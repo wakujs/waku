@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { defineRouter } from '../define-router.js';
 import type { PathSpec } from '../isomorphic-utils/path-spec.js';
-import type { SearchCodec } from '../isomorphic-utils/search-codec.js';
 
 export type ApiHandler = (
   req: Request,
@@ -48,7 +47,6 @@ export type RouteConfig = {
   >;
   noSsr?: boolean;
   slices?: string[];
-  searchCodec?: SearchCodec<any>;
 };
 
 type ApiConfig = {
