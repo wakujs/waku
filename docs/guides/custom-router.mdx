@@ -83,7 +83,7 @@ The server caches immutable named elements. It reuses immutable `route` content 
 
 Immutable and cached sources produce content only. Their factories and nested
 components must not call `requestRedirect()` or `requestNotFound()`. Put routing
-decisions in dynamic sources or server functions.
+decisions in `resolve`, dynamic sources, or server functions.
 
 If a source factory throws, including calling `unstable_cancelRender()`, its
 result is not cached. A factory cancellation during a build fails the build.

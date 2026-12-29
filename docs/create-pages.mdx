@@ -636,7 +636,7 @@ To add providers or request enhancers without this file, use a
 [client enhancer](https://waku.gg/guides/extensions). Once you write your own
 entry, Waku applies no client enhancers.
 
-To configure a request pipeline, pass `unstable_rscEnhancers` to `Router` here.
+To configure a request pipeline in your own entry, pass `unstable_rscEnhancers` to its `Router`.
 Router snapshots the array for its lifetime and wraps it with its built-in server
 function routing. See [Request enhancers](https://waku.gg/guides/minimal-api#request-enhancers) for
 composition and integration migration examples.
