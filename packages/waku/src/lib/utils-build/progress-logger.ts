@@ -1,11 +1,11 @@
 // This is node.js specific code
-export function createProgressLogger(total?: number) {
+export function createProgressLogger() {
   const showProgress = process.stdout.isTTY && !process.env.CI;
   let count = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const INTERVAL = 100; // rate limit updates to every 100ms
 
-  const getPrefix = () => (total !== undefined ? `(${count}/${total}) ` : `(${count}) `);
+  const getPrefix = () => `(${count}) `;
 
   const update = (message: string) => {
     count++;
