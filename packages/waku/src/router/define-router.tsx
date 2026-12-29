@@ -9,11 +9,8 @@ import {
   getRscParams,
   getRscPath,
   getServerFunctionContext,
-  runWithRouterStore,
-  setNonce,
   warnIfImmutableRender,
 } from './define-router-utils/request-store.js';
-import type { HandlerInterceptor } from './define-router-utils/request-store.js';
 import { createRouteEntries } from './define-router-utils/route-entries.js';
 import type {
   Resolve,
@@ -24,8 +21,7 @@ import type {
 import type { NavigationHref } from './isomorphic-utils/build-route-href.js';
 import { pathnameToRoutePath } from './isomorphic-utils/route-path.js';
 
-export { getRequest, getRscPath, getRscParams, setNonce };
-export type { HandlerInterceptor };
+export { getRequest, getRscPath, getRscParams };
 
 /**
  * Requests a refresh of the calling route after the current server function
@@ -57,8 +53,8 @@ export function requestRefresh(): void {
  * The first intent recorded for a request wins, including concurrent renders.
  * A server function keeps its normal return value; a form submitted without
  * JavaScript responds with 404.
- * Use in dynamic renders, server functions, or handler interceptors before
- * `next()`. Immutable and prerendered sources must not record route intents.
+ * Use in dynamic renders or server functions. Immutable and prerendered
+ * sources must not record route intents.
  * API handlers return their own HTTP responses. Router does not apply intents
  * recorded inside them.
  * Ordinary rendering left in the response must eventually finish; discarded streams
@@ -110,8 +106,8 @@ const getRedirectLocation = (
  * for fragment-only changes. Ordinary rendering in the response must eventually
  * finish; discarded streams are not guaranteed to be aborted.
  * The first intent recorded for a request wins, including concurrent renders.
- * Use in dynamic renders, server functions, or handler interceptors before
- * `next()`. Immutable and prerendered sources must not record route intents.
+ * Use in dynamic renders or server functions. Immutable and prerendered
+ * sources must not record route intents.
  * API handlers return their own HTTP responses. Router does not apply intents
  * recorded inside them.
  */
@@ -136,7 +132,6 @@ type RouterOptions = {
   getBuildElementIds?: () => Promise<Iterable<BuildElementId>>;
   resolveElement?: ResolveElement;
   getHas404?: () => Promise<boolean>;
-  unstable_interceptors?: HandlerInterceptor[];
   initialize?: () => Promise<void>;
   getPrunableFiles?: () => Promise<Iterable<string>>;
 };
@@ -162,8 +157,7 @@ type RouterOptions = {
  * An immutable router definition source's optional `cacheKey` shares its
  * cached content across slot IDs. A route with only immutable sources can be
  * reused without a request, including in development.
- * Handler interceptors can be bypassed by static reuse; checks that must run
- * on each request require a dynamic route.
+ * Checks that must run on each request require a dynamic route.
  * `createPages` and `fsRouter` supply route cache keys automatically.
  * Raw routers must supply `getHas404` to enable their custom 404 page.
  * The callback is queried when route metadata or a fallback needs availability;
@@ -217,17 +211,9 @@ export function defineRouter(fns: RouterOptions): Handlers & {
     resolveElement,
     getHas404 && (async () => staticRouterDefinitionByRoutePath.has('/404') || getHas404()),
   );
-  const runHandled = <T,>(req: Request, fn: () => Promise<T>): Promise<T> =>
-    runWithRouterStore({ req }, () =>
-      (fns.unstable_interceptors ?? []).reduceRight(
-        (next, interceptor) => () => interceptor(next),
-        fn,
-      )(),
-    );
   const handleRequest = createRequestHandler({
     resolve,
     routeEntries,
-    runHandled,
     loadStaticOutput: async (loadBuildMetadata) => {
       staticRouterDefinitionByRoutePath = new Map(
         Object.entries(
@@ -249,7 +235,6 @@ export function defineRouter(fns: RouterOptions): Handlers & {
     getBuildPaths: fns.getBuildPaths,
     getBuildElementIds: fns.getBuildElementIds,
     routeEntries,
-    runHandled,
   });
   let initialized: Promise<void> | undefined;
   const initialize = () =>
@@ -304,7 +289,6 @@ const joinBuildTargets = <Target,>(
  * `layout:/`, or a `cacheKey`, must render the same content in every router
  * that defines it. For example, give `createPages` the root component that
  * `fsRouter` reads from `_root.tsx`.
- * Handler interceptors from every router wrap every request, in router order.
  * If one router's `initialize` fails, the next request runs every router's
  * `initialize` again, so each must be safe to rerun; those of `createPages`
  * and `fsRouter` are.
@@ -366,13 +350,6 @@ export function combineRouters(
         await Promise.all(optionsList.map((options) => options.getBuildElementIds?.() ?? [])),
         (target) => (typeof target === 'string' ? target : target.id),
       ),
-    unstable_interceptors: [
-      // read per request: createPages registers interceptors as it loads pages
-      <T,>(next: () => Promise<T>) =>
-        optionsList
-          .flatMap((options) => options.unstable_interceptors ?? [])
-          .reduceRight((inner, interceptor) => () => interceptor(inner), next)(),
-    ],
     initialize: async () => {
       await Promise.all(optionsList.map((options) => options.initialize?.()));
     },

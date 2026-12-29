@@ -403,7 +403,6 @@ export default defineConfig({
                 allowImportNames: [
                   'createPages',
                   'CreateApi',
-                  'CreateInterceptor',
                   'CreatePage',
                   'CreateLayout',
                   'CreateRoot',

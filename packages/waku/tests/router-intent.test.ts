@@ -47,52 +47,6 @@ const expectPending = async (promise: PromiseLike<unknown>) => {
 };
 
 describe('intent metadata', () => {
-  it('honors an interceptor intent before resolving the route', async () => {
-    const resolve = vi.fn(async () => null);
-    const router = unstable_defineRouter({
-      resolve,
-      getHas404: async () => false,
-      unstable_interceptors: [
-        async (next) => {
-          requestRedirect('/login');
-          return next();
-        },
-      ],
-    });
-    const utils = {
-      renderRsc: vi.fn(async (_elements: Record<string, unknown>) => new ReadableStream()),
-      renderHtml: vi.fn(),
-      renderHtmlFallback: vi.fn(),
-      loadBuildMetadata: vi.fn(),
-    };
-    const document = await router.handleRequest(
-      {
-        type: 'http',
-        pathname: '/private',
-        req: new Request('http://localhost/base/private'),
-      },
-      utils,
-    );
-    expect((document as Response).status).toBe(307);
-    expect((document as Response).headers.get('location')).toBe('/base/login');
-    await router.handleRequest(
-      {
-        type: 'rsc',
-        pathname: '/RSC/R/private',
-        rscPath: 'R/private',
-        rscParams: undefined,
-        req: new Request('http://localhost/RSC/R/private'),
-      },
-      utils,
-    );
-    const elements = utils.renderRsc.mock.calls[0]![0];
-    expect(JSON.parse(await (elements.INTENT as Promise<string>))).toEqual({
-      status: 307,
-      location: '/login',
-    });
-    expect(resolve).not.toHaveBeenCalled();
-  });
-
   it('does not probe the resolver for custom 404 availability', async () => {
     const resolve = vi.fn(async (path: string) => {
       if (path === '/404') {
@@ -363,12 +317,6 @@ describe('intent metadata', () => {
     const failure = new Error('metadata unavailable');
     const router = unstable_defineRouter({
       resolve: async () => null,
-      unstable_interceptors: [
-        async (next) => {
-          intent = getRouteIntent();
-          return next();
-        },
-      ],
     });
     await expect(
       router.handleRequest(
@@ -381,7 +329,10 @@ describe('intent metadata', () => {
           renderRsc: vi.fn(),
           renderHtml: vi.fn(),
           renderHtmlFallback: vi.fn(),
-          loadBuildMetadata: vi.fn().mockRejectedValue(failure),
+          loadBuildMetadata: async () => {
+            intent = getRouteIntent();
+            throw failure;
+          },
         },
       ),
     ).rejects.toBe(failure);

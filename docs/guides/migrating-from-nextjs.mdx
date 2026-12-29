@@ -40,12 +40,11 @@ middleware.ts             →  src/middleware/*.ts   (Hono middleware — read o
 next.config.js            →  waku.config.ts
 ```
 
-Two conventions have no Next.js equivalent and are worth knowing early:
-`src/pages/_slices/` holds page fragments with their own rendering mode, and
-`src/pages/_interceptors/` wraps each render. Three directory names are
-ignored by the router so that files can be co-located inside `src/pages`:
-`_actions`, `_components` and `_hooks`. Other `_`-prefixed names are not
-special, so put `lib/` and `utils/` outside `src/pages` as before.
+One convention has no Next.js equivalent and is worth knowing early:
+`src/pages/_slices/` holds page fragments with their own rendering mode. Three
+directory names are ignored by the router so that files can be co-located inside
+`src/pages`: `_actions`, `_components` and `_hooks`. Other `_`-prefixed names are
+not special, so put `lib/` and `utils/` outside `src/pages` as before.
 
 Catch-alls need one adjustment. Waku has `[...rest]` but no `[[...rest]]`, and
 its catch-all does not match the base path: `shop/[...rest].tsx` serves

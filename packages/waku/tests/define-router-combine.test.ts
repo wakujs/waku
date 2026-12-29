@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Handlers } from '../src/lib/types.js';
 import { createPages } from '../src/router/create-pages.js';
 import { combineRouters, defineRouter } from '../src/router/define-router.js';
-import type { HandlerInterceptor } from '../src/router/define-router.js';
 import { fsRouter } from '../src/router/fs-router.js';
 
 vi.mock('../src/server.js', () => ({
@@ -177,41 +176,5 @@ describe('combineRouters', () => {
       expect.anything(),
       expect.objectContaining({ status: 404 }),
     );
-  });
-
-  it("wraps every request in every router's interceptors, in router order", async () => {
-    const order: string[] = [];
-    const orderingInterceptor =
-      (name: string): HandlerInterceptor =>
-      async (next) => {
-        order.push(`${name}:before`);
-        try {
-          return await next();
-        } finally {
-          order.push(`${name}:after`);
-        }
-      };
-    const router = combineRouters(
-      createPages(async ({ createPage, createInterceptor }) => {
-        createInterceptor(orderingInterceptor('a'));
-        return [
-          createPage({
-            path: '/company',
-            render: 'dynamic',
-            component: Company,
-          }),
-        ];
-      }),
-      fsRouter({
-        './pages/about.tsx': dynamicModule(About),
-        './pages/_interceptors/b.ts': async () => ({
-          default: orderingInterceptor('b'),
-        }),
-      }),
-    );
-
-    await requestRoute(router, '/about');
-
-    expect(order).toEqual(['a:before', 'b:before', 'b:after', 'a:after']);
   });
 });

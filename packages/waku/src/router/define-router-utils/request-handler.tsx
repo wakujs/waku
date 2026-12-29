@@ -24,7 +24,7 @@ import {
 import { ROUTER_METADATA } from './build-metadata.js';
 import { getRouterPrefetchCode } from './client-code.js';
 import { createElementCache } from './element-cache.js';
-import { getNonce, getRouteIntent, setServerFunctionContext } from './request-store.js';
+import { getRouteIntent, runWithRouterStore, setServerFunctionContext } from './request-store.js';
 import type { ServerFunctionContext } from './request-store.js';
 import type { Resolve, RouterDefinition, createRouteEntries } from './route-entries.js';
 import { getQuery } from './route-entries.js';
@@ -55,12 +55,10 @@ const parseServerFunctionOrigin = (req: Request) => {
 export function createRequestHandler({
   resolve,
   routeEntries,
-  runHandled,
   loadStaticOutput,
 }: {
   resolve: Resolve;
   routeEntries: ReturnType<typeof createRouteEntries>;
-  runHandled: <T>(req: Request, fn: () => Promise<T>) => Promise<T>;
   loadStaticOutput: (
     loadBuildMetadata: (key: string) => Promise<string | undefined>,
   ) => Promise<void>;
@@ -268,7 +266,6 @@ export function createRequestHandler({
           if (requestedResponse) {
             return requestedResponse;
           }
-          const nonce = getNonce();
           const response = await renderHtml(
             await renderRscWithIntent(entries.elements, {
               etags: entries.etags,
@@ -277,7 +274,6 @@ export function createRequestHandler({
             {
               formState,
               status,
-              ...(nonce ? { nonce } : {}),
               unstable_extraScriptContent: getRouterPrefetchCode(
                 await getModuleIdsByPrefetchRegExp(),
               ),
@@ -310,10 +306,6 @@ export function createRequestHandler({
           return createNotFoundResponse();
         };
         try {
-          const requestedResponse = renderIntentResponse();
-          if (requestedResponse) {
-            return requestedResponse;
-          }
           const routePath = pathnameToRoutePath(pathname);
           const resolved = isRoutePath(routePath) ? await resolve(routePath, query) : null;
           const resolvedResponse = renderIntentResponse();
@@ -329,8 +321,7 @@ export function createRequestHandler({
             return resolved(new Request(url, req));
           }
           if (resolved?.noSsr) {
-            const nonce = getNonce();
-            return renderHtmlFallback({ ...(nonce ? { nonce } : {}) });
+            return renderHtmlFallback();
           }
           if (resolved) {
             return await renderPage(pathname, 200, resolved, tryAction);
@@ -348,9 +339,6 @@ export function createRequestHandler({
         return handleHttpRequest(input);
       }
       try {
-        if (intent.value) {
-          return renderIntentRsc();
-        }
         if (input.type === 'rsc') {
           return await handleRscRequest(input);
         }
@@ -364,6 +352,6 @@ export function createRequestHandler({
         return renderIntentRsc();
       }
     };
-    return runHandled(input.req, handleRequest);
+    return runWithRouterStore({ req: input.req }, handleRequest);
   };
 }

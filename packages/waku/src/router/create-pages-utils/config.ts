@@ -1,15 +1,10 @@
 import type { ReactNode } from 'react';
-import type { defineRouter } from '../define-router.js';
 import type { PathSpec } from '../isomorphic-utils/path-spec.js';
 
 export type ApiHandler = (
   req: Request,
   apiContext: { params: Record<string, string | string[]> },
 ) => Promise<Response>;
-
-export type HandlerInterceptor = NonNullable<
-  Parameters<typeof defineRouter>[0]['unstable_interceptors']
->[number];
 
 type SlotId = string;
 

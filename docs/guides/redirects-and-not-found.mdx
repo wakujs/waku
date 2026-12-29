@@ -16,12 +16,11 @@ Waku supports two different redirect patterns:
 This guide covers app-level redirects and not-found handling. For infrastructure redirects, see [Redirect Maps](/guides/redirect-maps).
 
 `requestRedirect()` and `requestNotFound()` are supported during dynamic server
-rendering, in server functions, and in runtime handler interceptors before
-`next()`. Static pages, layouts, slices, and other immutable or cached sources
-produce content only; do not record routing intents from their render functions
-or nested server components. A handler interceptor does not run for a static
-route in production either: its prerendered files are served without it, so
-make a route dynamic when an interceptor must decide where it goes.
+rendering and in server functions. Static pages, layouts, slices, and other
+immutable or cached sources produce content only; do not record routing intents
+from their render functions or nested server components. In production, the
+prerendered files of a static route are served without running your code, so make
+a route dynamic when a request must decide where it goes.
 
 On static-only deployments, configure redirects at the host. Exclude invalid
 paths from the static build or render fallback content. A custom `/404` page can
@@ -272,10 +271,9 @@ a client Router transition.
 Ready intents are followed before the source route commits during client
 navigation. Initial client rendering, including [No SSR](/guides/no-ssr), handles
 intents after the source tree commits. To redirect before source content mounts
-on a direct load, record the intent during route resolution or in a handler
-interceptor before `next()`, or use middleware.
+on a direct load, record the intent during route resolution or use middleware.
 
-When not-found is requested before the document response is returned, a direct request server-renders the custom `/404` page and returns status 404. Handler interceptors must request it before calling `next()`, then return `next()` to render the response. If it is requested from inside a Suspense boundary after the shell has already been sent, the response keeps status 200 and the browser completes the not-found handling after hydration. This late path requires JavaScript; without it, the Suspense fallback remains.
+When not-found is requested before the document response is returned, a direct request server-renders the custom `/404` page and returns status 404. If it is requested from inside a Suspense boundary after the shell has already been sent, the response keeps status 200 and the browser completes the not-found handling after hydration. This late path requires JavaScript; without it, the Suspense fallback remains.
 
 Redirects have the same streaming constraint. Once a response has started streaming to the browser, the server cannot change its HTTP status or response headers.
 

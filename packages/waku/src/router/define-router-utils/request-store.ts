@@ -2,8 +2,6 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { unstable_createWeakPromise as createWeakPromise } from 'waku/minimal/server';
 import type { RouteIntentData } from '../isomorphic-utils/router-protocol.js';
 
-export type HandlerInterceptor = <T>(next: () => Promise<T>) => Promise<T>;
-
 export type ServerFunctionContext = {
   origin: readonly [rscPath: string, rscParams: unknown] | undefined;
   refreshRequested: boolean;
@@ -14,7 +12,6 @@ type RouterStore = {
   rscPath?: string;
   rscParams?: unknown;
   serverFunction?: ServerFunctionContext | undefined;
-  nonce?: string;
   intent?: ReturnType<typeof createRouteIntent>;
 };
 
@@ -68,8 +65,8 @@ export function runWithRouterStore<T>(store: RouterStore, fn: () => T): T {
 /**
  * Access the request being handled. Available while the router handles a
  * request or builds a page: in a render, a server function, an API route
- * handler, a handler interceptor, or `unstable_defineRouter`'s `resolve`.
- * Throws if called outside that scope, such as at module scope.
+ * handler, or `unstable_defineRouter`'s `resolve`. Throws if called outside
+ * that scope, such as at module scope or in a server enhancer.
  *
  * `url` is the URL the request was sent to, which is Waku's RSC URL after a
  * client navigation, so read the route with `unstable_parseRouterRequest`. For
@@ -131,20 +128,4 @@ export function getServerFunctionContext(): ServerFunctionContext {
     throw new Error('Server function context is not available.');
   }
   return context;
-}
-
-/**
- * Set the nonce applied to framework inline scripts for the current request.
- * Call this from a handler interceptor (e.g. bridging a Hono middleware's
- * generated nonce) before rendering.
- */
-export function setNonce(nonce: string): void {
-  const store = routerStorage.getStore();
-  if (store) {
-    store.nonce = nonce;
-  }
-}
-
-export function getNonce(): string | undefined {
-  return routerStorage.getStore()?.nonce;
 }
