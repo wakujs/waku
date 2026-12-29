@@ -420,6 +420,57 @@ export default defineConfig({
     await expectVersion('edited');
   });
 
+  test('keeps the server running when the waku config fails to load', async ({ request }) => {
+    const createConfig = (version: string) =>
+      createFile(
+        standaloneDir,
+        'waku.config.ts',
+        `import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  vite: {
+    plugins: [
+      {
+        name: 'test-config-version',
+        configureServer(server) {
+          server.middlewares.use('/__test_config_version', (_req, res) => res.end('${version}'));
+        },
+      },
+    ],
+  },
+});
+`,
+      );
+    // The slow load leaves time to fix the config before it fails.
+    const createFailingConfig = (name: string) =>
+      createFile(
+        standaloneDir,
+        'waku.config.ts',
+        `console.log('loading ${name}');
+await new Promise((resolve) => setTimeout(resolve, 500));
+throw new Error('${name} failed');
+`,
+      );
+    const getVersion = async () =>
+      (await request.get(`http://localhost:${port}/__test_config_version`)).text();
+
+    createConfig('working');
+    await expect(async () => expect(await getVersion()).toBe('working')).toPass({
+      timeout: 10_000,
+    });
+
+    createFailingConfig('first config');
+    await expect.poll(() => serverOutput).toContain('Error: first config failed');
+    expect(await getVersion()).toBe('working');
+
+    createFailingConfig('second config');
+    await expect.poll(() => serverOutput, { intervals: [50] }).toContain('loading second config');
+    createConfig('fixed');
+    await expect(async () => expect(await getVersion()).toBe('fixed')).toPass({
+      timeout: 10_000,
+    });
+  });
+
   test('applies a .env edit made while plugins set up the server', async ({ request }) => {
     createFile(standaloneDir, '.env', 'TEST_MESSAGE=first\n');
     createFile(

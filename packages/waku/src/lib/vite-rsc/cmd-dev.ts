@@ -38,8 +38,18 @@ const createServerRestartHandler = (strictPort: boolean) => {
     try {
       console.log('Restarting server with fresh plugin configuration...');
       const previousUrls = server.resolvedUrls;
+      let freshConfig: Required<Config> | undefined;
+      while (!freshConfig) {
+        try {
+          freshConfig = await loadFreshConfig();
+        } catch (error) {
+          console.error('Failed to load the configuration, keeping the current server:', error);
+          if (readConfigFiles() === loadedConfigFiles) {
+            return;
+          }
+        }
+      }
       await server.close();
-      const freshConfig = await loadFreshConfig();
       const newServer = await startDevServer(host, port, freshConfig, strictPort);
       if (previousUrls) {
         server.resolvedUrls = newServer.resolvedUrls;
