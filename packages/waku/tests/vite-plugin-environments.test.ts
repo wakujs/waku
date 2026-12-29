@@ -1,4 +1,5 @@
 import type { UserConfig } from 'vite';
+import { resolveConfig as resolveViteConfig } from 'vite';
 import { expect, test } from 'vitest';
 import type { Config } from '../src/config.js';
 import * as internals from '../src/internals.js';
@@ -47,4 +48,17 @@ test('lets user-provided Vite base override basePath', async () => {
   });
 
   expect(config.base).toBe('https://cdn.example.com/assets/');
+});
+
+test('processes the configured extensions in the dev server environments', async () => {
+  const { environments } = await resolveViteConfig(
+    {
+      configFile: false,
+      plugins: [environmentsPlugin(resolveConfig({ unstable_extensions: ['some-extension'] }))],
+    },
+    'serve',
+  );
+
+  expect(environments.rsc!.resolve.noExternal).toContain('some-extension');
+  expect(environments.ssr!.resolve.noExternal).toContain('some-extension');
 });

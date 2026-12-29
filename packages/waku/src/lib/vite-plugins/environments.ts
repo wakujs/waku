@@ -116,7 +116,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
 
       return {
         resolve: {
-          noExternal: env.command === 'build' ? true : [PKG_NAME],
+          noExternal: env.command === 'build' ? true : [PKG_NAME, ...config.unstable_extensions],
         },
         optimizeDeps: {
           exclude: [

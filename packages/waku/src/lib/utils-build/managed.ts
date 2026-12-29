@@ -1,6 +1,6 @@
-import { EXTENSIONS, SRC_MIDDLEWARE, SRC_PAGES } from '../constants.js';
+import { EXTENSIONS, SRC_EXTENSIONS, SRC_MIDDLEWARE, SRC_PAGES } from '../constants.js';
 
-export function getManagedServerEntry(srcDir: string) {
+export function getManagedServerEntry(srcDir: string, extensions: string[]) {
   const exts = EXTENSIONS.map((ext) => ext.slice(1)).join(',');
   const globPattern = `/${srcDir}/${SRC_PAGES}/**/*.{${exts}}`;
   const srcDirPrefix = `/${srcDir}/`;
@@ -8,10 +8,12 @@ export function getManagedServerEntry(srcDir: string) {
     `/${srcDir}/${SRC_MIDDLEWARE}/*.{${exts}}`,
     `!/${srcDir}/${SRC_MIDDLEWARE}/*.{test,spec}.{${exts}}`,
   ];
+  const enhancerGlob = `/${srcDir}/${SRC_EXTENSIONS}/*/server-enhancer.{${exts}}`;
   // Strip srcDir prefix from glob keys so fsRouter's default `pagesDir: 'pages'` applies.
   return `
 import { fsRouter } from 'waku';
 import adapter from 'waku/adapters/default';
+${extensions.map((name, i) => `import enhancer${i} from ${JSON.stringify(`${name}/server-enhancer`)};`).join('\n')}
 
 const modules = Object.fromEntries(
   Object.entries(import.meta.glob(${JSON.stringify(globPattern)})).map(
@@ -19,7 +21,18 @@ const modules = Object.fromEntries(
   ),
 );
 
-export default adapter(fsRouter(modules), {
+const enhancers = [
+  ${extensions.map((_, i) => `enhancer${i},`).join('\n  ')}
+  ...Object.values(
+    import.meta.glob(${JSON.stringify(enhancerGlob)}, { eager: true, import: 'default' }),
+  ),
+];
+const handlers = enhancers.reduceRight(
+  (next, enhancer) => enhancer(next),
+  fsRouter(modules),
+);
+
+export default adapter(handlers, {
   middlewareModules: import.meta.glob(${JSON.stringify(middlewareGlob)}),
 });
 `;

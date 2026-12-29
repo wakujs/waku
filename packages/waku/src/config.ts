@@ -43,6 +43,18 @@ export interface Config {
    */
   unstable_adapter?: string;
   /**
+   * Names of extension packages. Each one exports a `server-enhancer` module,
+   * such as `some-package/server-enhancer`, that default-exports an
+   * `Unstable_ServerEnhancer`. Waku applies them to the default server entry in
+   * this order, the first one outermost, and then the app's
+   * `extensions/<name>/server-enhancer` files in `srcDir` inside them.
+   *
+   * An app with its own `waku.server` file applies enhancers there. List the
+   * packages it uses here too, so that they get their `react-server` exports in
+   * development.
+   */
+  unstable_extensions?: string[];
+  /**
    * Vite configuration options.
    * See https://vite.dev/guide/api-environment-plugins.html#environment-api-for-plugins
    * for how to configure or enable plugins per environment.

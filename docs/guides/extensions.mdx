@@ -1,0 +1,109 @@
+---
+slug: extensions
+title: Extensions
+description: Wrap Waku's server handlers with a file in your app or with a package.
+category: Runtime and Middleware
+order: 15
+---
+
+## When to Use an Extension
+
+An extension changes how Waku handles requests and builds, without your own server entry. It is a function that takes Waku's server handlers and returns new ones, called a server enhancer.
+
+[Middleware](/guides/middleware) works on HTTP requests and responses. A server enhancer works on Waku's handlers, so it can also change how Waku renders, pass data to server components and server functions, and wrap the build.
+
+The API is experimental, and its names carry the unstable prefix.
+
+## Add a Server Enhancer
+
+Without a `src/waku.server.tsx`, Waku applies the default export of each `src/extensions/<name>/server-enhancer` file. This one passes request data to server code through your own `AsyncLocalStorage`:
+
+```ts
+// ./src/extensions/request-data/server-enhancer.ts
+import type { Unstable_ServerEnhancer as ServerEnhancer } from 'waku/server';
+import { runWithRequestData } from '../../lib/request-data';
+
+const requestDataEnhancer: ServerEnhancer = (handlers) => ({
+  ...handlers,
+  handleRequest: (input, utils) => {
+    const country = input.req.headers.get('cf-ipcountry') ?? 'unknown';
+    return runWithRequestData({ country }, () => handlers.handleRequest(input, utils));
+  },
+});
+
+export default requestDataEnhancer;
+```
+
+```ts
+// ./src/lib/request-data.ts
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+type RequestData = { country?: string };
+
+const store = new AsyncLocalStorage<RequestData>();
+
+export const getRequestData = (): RequestData => store.getStore() ?? {};
+
+export const runWithRequestData = <T>(data: RequestData, fn: () => T) => store.run(data, fn);
+```
+
+Dynamic pages, streamed content and server functions can call `getRequestData()`. Static pages render at build time, where there is no request. To give them data for the whole build, wrap `handleBuild` too. Don't read request data in a static page, even though `waku dev` renders it on a request.
+
+Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
+
+The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost.
+
+### Limitations
+
+- A server enhancer runs outside the router's request context. `getRequest()`, `requestRedirect()` and `requestNotFound()` throw in the enhancer itself, and work as usual in the pages and server functions it wraps. Read the request from `input.req`. To redirect before rendering, use middleware, as in [Authentication](/guides/authentication).
+- In production, `handleRequest` doesn't run for prerendered files. A check that must run on every visit needs a dynamic page.
+- `handleRequest` returns a `Response` for a page, but a `ReadableStream`, which has no headers, for an RSC payload. To set a header on both, use [middleware](/guides/middleware).
+- `handleBuild` runs once for the whole build, not once per page, and has no request. Don't rely on headers, cookies or other request data there.
+
+## Use a Package
+
+List the package in `waku.config.ts`:
+
+```ts
+// ./waku.config.ts
+import { defineConfig } from 'waku/config';
+
+export default defineConfig({
+  unstable_extensions: ['some-package'],
+});
+```
+
+Waku applies the default export of `some-package/server-enhancer`. The first listed package is the outermost, and your own files are inside all of them. For another order, use [your own server entry](#with-your-own-server-entry).
+
+To publish an extension, export `./server-enhancer` from the package, and list `waku` as a peer dependency so that it shares your app's copy:
+
+```json
+{
+  "name": "some-package",
+  "exports": {
+    "./server-enhancer": "./dist/server-enhancer.js"
+  },
+  "peerDependencies": {
+    "waku": "*"
+  }
+}
+```
+
+In development, Vite processes the listed package, but not its dependencies. If a dependency imports Waku or has `react-server` exports, the app has to add it to `vite.environments.rsc.resolve.noExternal` in `waku.config.ts`.
+
+## With Your Own Server Entry
+
+A custom `src/waku.server.tsx` does not apply the enhancers from `src/extensions` or from listed packages on its own. Apply them to the router:
+
+```tsx
+// ./src/waku.server.tsx
+import { fsRouter } from 'waku';
+import adapter from 'waku/adapters/default';
+import requestDataEnhancer from './extensions/request-data/server-enhancer';
+
+export default adapter(requestDataEnhancer(fsRouter(import.meta.glob('./pages/**/*.{tsx,ts}'))));
+```
+
+If you import an enhancer from a package, keep the package in `unstable_extensions`. Vite then processes it in development, as it does in a build, and it gets its `react-server` exports.
+
+To combine routers, see [Custom Router](/guides/custom-router). Enhance the combined router, not one of its routers.

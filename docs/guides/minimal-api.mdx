@@ -895,6 +895,7 @@ if (input.type === 'http' && input.pathname === '/') {
 - `handleBuild` emits nothing unless you explicitly call `generateFile(...)` or `generateDefaultHtml(...)`.
 - The client bootstrap for SSR uses `hydrateRoot(document, ...)`, not `createRoot(document.getElementById('root')!)`.
 - `src/middleware` is loaded automatically only in the default setup. To keep it with your own entry, pass `middlewareModules` in the adapter options, as in [Middleware](/guides/middleware).
+- `src/extensions` is loaded automatically only in the default setup too. To keep it with your own entry, apply the enhancers to your handlers, as in [Extensions](/guides/extensions).
 - This API is intentionally low-level. If you find yourself rebuilding routing conventions, `waku/router` is probably the better fit.
 
 ### Adapter Authors

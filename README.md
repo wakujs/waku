@@ -757,6 +757,10 @@ export default logger;
 
 See the [Middleware guide](https://waku.gg/guides/middleware) for more, including middleware with your own `./src/waku.server.tsx`.
 
+## Extensions
+
+Files named `server-enhancer` in `./src/extensions/<name>/` wrap Waku's request and build handlers. Each file should default export an `Unstable_ServerEnhancer` from `waku/server`. See the [Extensions guide](https://waku.gg/guides/extensions) for an example, and for extensions from npm packages.
+
 ## Interceptors
 
 Files in `./src/pages/_interceptors` are loaded as handler interceptors. Each file should default export a `HandlerInterceptor` from `waku/router/server`.
