@@ -47,7 +47,7 @@ export const getRequestData = (): RequestData => store.getStore() ?? {};
 export const runWithRequestData = <T>(data: RequestData, fn: () => T) => store.run(data, fn);
 ```
 
-Dynamic pages, streamed content and server functions can call `getRequestData()`. Static pages render at build time, where there is no request. To give them data for the whole build, wrap `handleBuild` too.
+Dynamic pages, streamed content and server functions can call `getRequestData()`. Static pages render at build time, where there is no request. To give them data for the whole build, wrap `handleBuild` too. Don't read request data in a static page, even though `waku dev` renders it on a request.
 
 Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
 
