@@ -21,8 +21,8 @@
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.2.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "tailwindcss": "^4.3.5"
   }
 }

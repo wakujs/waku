@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "waku dev",
     "build": "waku build",
-    "start": "waku start",
-    "start-static": "node ./setup-static.js && serve dist/.tmp"
+    "start": "waku start"
   },
   "dependencies": {
     "react": "~19.3.1",

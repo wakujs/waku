@@ -153,9 +153,11 @@ test.describe(`multi platform builds`, () => {
         const serverEntryFile = join(temp, 'src', 'waku.server.tsx');
         try {
           const cwdNodeModules = join(cwd, 'node_modules');
+          // partial-build.prd.spec.ts may be rebuilding dist during the copy.
+          const cwdDist = join(cwd, 'dist');
           cpSync(cwd, temp, {
             recursive: true,
-            filter: (src) => !src.startsWith(cwdNodeModules),
+            filter: (src) => !src.startsWith(cwdNodeModules) && !src.startsWith(cwdDist),
           });
           linkNodeModules(cwdNodeModules, join(temp, 'node_modules'));
           ensureServerEntryWithAdapter(serverEntryFile, adapter);

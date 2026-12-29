@@ -1,5 +1,9 @@
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { API, JsxEmit, ModuleKind, ScriptTarget } from 'typescript/sync';
-import { afterAll, expect, test } from 'vitest';
+import { createServer, isRunnableDevEnvironment, normalizePath } from 'vite';
+import { afterAll, expect, onTestFinished, test } from 'vitest';
 import { allowServerPlugin } from '../src/lib/vite-plugins/allow-server.js';
 
 const ts = new API();
@@ -14,29 +18,44 @@ const compileTsx = (code: string) =>
     },
   }).outputText;
 
-const runTransform = async (code: string, environmentName = 'rsc') => {
+const runTransform = async (code: string) => {
   const plugin = allowServerPlugin();
-  const context = {
-    environment: {
-      name: environmentName,
-    },
-  };
-  if (!(typeof plugin.transform === 'function')) {
+  if (!(typeof plugin.transform === 'object')) {
     throw new Error('Plugin transform is not defined');
   }
-  const output = await plugin.transform.call(context as never, code, 'dummy id', {} as never);
+  const output = await plugin.transform.handler.call({} as never, code, 'dummy id', {} as never);
   return output;
 };
 
-test('skips transform outside RSC environment', async () => {
-  const output = await runTransform(
-    `\
-'use client';
-export const value = 1;
-`,
-    'client',
+test('transforms client modules only in the RSC environment', async () => {
+  const root = normalizePath(realpathSync(mkdtempSync(path.join(tmpdir(), 'waku-allow-server-'))));
+  writeFileSync(path.join(root, 'client.js'), "'use client'; export const value = 1;");
+  writeFileSync(path.join(root, 'server.js'), 'export const value = 1;');
+  const server = await createServer({
+    root,
+    configFile: false,
+    logLevel: 'silent',
+    server: { middlewareMode: true, ws: false },
+    environments: { rsc: { consumer: 'server' } },
+    plugins: [allowServerPlugin()],
+  });
+  onTestFinished(async () => {
+    await server.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const rsc = server.environments.rsc!;
+  if (!isRunnableDevEnvironment(rsc)) {
+    throw new Error('expected a runnable environment');
+  }
+  const clientModule = await rsc.runner.import(normalizePath(path.join(root, 'client.js')));
+  expect(clientModule.value).toThrow(
+    'It is not possible to invoke a client function from the server',
   );
-  expect(output).toBeUndefined();
+  const serverModule = await rsc.runner.import(normalizePath(path.join(root, 'server.js')));
+  expect(serverModule.value).toBe(1);
+  const client = server.environments.client;
+  expect((await client.transformRequest('/client.js'))?.code).toContain('export const value = 1');
 });
 
 test('skips files without a use client directive even if the string exists', async () => {
