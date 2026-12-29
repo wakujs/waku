@@ -55,7 +55,7 @@ The directory name is only for organization and order. Waku sorts the files by p
 
 ### Limitations
 
-- A server enhancer runs outside the router's request context. `getRequest()`, `requestRedirect()` and `requestNotFound()` throw in the enhancer itself, and work as usual in the pages and server functions it wraps. Read the request from `input.req`. To redirect before rendering, use middleware, as in [Authentication](/guides/integrations/authentication).
+- A server enhancer runs outside the router's request context. `getRequest()`, `requestRedirect()` and `requestNotFound()` throw in the enhancer itself, and work as usual in the pages and server functions it wraps. Read the request from `input.req`. To redirect before rendering, use middleware, as in [Authentication](/guides/authentication).
 - In production, `handleRequest` doesn't run for prerendered files. A check that must run on every visit needs a dynamic page.
 - `handleBuild` runs once for the whole build, not once per page.
 
