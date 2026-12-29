@@ -1139,10 +1139,7 @@ export function createPages<AllPages extends (AnyPage | ReturnType<CreateLayout>
               entry.getEtag,
               entry.searchCodec,
             );
-            return {
-              ...buildRouteConfigBase(pathKey, entry, expandedPathSpec, layouts, elements),
-              ...(entry.searchCodec ? { searchCodec: entry.searchCodec } : {}),
-            };
+            return buildRouteConfigBase(pathKey, entry, expandedPathSpec, layouts, elements);
           },
         );
         const priority = {
