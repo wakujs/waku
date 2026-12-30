@@ -16,6 +16,7 @@ import { htmlTransformPlugin } from './html-transform.js';
 import { patchReactDomPlugin } from './patch-react-dom.js';
 import { patchRsdwPlugin } from './patch-rsdw.js';
 import { privateDirPlugin } from './private-dir.js';
+import { rootPlugin } from './root.js';
 import { rscDevtoolsPlugin } from './rsc-devtools.js';
 import { scanClientPlugin } from './scan-client.js';
 import { staticBuildPlugin } from './static-build.js';
@@ -72,12 +73,7 @@ export function combinedPlugins(config: Required<Config>): PluginOption {
     fsRouterTypegenPlugin({ srcDir: config.srcDir }),
   ];
   return [
-    {
-      name: 'waku:vite-plugins:root',
-      enforce: 'pre',
-      config: () =>
-        config.vite?.root ? { root: config.vite.root, envDir: process.cwd() } : undefined,
-    },
+    rootPlugin(config),
     extraPlugins(config),
     ...excludeOverriddenPlugins(config, ourPlugins),
   ];
