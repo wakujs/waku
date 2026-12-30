@@ -54,7 +54,8 @@ export function requestRefresh(): void {
  * A server function keeps its normal return value; a form submitted without
  * JavaScript responds with 404.
  * Use in dynamic renders, server functions, or `unstable_defineRouter`'s
- * `resolve`. Immutable and prerendered sources must not record route intents.
+ * `resolve` and `resolveElement`. Immutable and prerendered sources must not
+ * record route intents.
  * API handlers return their own HTTP responses. Router does not apply intents
  * recorded inside them.
  * Ordinary rendering left in the response must eventually finish; discarded streams
@@ -107,7 +108,8 @@ const getRedirectLocation = (
  * finish; discarded streams are not guaranteed to be aborted.
  * The first intent recorded for a request wins, including concurrent renders.
  * Use in dynamic renders, server functions, or `unstable_defineRouter`'s
- * `resolve`. Immutable and prerendered sources must not record route intents.
+ * `resolve` and `resolveElement`. Immutable and prerendered sources must not
+ * record route intents.
  * API handlers return their own HTTP responses. Router does not apply intents
  * recorded inside them.
  */

@@ -20,8 +20,8 @@ rendering, in server functions, and in a [custom router](/guides/custom-router)'
 `resolve`. Static pages, layouts, slices, and other immutable or cached sources
 produce content only; do not record routing intents from their render functions
 or nested server components. In production, the prerendered files of a static
-route are served without running your code, so make a route dynamic when a
-request must decide where it goes.
+route are served without running your code, including `resolve`, so make a route
+dynamic when a request must decide where it goes.
 
 On static-only deployments, configure redirects at the host. Exclude invalid
 paths from the static build or render fallback content. A custom `/404` page can

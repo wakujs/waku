@@ -65,8 +65,8 @@ export function runWithRouterStore<T>(store: RouterStore, fn: () => T): T {
 /**
  * Access the request being handled. Available while the router handles a
  * request or builds a page: in a render, a server function, an API route
- * handler, or `unstable_defineRouter`'s `resolve`. Throws if called outside
- * that scope, such as at module scope or in a server enhancer.
+ * handler, or `unstable_defineRouter`'s `resolve` and `resolveElement`. Throws
+ * if called outside that scope, such as at module scope or in a server enhancer.
  *
  * `url` is the URL the request was sent to, which is Waku's RSC URL after a
  * client navigation, so read the route with `unstable_parseRouterRequest`. For
