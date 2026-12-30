@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { prepareNormalSetup, test, waitForHydration } from './utils.js';
@@ -43,6 +43,7 @@ test.describe(`vite-root`, () => {
   test('restarts on edits of the config and .env outside vite.root', { tag: '@dev' }, async () => {
     const configFile = join(fixtureDir, 'waku.config.ts');
     const envFile = join(fixtureDir, '.env');
+    const localEnvFile = join(fixtureDir, '.env.local');
     const config = readFileSync(configFile, 'utf8');
     const env = readFileSync(envFile, 'utf8');
     const countStarts = () => serverOutput.split('ready: Listening on ').length - 1;
@@ -53,9 +54,11 @@ test.describe(`vite-root`, () => {
       await expect.poll(countStarts).toBe(3);
       writeFileSync(configFile, config.replace("root: 'app'", "root: 'app', envDir: '.'"));
       await expect.poll(countStarts).toBe(4);
-      writeFileSync(envFile, env);
+      // Chokidar reports only the first missing file in a folder that isn't watched
+      writeFileSync(localEnvFile, '');
       await expect.poll(countStarts).toBeGreaterThan(4);
     } finally {
+      rmSync(localEnvFile, { force: true });
       writeFileSync(configFile, config);
       writeFileSync(envFile, env);
     }

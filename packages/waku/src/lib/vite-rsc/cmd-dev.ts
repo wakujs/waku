@@ -97,7 +97,7 @@ const startDevServer = async (
   const configFiles = ['waku.config.ts', 'waku.config.js'];
   // Vite restarts only for the `.env` files in `envDir`
   if (server.config.envDir !== vite.normalizePath(process.cwd())) {
-    configFiles.push('.env', '.env.local');
+    configFiles.unshift('.env', '.env.local');
   }
   const configPaths = configFiles.map((file) => path.resolve(file));
   const handleConfigChange = async (changedFile: string) => {
