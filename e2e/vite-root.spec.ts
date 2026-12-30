@@ -51,6 +51,10 @@ test.describe(`vite-root`, () => {
       await expect.poll(countStarts).toBe(2);
       writeFileSync(envFile, `${env}\n`);
       await expect.poll(countStarts).toBe(3);
+      writeFileSync(configFile, config.replace("root: 'app'", "root: 'app', envDir: '.'"));
+      await expect.poll(countStarts).toBe(4);
+      writeFileSync(envFile, env);
+      await expect.poll(countStarts).toBeGreaterThan(4);
     } finally {
       writeFileSync(configFile, config);
       writeFileSync(envFile, env);

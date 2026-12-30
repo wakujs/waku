@@ -94,19 +94,20 @@ const startDevServer = async (
   await server.listen();
   const url = server.resolvedUrls?.network?.[0] ?? server.resolvedUrls?.local?.[0];
   console.log(`ready: Listening on ${url}`);
+  const configFiles = ['waku.config.ts', 'waku.config.js'];
+  // Vite restarts only for the `.env` files in `envDir`
+  if (server.config.envDir !== vite.normalizePath(process.cwd())) {
+    configFiles.push('.env', '.env.local');
+  }
+  const configPaths = configFiles.map((file) => path.resolve(file));
   const handleConfigChange = async (changedFile: string) => {
-    const dirname = path.dirname(changedFile);
-    const filename = path.basename(changedFile);
-    if (
-      dirname === process.cwd() &&
-      (filename === 'waku.config.ts' || filename === 'waku.config.js')
-    ) {
+    if (configPaths.includes(changedFile)) {
       console.log(`Waku configuration file changed, restarting server...`);
       await handleServerRestart(host, port, server);
     }
   };
   const watcher = server.watcher;
-  watcher.add([path.resolve('waku.config.ts'), path.resolve('waku.config.js')]);
+  watcher.add(configPaths);
   watcher.on('change', handleConfigChange);
   watcher.on('unlink', handleConfigChange);
   watcher.on('add', handleConfigChange);
