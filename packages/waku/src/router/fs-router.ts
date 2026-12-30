@@ -3,7 +3,7 @@ import type { ImportGlobFunction } from 'vite/types/importGlob.d.ts';
 // Import the public API directly; the server barrel would cycle through fsRouter.
 import { createPages } from './create-pages.js';
 import type { CreateApi, CreatePage } from './create-pages.js';
-import { isIgnoredPath } from './isomorphic-utils/route-path.js';
+import { isIgnoredPath, unescapeUnderscores } from './isomorphic-utils/route-path.js';
 
 type DynamicApi = Extract<Parameters<CreateApi>[0], { render: 'dynamic'; handlers: object }>;
 
@@ -48,6 +48,8 @@ export function fsRouter(
    * Intended to be created by Vite's import.meta.glob with the pages
    * directory included in the pattern, e.g.
    *   import.meta.glob("./pages/**\/*.{tsx,ts}")
+   * Names that start with `_` are reserved for Waku, and unknown ones throw.
+   * A leading `__` stands for `_`, e.g. "./pages/__foo.tsx" is `/_foo`.
    */
   modules: { [file: string]: () => Promise<unknown> },
   options?: {
@@ -100,24 +102,32 @@ export function fsRouter(
         };
 
         const config = await mod.getConfig?.();
-        const path =
-          '/' +
-          (['_layout', 'index', '_root'].includes(pathItems.at(-1)!)
-            ? pathItems.slice(0, -1)
-            : pathItems
-          ).join('/');
-        if (pathItems.at(0) === apiDir) {
-          // Strip the apiDir prefix from the path (e.g., _api/hello.txt -> hello.txt)
-          const apiPath = '/' + pathItems.slice(1).join('/');
+        const isApi = pathItems.at(0) === apiDir;
+        const isSlice = pathItems.at(0) === slicesDir;
+        const routeItems =
+          isApi || isSlice
+            ? pathItems.slice(1)
+            : ['_layout', 'index', '_root'].includes(pathItems.at(-1)!)
+              ? pathItems.slice(0, -1)
+              : pathItems;
+        const reservedName = routeItems.find((item) => /^_(?!_)/.test(item));
+        if (reservedName) {
+          // Thrown after the import, because removing a file that was never imported breaks hot updates.
+          throw new Error(
+            `Invalid name "${reservedName}" in ${srcPath}. Names that start with "_" are reserved; use "_${reservedName}" for a path with "${reservedName}", or move the file out of the pages directory.`,
+          );
+        }
+        const path = '/' + unescapeUnderscores(routeItems.join('/'));
+        if (isApi) {
           if (config?.render === 'static') {
             if (Object.keys(mod).length !== 2 || !mod.GET) {
               console.warn(
-                `API ${path} is invalid. For static API routes, only a single GET handler is supported.`,
+                `API /${pathItems.join('/')} is invalid. For static API routes, only a single GET handler is supported.`,
               );
             }
             createApi({
               ...config,
-              path: apiPath,
+              path,
               render: 'static',
               method: 'GET',
               handler: mod.GET!,
@@ -133,7 +143,7 @@ export function fsRouter(
                   validMethods.has(exportName);
                 if (!isValidExport) {
                   console.warn(
-                    `API ${path} has an invalid export: ${exportName}. Valid exports are: ${Object.keys(
+                    `API /${pathItems.join('/')} has an invalid export: ${exportName}. Valid exports are: ${Object.keys(
                       METHODS,
                     ).join(', ')}`,
                   );
@@ -146,17 +156,17 @@ export function fsRouter(
               }),
             );
             createApi({
-              path: apiPath,
+              path,
               render: 'dynamic',
               handlers,
               unstable_sourceFile: srcPath,
             });
           }
-        } else if (pathItems.at(0) === slicesDir) {
+        } else if (isSlice) {
           createSlice({
             component: mod.default,
             render: 'static',
-            id: pathItems.slice(1).join('/'),
+            id: path.slice(1),
             ...config,
             unstable_sourceFile: srcPath,
           } as never); // FIXME avoid as never

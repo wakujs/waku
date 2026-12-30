@@ -34,6 +34,10 @@ export function isIgnoredPath(parts: string[]) {
   return parts.some((part) => IGNORED_PATH_PARTS.has(part));
 }
 
+export function unescapeUnderscores(path: string) {
+  return path.replace(/(?<=^|\/)__/g, '_');
+}
+
 export function pathnameToRoutePath(pathname: string): string {
   if (!pathname.startsWith('/')) {
     throw new Error('Pathname must start with `/`: ' + pathname);
