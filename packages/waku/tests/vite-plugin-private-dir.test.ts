@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -101,7 +109,7 @@ test('refuses files under privateDir however the request names them', async () =
 test('refuses files under privateDir when the root is a symbolic link', async () => {
   const link = `${root}-link`;
   symlinkSync(root, link, 'junction');
-  onTestFinished(() => rmSync(link));
+  onTestFinished(() => unlinkSync(link));
   const linkServer = await createServer(
     inlineConfig({ root: link, server: { host: '127.0.0.1', fs: { allow: [link, root] } } }),
   );
