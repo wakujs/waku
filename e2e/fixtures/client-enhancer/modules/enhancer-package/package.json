@@ -8,7 +8,10 @@
       "types": "./index.d.ts",
       "default": "./index.js"
     },
-    "./client-enhancer": "./client-enhancer.js"
+    "./client-enhancer": {
+      "react-server": null,
+      "default": "./client-enhancer.js"
+    }
   },
   "peerDependencies": {
     "react": "*",
