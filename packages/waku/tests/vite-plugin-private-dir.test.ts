@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -94,6 +94,50 @@ test('refuses files under privateDir however the request names them', async () =
   ]) {
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
+});
+
+test('refuses files under privateDir when the root is a symbolic link', async () => {
+  const realRoot = realpathSync.native(root);
+  const link = `${root}-link`;
+  symlinkSync(root, link, 'junction');
+  onTestFinished(() => rmSync(link));
+  const linkServer = await createServer(
+    inlineConfig({ root: link, server: { host: '127.0.0.1', fs: { allow: [link, realRoot] } } }),
+  );
+  onTestFinished(() => linkServer.close());
+  await linkServer.listen();
+  const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
+  for (const rawPath of [
+    '/private/hi.txt',
+    `/@fs${pathToFileURL(realRoot).pathname}/private/hi.txt`,
+    `/@fs${pathToFileURL(link).pathname}/private/hi.txt`,
+  ]) {
+    expect(await requestStatus(rawPath, linkPort), rawPath).toBe(403);
+  }
+  expect(await requestStatus('/src/hi.txt', linkPort)).toBe(200);
+});
+
+test('protects a privateDir that is a symbolic link in a symlinked root', async () => {
+  const dir = normalizePath(realpathSync.native(mkdtempSync(path.join(tmpdir(), 'waku-link-'))));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(`${dir}/app`);
+  mkdirSync(`${dir}/secrets`);
+  writeFileSync(`${dir}/secrets/hi.txt`, 'hello');
+  writeFileSync(`${dir}/secrets/secret.ts`, 'export const secret = 1;');
+  symlinkSync(`${dir}/secrets`, `${dir}/app/private`, 'junction');
+  symlinkSync(`${dir}/app`, `${dir}/link`, 'junction');
+  const linkServer = await createServer(
+    inlineConfig({ root: `${dir}/link`, server: { host: '127.0.0.1', fs: { allow: [dir] } } }),
+  );
+  onTestFinished(() => linkServer.close());
+  await linkServer.listen();
+  const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
+  const targetPath = pathToFileURL(`${dir}/secrets/hi.txt`).pathname;
+  expect(await requestStatus('/private/hi.txt', linkPort)).toBe(403);
+  expect(await requestStatus(`/@fs${targetPath}`, linkPort)).toBe(403);
+  await expect(
+    linkServer.environments.client.transformRequest('/private/secret.ts'),
+  ).rejects.toThrow('Load private directory in client side is not allowed');
 });
 
 test('keeps serving other files and routes', async () => {
