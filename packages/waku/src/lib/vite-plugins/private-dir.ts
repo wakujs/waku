@@ -33,12 +33,10 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
   }
   // Vite uses real paths, but a `/@fs/` request can also name the configured one
   const resolvePrivatePaths = (root: string) => {
-    const osPathInRealRoot = path.join(resolveRealPath(root), privateDir);
-    const osPaths = [
-      path.join(root, privateDir),
-      osPathInRealRoot,
-      resolveRealPath(osPathInRealRoot),
-    ];
+    const osPaths = [root, resolveRealPath(root)].flatMap((base) => {
+      const osPath = path.join(base, privateDir);
+      return [osPath, resolveRealPath(osPath)];
+    });
     return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
   };
   let privatePaths: string[];
@@ -50,21 +48,18 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     config: {
       order: 'post',
       handler(viteConfig) {
-        const root = path.resolve(viteConfig.root ?? '');
+        privatePaths = resolvePrivatePaths(path.resolve(viteConfig.root ?? ''));
         return {
           server: {
             fs: {
               deny: [
                 ...(viteConfig.server?.fs?.deny ? [] : VITE_DEFAULT_FS_DENY),
-                ...resolvePrivatePaths(root).map((privatePath) => escapeGlob(privatePath) + '**'),
+                ...privatePaths.map((privatePath) => escapeGlob(privatePath) + '**'),
               ],
             },
           },
         };
       },
-    },
-    configResolved(viteConfig) {
-      privatePaths = resolvePrivatePaths(viteConfig.root);
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {

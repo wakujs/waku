@@ -2,10 +2,14 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { ErrorPayload, Plugin } from 'vite';
 import { normalizePath } from 'vite';
+import type { Config } from '../../config.js';
 import { joinPath } from '../utils-isomorphic/path.js';
 import { resolveRealPath } from './private-dir.js';
 
-export function devErrorPlugin({ privateDir }: { privateDir: string }): Plugin {
+export function devErrorPlugin({
+  privateDir,
+  vite,
+}: Pick<Required<Config>, 'privateDir' | 'vite'>): Plugin {
   const virtualModule = 'virtual:vite-rsc-waku/dev-error';
   return {
     name: 'waku:vite-plugins:dev-error',
@@ -24,8 +28,10 @@ import.meta.hot.send('waku:dev-error');
     configureServer(server) {
       const { client, rsc } = server.environments;
       const { root } = server.config;
-      const realPrivateDir = path.relative(root, resolveRealPath(path.join(root, privateDir)));
-      const privatePaths = [privateDir, realPrivateDir].map(
+      const realPrivateDirs = [root, path.resolve(vite?.root ?? '')].map((base) =>
+        path.relative(root, resolveRealPath(path.join(base, privateDir))),
+      );
+      const privatePaths = [privateDir, ...realPrivateDirs].map(
         (dir) => joinPath(normalizePath(dir)).replace(/^(\.\.\/)+/, '') + '/',
       );
       let payload: ErrorPayload | undefined;

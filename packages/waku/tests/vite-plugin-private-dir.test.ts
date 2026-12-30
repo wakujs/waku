@@ -129,13 +129,14 @@ test('refuses files under privateDir when the root is a symbolic link', async ()
 test('protects a privateDir that is a symbolic link next to a symlinked root', async () => {
   const dir = normalizePath(realpathSync.native(mkdtempSync(path.join(tmpdir(), 'waku-link-'))));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  for (const name of ['app', 'links', 'store']) {
+  for (const name of ['app', 'links', 'store', 'vault']) {
     mkdirSync(`${dir}/${name}`);
+    writeFileSync(`${dir}/${name}/hi.txt`, 'hello');
+    writeFileSync(`${dir}/${name}/secret.ts`, 'export const secret = 1;');
   }
-  writeFileSync(`${dir}/store/hi.txt`, 'hello');
-  writeFileSync(`${dir}/store/secret.ts`, 'export const secret = 1;');
   symlinkSync(`${dir}/app`, `${dir}/links/app`, 'junction');
   symlinkSync(`${dir}/store`, `${dir}/secrets`, 'junction');
+  symlinkSync(`${dir}/vault`, `${dir}/links/secrets`, 'junction');
   const linkServer = await createServer(
     inlineConfig({
       root: `${dir}/links/app`,
@@ -147,11 +148,13 @@ test('protects a privateDir that is a symbolic link next to a symlinked root', a
   await linkServer.listen();
   const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
   const dirPath = pathToFileURL(dir).pathname;
-  expect(await requestStatus(`/@fs${dirPath}/secrets/hi.txt`, linkPort)).toBe(403);
-  expect(await requestStatus(`/@fs${dirPath}/store/hi.txt`, linkPort)).toBe(403);
-  await expect(
-    linkServer.environments.client.transformRequest(`/@fs${dirPath}/secrets/secret.ts`),
-  ).rejects.toThrow('Load private directory in client side is not allowed');
+  for (const name of ['secrets', 'store', 'links/secrets', 'vault']) {
+    expect(await requestStatus(`/@fs${dirPath}/${name}/hi.txt`, linkPort), name).toBe(403);
+    await expect(
+      linkServer.environments.client.transformRequest(`/@fs${dirPath}/${name}/secret.ts`),
+      name,
+    ).rejects.toThrow('Load private directory in client side is not allowed');
+  }
 });
 
 test('keeps serving other files and routes', async () => {

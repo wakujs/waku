@@ -12,6 +12,7 @@ const reportModuleError = async (
   source: string,
   privateDir = 'private',
   linkTarget?: string,
+  rootLink = '',
 ) => {
   const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), 'waku-dev-error-')));
   // macOS keeps temporary folders under `/private`, so the root can have the name of privateDir
@@ -19,16 +20,24 @@ const reportModuleError = async (
   const osPath = path.join(root, file);
   mkdirSync(path.dirname(osPath), { recursive: true });
   writeFileSync(osPath, source);
+  const configuredRoot = path.join(root, rootLink);
+  mkdirSync(root, { recursive: true });
+  if (rootLink) {
+    mkdirSync(path.dirname(configuredRoot), { recursive: true });
+    symlinkSync(root, configuredRoot, 'junction');
+  }
   if (linkTarget) {
-    mkdirSync(root, { recursive: true });
-    symlinkSync(path.join(root, linkTarget), path.join(root, privateDir), 'junction');
+    symlinkSync(path.join(root, linkTarget), path.join(configuredRoot, privateDir), 'junction');
   }
   const server = await createServer({
-    root,
+    root: configuredRoot,
     configFile: false,
     logLevel: 'silent',
     server: { middlewareMode: true, ws: false },
-    plugins: [rsc({ serverHandler: false }), devErrorPlugin({ privateDir })],
+    plugins: [
+      rsc({ serverHandler: false }),
+      devErrorPlugin({ privateDir, vite: { root: configuredRoot } }),
+    ],
   });
   onTestFinished(async () => {
     await server.close();
@@ -76,16 +85,18 @@ test('sends a compile error without terminal colors', async () => {
 });
 
 test.each([
-  ['private/secret.ts', 'private', undefined],
-  ['private/secret.mjs', 'private', undefined],
-  ['../app-secrets/secret.ts', '../app-secrets', undefined],
-  ['../../store/secret.ts', 'private', '../../store'],
-])('keeps the source of %s from the browser', async (file, privateDir, linkTarget) => {
+  ['private/secret.ts', 'private', undefined, undefined],
+  ['private/secret.mjs', 'private', undefined, undefined],
+  ['../app-secrets/secret.ts', '../app-secrets', undefined, undefined],
+  ['../../store/secret.ts', 'private', '../../store', undefined],
+  ['../../store/secret.ts', '../secrets', '../../store', '../../links/app'],
+])('keeps the source of %s from the browser', async (file, privateDir, linkTarget, rootLink) => {
   const payload = await reportModuleError(
     file,
     'export const secret = 1 +;',
     privateDir,
     linkTarget,
+    rootLink,
   );
   expect(payload.err.message).toContain('See the terminal');
   expect(JSON.stringify(payload)).not.toContain('secret = 1');
