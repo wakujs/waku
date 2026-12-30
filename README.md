@@ -338,7 +338,7 @@ pages/
 
 #### Reserved names
 
-File and directory names that start with `_` are reserved in `src/pages`, at any depth. Waku uses `_layout`, `_root`, `_api`, `_slices` and the ignored directories above. Any other name fails with an error, so that future versions can add names without changing your routes.
+File and directory names that start with `_` are reserved in `src/pages`, at any depth. Waku uses `_layout`, `_root` and the ignored directories above, and `_api` and `_slices` directly in `src/pages`. Any other name fails with an error, so that future versions can add names without changing your routes.
 
 For a path that starts with `_`, write two underscores: `pages/__status.tsx` is routed to `/_status`, and `pages/_api/__health.ts` to `/_health`.
 
