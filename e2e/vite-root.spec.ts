@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { prepareNormalSetup, test, waitForHydration } from './utils.js';
 
-const startApp = prepareNormalSetup('vite-root');
+const startApp = prepareNormalSetup('vite-root', { distDir: 'app/dist' });
 
 test.describe(`vite-root`, () => {
   let port: number;
@@ -33,6 +33,11 @@ test.describe(`vite-root`, () => {
 
     const res = await request.get(`http://localhost:${port}/public.txt`);
     expect(await res.text()).toBe('public file');
+  });
+
+  test('uses index.html in vite.root', async ({ request }) => {
+    const res = await request.get(`http://localhost:${port}/no-ssr`);
+    expect(await res.text()).toContain('name="index-html-in-vite-root"');
   });
 
   test('restarts on edits of the config and .env outside vite.root', { tag: '@dev' }, async () => {

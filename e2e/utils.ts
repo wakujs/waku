@@ -357,7 +357,10 @@ export const SERVE_CMD = 'node ./node_modules/serve/build/main.js';
 
 export const prepareNormalSetup = (
   fixtureName: string,
-  { fixtureDir: fixtureDirOverride }: { fixtureDir?: string } = {},
+  {
+    fixtureDir: fixtureDirOverride,
+    distDir = 'dist',
+  }: { fixtureDir?: string; distDir?: string } = {},
 ) => {
   const waku = fileURLToPath(new URL('../packages/waku/dist/cli.js', import.meta.url));
   const fixtureDir =
@@ -374,7 +377,7 @@ export const prepareNormalSetup = (
       mode === 'DEV'
         ? undefined
         : await buildOnce(fixtureDir, () => {
-            rmSync(`${fixtureDir}/dist`, { recursive: true, force: true });
+            rmSync(join(fixtureDir, distDir), { recursive: true, force: true });
             // Without a shell, killing the child stops the build itself.
             return execFileAsync('node', [waku, 'build'], { cwd: fixtureDir });
           });
@@ -387,7 +390,7 @@ export const prepareNormalSetup = (
         cmd = `node ${waku} start`;
         break;
       case 'STATIC':
-        cmd = `${SERVE_CMD} dist/public`;
+        cmd = `${SERVE_CMD} ${distDir}/public`;
         break;
     }
     if (options?.cmd) {
