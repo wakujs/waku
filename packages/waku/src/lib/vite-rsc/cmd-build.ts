@@ -10,6 +10,7 @@ export async function runBuild() {
   const config = await loadConfig();
   const builder = await vite.createBuilder({
     configFile: false,
+    envDir: process.cwd(),
     plugins: [combinedPlugins(config)],
   });
   await builder.buildApp();

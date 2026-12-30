@@ -71,5 +71,13 @@ export function combinedPlugins(config: Required<Config>): PluginOption {
     htmlTransformPlugin(),
     fsRouterTypegenPlugin({ srcDir: config.srcDir }),
   ];
-  return [extraPlugins(config), ...excludeOverriddenPlugins(config, ourPlugins)];
+  return [
+    {
+      name: 'waku:vite-plugins:root',
+      enforce: 'pre',
+      config: () => (config.vite?.root ? { root: config.vite.root } : undefined),
+    },
+    extraPlugins(config),
+    ...excludeOverriddenPlugins(config, ourPlugins),
+  ];
 }

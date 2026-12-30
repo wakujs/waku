@@ -59,6 +59,11 @@ export interface Config {
    * Vite configuration options.
    * See https://vite.dev/guide/api-environment-plugins.html#environment-api-for-plugins
    * for how to configure or enable plugins per environment.
+   *
+   * `root` is the directory that `srcDir`, `distDir`, `privateDir`, `public` and
+   * `index.html` are in. The `waku.config` and `.env` files and the `package.json`
+   * with the app's dependencies stay in the directory where Waku runs. File paths
+   * in server code start there too: `./app/private/data.json` with `root: 'app'`.
    */
   vite?: UserConfig | undefined;
 }

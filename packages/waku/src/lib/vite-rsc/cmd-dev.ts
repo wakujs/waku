@@ -72,6 +72,7 @@ const startDevServer = async (
   };
   const server = await vite.createServer({
     configFile: false,
+    envDir: process.cwd(),
     plugins: [
       {
         name: 'waku:defer-restart',
@@ -106,6 +107,7 @@ const startDevServer = async (
     }
   };
   const watcher = server.watcher;
+  watcher.add([path.resolve('waku.config.ts'), path.resolve('waku.config.js')]);
   watcher.on('change', handleConfigChange);
   watcher.on('unlink', handleConfigChange);
   watcher.on('add', handleConfigChange);
