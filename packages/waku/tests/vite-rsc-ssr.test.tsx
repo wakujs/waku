@@ -1,5 +1,6 @@
 import { use } from 'react';
 import { expect, test, vi } from 'vitest';
+import type { Unstable_ClientRenderer } from '../src/client.js';
 import { IMMUTABLE_ETAG } from '../src/lib/utils-isomorphic/etags.js';
 import { bytesToStream } from '../src/lib/utils-isomorphic/stream.js';
 import { renderHtmlStream } from '../src/lib/vite-rsc/ssr.js';
@@ -7,10 +8,14 @@ import { isImmutableElement, useElementsPromise } from '../src/minimal/client-ru
 
 const mocks = vi.hoisted(() => ({
   createFromReadableStream: vi.fn(),
+  clientEnhancer: vi.fn((next: Unstable_ClientRenderer) => next),
 }));
 vi.mock('@vitejs/plugin-rsc/ssr', () => ({
   createFromReadableStream: mocks.createFromReadableStream,
   getClientEntryUrl: () => '/entry.js',
+}));
+vi.mock('virtual:vite-rsc-waku/client-enhancer', () => ({
+  default: mocks.clientEnhancer,
 }));
 vi.mock('virtual:vite-rsc-waku/html-shell', () => ({ default: '' }));
 vi.mock('virtual:vite-rsc-waku/html-transform', () => ({
@@ -115,4 +120,15 @@ test('delivers a character that arrives in two parts', async () => {
   expect(await new Blob(flightData).bytes()).toEqual(
     new Uint8Array([0x31, 0x3a, 0xe3, 0x81, 0x31, 0x3a, 0x82]),
   );
+});
+
+test('creates the state of a client enhancer for each render', async () => {
+  let count = 0;
+  mocks.clientEnhancer.mockImplementation((next) => {
+    const id = ++count;
+    return (options) => <div id={`app-${id}`}>{next(options)}</div>;
+  });
+  mocks.createFromReadableStream.mockImplementation(async () => <p>html</p>);
+  expect(await renderHtml()).toContain('<div id="app-1"><p>html</p></div>');
+  expect(await renderHtml()).toContain('<div id="app-2"><p>html</p></div>');
 });

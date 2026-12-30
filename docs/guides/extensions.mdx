@@ -1,18 +1,55 @@
 ---
 slug: extensions
 title: Extensions
-description: Wrap Waku's server handlers with a file in your app or with a package.
+description: Wrap Waku's client app and server handlers with files in your app or with packages.
 category: Runtime and Middleware
 order: 15
 ---
 
 ## When to Use an Extension
 
-An extension changes how Waku handles requests and builds, without your own server entry. It is a function that takes Waku's server handlers and returns new ones, called a server enhancer.
+An extension changes Waku's client app or its server handlers, without your own client or server entry. It has one or both of these functions:
+
+- A **client enhancer** takes the function that renders the client app and returns a new one, to add React providers or RSC request enhancers.
+- A **server enhancer** takes Waku's server handlers and returns new ones, to change how Waku handles requests and builds.
 
 [Middleware](/guides/middleware) works on HTTP requests and responses. A server enhancer works on Waku's handlers, so it can also change how Waku renders, pass data to server components and server functions, and wrap the build.
 
+Each extension has its own directory in `src/extensions`. The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost.
+
 The API is experimental, and its names carry the unstable prefix.
+
+## Add a Client Enhancer
+
+Without a `src/waku.client.tsx`, Waku applies the default export of each `src/extensions/<name>/client-enhancer` file. This one adds a provider around the whole app:
+
+```tsx
+// ./src/extensions/theme/client-enhancer.tsx
+import type { Unstable_ClientEnhancer as ClientEnhancer } from 'waku/client';
+import { ThemeProvider } from '../../components/theme-provider';
+
+const themeEnhancer: ClientEnhancer = (next) => (options) => (
+  <ThemeProvider>{next(options)}</ThemeProvider>
+);
+
+export default themeEnhancer;
+```
+
+`options.rscEnhancers` has the [request enhancers](/guides/minimal-api#request-enhancers) for the Router. To add one, put it at the start of the array, so that requests pass through the extensions in the same order as the providers:
+
+```tsx
+next({ ...options, rscEnhancers: [myRscEnhancer, ...options.rscEnhancers] });
+```
+
+[State Across Client and Server](/guides/state-across-client-server) has an example with Jotai, which needs both.
+
+Waku applies client enhancers in the browser and for the server HTML, so a client enhancer has a few rules:
+
+- The module has to load on the server. Use `window` or `document` in an effect or an event handler.
+- Create state inside the enhancer. Waku calls it once in the browser and once for each HTML render, while all requests share the module on the server.
+- An enhancer is not a component, so hooks don't work in it. Use them in a component that it returns.
+- Call `next` outside your components, and pass its result to them as `children`. A component that calls `next` while it renders can repeat RSC requests without end.
+- The module doesn't need `'use client'`. It never runs as a server component.
 
 ## Add a Server Enhancer
 
@@ -51,8 +88,6 @@ Dynamic pages, streamed content and server functions can call `getRequestData()`
 
 Return `{ ...handlers }` with your changes, so that the handlers you don't change are kept. See [Minimal API](/guides/minimal-api) for the arguments of `handleRequest` and `handleBuild`.
 
-The directory name is only for organization and order. Waku sorts the files by path, and the first one is the outermost.
-
 ### Limitations
 
 - A server enhancer runs outside the router's request context. `getRequest()`, `requestRedirect()` and `requestNotFound()` throw in the enhancer itself, and work as usual in the pages and server functions it wraps. Read the request from `input.req`. To redirect before rendering, use middleware, as in [Authentication](/guides/authentication).
@@ -73,27 +108,39 @@ export default defineConfig({
 });
 ```
 
-Waku applies the default export of `some-package/server-enhancer`. The first listed package is the outermost, and your own files are inside all of them. For another order, use [your own server entry](#with-your-own-server-entry).
+Waku applies the default exports of `some-package/client-enhancer` and `some-package/server-enhancer`. A package can have either one or both. The first listed package is the outermost, and your own files are inside all of them. For another order, use [your own entry](#with-your-own-entry).
 
-To publish an extension, export `./server-enhancer` from the package, and list `waku` as a peer dependency so that it shares your app's copy:
+The option takes package names, not subpaths or files. A package that is listed twice, or both listed and exported from your own file, runs twice.
+
+To publish an extension, export `./client-enhancer`, `./server-enhancer` or both as ES modules from the package, and list `waku` and `react` as peer dependencies so that it shares your app's copies:
 
 ```json
 {
   "name": "some-package",
   "exports": {
+    "./client-enhancer": "./dist/client-enhancer.js",
     "./server-enhancer": "./dist/server-enhancer.js"
   },
   "peerDependencies": {
+    "react": "*",
     "waku": "*"
   }
 }
 ```
 
-In development, Vite processes the listed package, but not its dependencies. If a dependency imports Waku or has `react-server` exports, the app has to add it to `vite.environments.rsc.resolve.noExternal` in `waku.config.ts`.
+`./client-enhancer` has to resolve in the browser and on the server, so don't export it only under the `browser` condition. Otherwise, the server HTML doesn't have its providers.
 
-## With Your Own Server Entry
+In development, Vite processes the listed package, but not its dependencies. The app then has to add some of them to `waku.config.ts`:
 
-A custom `src/waku.server.tsx` does not apply the enhancers from `src/extensions` or from listed packages on its own. Apply them to the router:
+- If the server enhancer uses a dependency that imports Waku or has `react-server` exports, add it to `vite.environments.rsc.resolve.noExternal`.
+- If its client code uses a dependency that imports Waku, add it to `vite.environments.ssr.resolve.noExternal`.
+- If its client code uses a CommonJS dependency, add `'some-package > dependency'` to `vite.optimizeDeps.include`.
+
+## With Your Own Entry
+
+### Server Entry
+
+A custom `src/waku.server.tsx` does not apply the server enhancers from `src/extensions` or from listed packages on its own. Apply them to the router:
 
 ```tsx
 // ./src/waku.server.tsx
@@ -107,3 +154,31 @@ export default adapter(requestDataEnhancer(fsRouter(import.meta.glob('./pages/**
 If you import an enhancer from a package, keep the package in `unstable_extensions`. Vite then processes it in development, as it does in a build, and it gets its `react-server` exports.
 
 To combine routers, see [Custom Router](/guides/custom-router). Enhance the combined router, not one of its routers.
+
+### Client Entry
+
+With a custom `src/waku.client.tsx`, Waku applies no client enhancers, in the browser or in the server HTML. Compose the app in that file. To add its providers to the server HTML too, wrap the HTML in a server enhancer:
+
+```tsx
+// ./src/extensions/providers/server-enhancer.tsx
+import type { Unstable_RenderHtml as RenderHtml } from 'waku/minimal/server';
+import type { Unstable_ServerEnhancer as ServerEnhancer } from 'waku/server';
+import { Providers } from '../../components/providers';
+
+const withProviders =
+  (renderHtml: RenderHtml): RenderHtml =>
+  (stream, html, options) =>
+    renderHtml(stream, <Providers>{html}</Providers>, options);
+
+const providersEnhancer: ServerEnhancer = (handlers) => ({
+  ...handlers,
+  handleRequest: (input, utils) =>
+    handlers.handleRequest(input, { ...utils, renderHtml: withProviders(utils.renderHtml) }),
+  handleBuild: (utils) =>
+    handlers.handleBuild({ ...utils, renderHtml: withProviders(utils.renderHtml) }),
+});
+
+export default providersEnhancer;
+```
+
+`Providers` is a `'use client'` component that the client entry uses too. It creates its own state, because props from the server have to be serializable.

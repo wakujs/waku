@@ -7,6 +7,7 @@ import {
   DIST_PUBLIC,
   DIST_SERVER,
   SRC_CLIENT_ENTRY,
+  SRC_EXTENSIONS,
   SRC_PAGES,
   SRC_SERVER_ENTRY,
 } from '../constants.js';
@@ -52,6 +53,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
                 `${config.srcDir}/${SRC_CLIENT_ENTRY}.*`,
                 `${config.srcDir}/${SRC_SERVER_ENTRY}.*`,
                 `${config.srcDir}/${SRC_PAGES}/**/*.*`,
+                `${config.srcDir}/${SRC_EXTENSIONS}/*/client-enhancer.*`,
               ],
             },
           },
@@ -124,6 +126,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
             'waku/minimal/client',
             'waku/router/client',
             'waku/router/client-core',
+            ...config.unstable_extensions,
           ],
         },
       };
