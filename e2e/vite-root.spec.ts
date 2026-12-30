@@ -35,7 +35,7 @@ test.describe(`vite-root`, () => {
     expect(await res.text()).toBe('public file');
   });
 
-  test('restarts on edits of the config and .env outside vite.root @dev', async () => {
+  test('restarts on edits of the config and .env outside vite.root', { tag: '@dev' }, async () => {
     const configFile = join(fixtureDir, 'waku.config.ts');
     const envFile = join(fixtureDir, '.env');
     const config = readFileSync(configFile, 'utf8');
