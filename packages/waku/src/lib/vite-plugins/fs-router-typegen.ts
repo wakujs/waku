@@ -12,7 +12,6 @@ type FsRouterDirs = {
   pagesDir?: string;
   apiDir?: string;
   slicesDir?: string;
-  interceptorsDir?: string;
 };
 
 // https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-names-and-keywords
@@ -159,14 +158,9 @@ export async function detectFsRouterUsage(srcDir: string): Promise<boolean> {
 }
 
 export async function generateFsRouterTypes(srcPath: string, opts?: FsRouterDirs) {
-  const {
-    pagesDir = SRC_PAGES,
-    apiDir = '_api',
-    slicesDir = '_slices',
-    interceptorsDir = '_interceptors',
-  } = opts || {};
+  const { pagesDir = SRC_PAGES, apiDir = '_api', slicesDir = '_slices' } = opts || {};
   const pagesPath = joinPath(srcPath, pagesDir);
-  const nonPageDirs = new Set([apiDir, slicesDir, interceptorsDir]);
+  const nonPageDirs = new Set([apiDir, slicesDir]);
   // Recursively collect `.tsx` files in the given directory
   const collectFiles = async (dir: string, files: string[] = []): Promise<string[]> => {
     // TODO revisit recursive option for readdir once more stable

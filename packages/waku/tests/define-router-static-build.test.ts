@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { createConfiguredRouter } from '../src/router/create-pages-utils/router.js';
-import { defineRouter } from '../src/router/define-router.js';
+import { defineRouter, getRequest } from '../src/router/define-router.js';
 import { fsRouter } from '../src/router/fs-router.js';
 import {
   ROUTE_ID,
@@ -151,6 +151,49 @@ describe('define-router handleBuild', () => {
       { type: 'group', name: 'name' },
     ])}`;
     expect(Object.keys(cachedEntries)).toContain(templateRouteKey);
+  });
+
+  it('provides the request to static renders and to the static HTML', async () => {
+    const seen: string[] = [];
+    const recordRequest = (name: string) => {
+      seen.push(`${name} ${new URL(getRequest().url).pathname}`);
+      return null;
+    };
+    const { handleBuild } = createConfiguredRouter({
+      getConfigs: async () => [
+        {
+          type: 'route',
+          pathSpec: [{ type: 'literal', name: 'dynamic' }],
+          isStatic: false,
+          rootElement: { isStatic: true, renderer: () => recordRequest('root') },
+          routeElement: { isStatic: false, renderer: () => null },
+          elements: {},
+        },
+        {
+          type: 'route',
+          pathSpec: [{ type: 'literal', name: 'static' }],
+          isStatic: true,
+          rootElement: { isStatic: true, renderer: () => null },
+          routeElement: { isStatic: true, renderer: () => null },
+          elements: {},
+        },
+      ],
+    });
+
+    await handleBuild({
+      renderRsc: () => Promise.resolve(makeStream()),
+      renderHtml: async () => {
+        recordRequest('html');
+        return new Response('<!doctype html>');
+      },
+      rscPathToFileName: (rscPath: string) => `dist/${rscPath}.txt`,
+      saveBuildMetadata: vi.fn().mockResolvedValue(undefined),
+      generateFile: vi.fn().mockResolvedValue(undefined),
+      generateDefaultHtml: vi.fn().mockResolvedValue(undefined),
+      unstable_registerPrunableFile: vi.fn(),
+    });
+
+    expect(seen).toEqual(['root /dynamic', 'html /static']);
   });
 
   it('caches static slices reachable only from a dynamic-path route', async () => {

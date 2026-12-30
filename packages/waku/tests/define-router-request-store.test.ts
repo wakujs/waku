@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getNonce,
   getRequest,
   getRscParams,
   getRscPath,
   getServerFunctionContext,
   runWithRouterStore,
-  setNonce,
   setRscParams,
   setRscPath,
   setServerFunctionContext,
@@ -89,18 +87,8 @@ describe('request-store', () => {
     });
   });
 
-  it('nonce round-trips within a store', () => {
-    const req = makeRequest();
-    const nonce = runWithRouterStore({ req }, () => {
-      setNonce('nonce-1');
-      return getNonce();
-    });
-    expect(nonce).toBe('nonce-1');
-  });
-
   it('setters are no-ops outside a store', () => {
     expect(() => setRscPath('R/x')).not.toThrow();
-    expect(() => setNonce('n')).not.toThrow();
     expect(getRscPath()).toBeUndefined();
   });
 });

@@ -140,8 +140,8 @@ the not-found view. A source factory that cancels stops element construction;
 Router handles its recorded intent before starting an action or producing a response.
 Other source-factory errors propagate.
 
-Route intents are runtime decisions from dynamic rendering, server functions,
-or handler interceptors before `next()`. Immutable, cached, and prerendered
+Route intents are runtime decisions from route resolution, dynamic rendering, or
+server functions. Immutable, cached, and prerendered
 sources produce content only. Their factories and nested server components must
 not call `requestRedirect()` or `requestNotFound()`. Prerendered route payloads
 clear `INTENT` with `null`, without recording navigation. Standalone static slice
@@ -221,8 +221,7 @@ rules that must run for each query change require a dynamic route.
 A route with only immutable sources is eligible for whole-route reuse without
 requiring those sources to be in the server element cache. A runtime response
 with an already-recorded intent disables that reuse; its immutable content can
-still use etags and the element cache. Handler interceptor presence does not
-change the route's static classification.
+still use etags and the element cache.
 
 The element cache stores serialized outcomes without inspecting nested React
 errors. A successfully serialized immutable subtree is reusable even if it contains
@@ -232,23 +231,12 @@ entry. The cache stores content bytes, without capturing or replaying routing
 intents.
 
 Prerendered files and cached static routes can be served or reused without running
-runtime handler interceptors. Routes requiring authorization or another check on
-every visit must be dynamic; registering an interceptor does not make static
-content private. This concerns server handler interceptors, not client
-`unstable_routeInterceptor` or the browser Navigation API.
+server enhancers. Routes requiring authorization or another check on every visit
+must be dynamic; a server enhancer does not make static content private.
 
-Handler interceptors record routing intents before calling `next()`. Use
-`requestRedirect()` or `requestNotFound()`, then return `next()` to let Router
-produce the response. This skips the requested API handler or server function.
-A skipped server function's response carries the intent without a return value;
-the function's caller receives `undefined`. The handler renders any fallback within
-that call, so the interceptor's async context remains active. Throwing cancellation
-outside `next()` escapes to Minimal's no-op handling.
-
-Once `next()` returns a response, the interceptor owns modifications, replacement,
-and cleanup of any body it discards. Recording an intent afterward does not rewrite
-the HTTP response. On an open Flight stream it may still reach the client, but this
-is not guaranteed after `next()` returns.
+A server enhancer runs outside the router's request context, so it cannot record
+routing intents. Once the router's `handleRequest` returns a response, the enhancer
+owns modifications, replacement, and cleanup of any body it discards.
 
 API handlers own their returned HTTP responses. Router does not apply intents
 recorded inside them. Use native responses for API redirects and not-found results.
@@ -256,7 +244,8 @@ recorded inside them. Use native responses for API redirects and not-found resul
 When a render-time intent replaces a document, Router starts cancellation of its
 body without waiting for stream cleanup, which may depend on another tee or clone
 consumer. The replacement supplies the entire response. Add cookies and other
-application headers in an interceptor after `next()` returns the final response.
+application headers in middleware, or in a server enhancer after `handleRequest`
+returns the final response.
 Documents rendered for a request, redirects, and not-found documents default to
 `Cache-Control: private, no-store`.
 

@@ -761,12 +761,6 @@ See the [Middleware guide](https://waku.gg/guides/middleware) for more, includin
 
 Files in `./src/extensions/<name>/` change Waku without your own entry files. A `client-enhancer` file adds React providers or RSC request enhancers to the client app, and should default export an `Unstable_ClientEnhancer` from `waku/client`. A `server-enhancer` file wraps Waku's request and build handlers, and should default export an `Unstable_ServerEnhancer` from `waku/server`. See the [Extensions guide](https://waku.gg/guides/extensions) for an example, and for extensions from npm packages.
 
-## Interceptors
-
-Files in `./src/pages/_interceptors` are loaded as handler interceptors. Each file should default export a `HandlerInterceptor` from `waku/router/server`.
-
-An interceptor wraps each render, in both the request and build phases, and runs inside the request scope. Use it for cross-cutting concerns around a render, such as logging or installing an `AsyncLocalStorage`; see [Request Context](https://waku.gg/guides/request-context) for an example.
-
 ## Data fetching
 
 ### Server

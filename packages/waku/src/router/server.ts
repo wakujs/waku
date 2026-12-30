@@ -4,12 +4,10 @@ export {
   getRequest,
   getRscPath as unstable_getRscPath,
   getRscParams as unstable_getRscParams,
-  setNonce as unstable_setNonce,
   requestNotFound,
   requestRedirect,
   requestRefresh,
 } from './define-router.js';
-export type { HandlerInterceptor } from './define-router.js';
 export { createPages } from './create-pages.js';
 export type {
   CreatePage,
@@ -17,7 +15,6 @@ export type {
   CreateRoot,
   CreateApi,
   CreateSlice,
-  CreateInterceptor,
 } from './create-pages.js';
 export { fsRouter } from './fs-router.js';
 export {

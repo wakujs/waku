@@ -8,7 +8,7 @@ import {
 import type { PathSpec } from '../isomorphic-utils/path-spec.js';
 import { getSliceSlotId } from '../isomorphic-utils/router-protocol.js';
 import { createConfigRegistry } from './config-registry.js';
-import type { HandlerInterceptor, RuntimeConfig } from './config.js';
+import type { RuntimeConfig } from './config.js';
 import { createRouteResolver } from './route-resolver.js';
 
 type BuildPath =
@@ -21,7 +21,6 @@ type BuildPath =
 export function createConfiguredRouter(fns: {
   getConfigs: () => Promise<Iterable<RuntimeConfig>>;
   unstable_skipBuild?: (routePath: string) => boolean;
-  unstable_interceptors?: HandlerInterceptor[];
 }) {
   const registry = createConfigRegistry(fns.getConfigs);
   const isSkipped = (pathSpec: PathSpec) =>
@@ -74,9 +73,6 @@ export function createConfiguredRouter(fns: {
           ];
         }),
       ),
-    ...(fns.unstable_interceptors && {
-      unstable_interceptors: fns.unstable_interceptors,
-    }),
     initialize: registry.initialize,
     getPrunableFiles: async () => {
       const isStaticBySourceFile = new Map<string, boolean>();

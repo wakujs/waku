@@ -2,7 +2,7 @@ import type { FunctionComponent, ReactNode } from 'react';
 import type { ImportGlobFunction } from 'vite/types/importGlob.d.ts';
 // Import the public API directly; the server barrel would cycle through fsRouter.
 import { createPages } from './create-pages.js';
-import type { CreateApi, CreateInterceptor, CreatePage } from './create-pages.js';
+import type { CreateApi, CreatePage } from './create-pages.js';
 import { isIgnoredPath } from './isomorphic-utils/route-path.js';
 
 type DynamicApi = Extract<Parameters<CreateApi>[0], { render: 'dynamic'; handlers: object }>;
@@ -62,12 +62,6 @@ export function fsRouter(
     apiDir?: string;
     /** e.g. `"_slices"` will detect slices in `src/pages/_slices`. */
     slicesDir?: string;
-    /**
-     * e.g. `"_interceptors"` will detect handler interceptors in
-     * `src/pages/_interceptors`. Each module must default-export a
-     * `HandlerInterceptor`.
-     */
-    interceptorsDir?: string;
     unstable_skipBuild?: (routePath: string) => boolean;
   },
 ) {
@@ -75,11 +69,10 @@ export function fsRouter(
     pagesDir = 'pages',
     apiDir = '_api',
     slicesDir = '_slices',
-    interceptorsDir = '_interceptors',
     unstable_skipBuild,
   } = options || {};
   return createPages(
-    async ({ createPage, createLayout, createRoot, createApi, createSlice, createInterceptor }) => {
+    async ({ createPage, createLayout, createRoot, createApi, createSlice }) => {
       const pagesDirPrefix = pagesDir + '/';
       for (const file of Object.keys(modules).sort()) {
         // A file name is route text, which Waku encodes for the URL.
@@ -93,13 +86,6 @@ export function fsRouter(
           .split('/')
           .filter(Boolean);
         if (isIgnoredPath(pathItems)) {
-          continue;
-        }
-        if (pathItems.at(0) === interceptorsDir) {
-          const interceptorMod = (await modules[file]!()) as {
-            default: Parameters<CreateInterceptor>[0];
-          };
-          createInterceptor(interceptorMod.default);
           continue;
         }
         const mod = (await modules[file]!()) as {

@@ -8,7 +8,7 @@ const Home = () => (
     <Link to="/typed-redirect">Resolver redirect</Link>
     <RedirectControls />
     <Link to="/fragment">Client fragment</Link>
-    <Link to="/interceptor-cache">Intercepted static page</Link>
+    <Link to="/gated">Gated page</Link>
     <Link to="/action-static">Static action page</Link>
     <Link to="/async-cache">Async runtime page</Link>
     <Link to="/etag-redirect">Mutable redirect</Link>
