@@ -100,8 +100,6 @@ export function fsRouter(
           }>;
           GET?: (req: Request) => Promise<Response>;
         };
-
-        const config = await mod.getConfig?.();
         const isApi = pathItems.at(0) === apiDir;
         const isSlice = pathItems.at(0) === slicesDir;
         const routeItems =
@@ -117,6 +115,8 @@ export function fsRouter(
             `Invalid name "${reservedName}" in ${srcPath}. Names that start with "_" are reserved; use "_${reservedName}" for a path with "${reservedName}", or move the file out of the pages directory.`,
           );
         }
+
+        const config = await mod.getConfig?.();
         const path = '/' + unescapeUnderscores(routeItems.join('/'));
         if (isApi) {
           if (config?.render === 'static') {

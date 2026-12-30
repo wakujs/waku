@@ -45,8 +45,8 @@ One convention has no Next.js equivalent and is worth knowing early:
 directory names are ignored by the router so that files can be co-located inside
 `src/pages`: `_actions`, `_components` and `_hooks`. Other names that start with
 `_` are reserved and fail with an error, so move private folders such as `_lib`
-outside `src/pages`. For a URL that starts with `_`, write `__name` where Next.js
-has `%5Fname`.
+outside `src/pages`. For a URL segment that starts with `_`, write `__name` where
+Next.js has `%5Fname`: `src/pages/blog/__drafts.tsx` serves `/blog/_drafts`.
 
 Catch-alls need one adjustment. Waku has `[...rest]` but no `[[...rest]]`, and
 its catch-all does not match the base path: `shop/[...rest].tsx` serves

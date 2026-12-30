@@ -84,14 +84,13 @@ describe('fsRouter params', () => {
 });
 
 describe('fsRouter underscore names', () => {
-  const requestRsc = async (file: string, rscPath: string) => {
+  const requestRsc = async (
+    file: string,
+    rscPath: string,
+    getConfig: () => unknown = async () => ({ render: 'dynamic' }),
+  ) => {
     const renderRsc = vi.fn(async (_elements: Record<string, unknown>) => makeStream());
-    const router = fsRouter({
-      [file]: async () => ({
-        default: About,
-        getConfig: async () => ({ render: 'dynamic' as const }),
-      }),
-    });
+    const router = fsRouter({ [file]: async () => ({ default: About, getConfig }) });
     await router.handleRequest(
       {
         type: 'rsc',
@@ -118,7 +117,11 @@ describe('fsRouter underscore names', () => {
     ['./pages/_api/_foo.ts', '_foo'],
     ['./pages/_slices/_layout.tsx', '_layout'],
   ])('rejects %s', async (file, name) => {
-    await expect(requestRsc(file, 'R/')).rejects.toThrow(
+    // The file can be a helper, whose exports are not route exports.
+    const getConfig = () => {
+      throw new Error('getConfig was called');
+    };
+    await expect(requestRsc(file, 'R/', getConfig)).rejects.toThrow(
       `Invalid name "${name}" in ${file.slice(2)}. `,
     );
   });
@@ -131,5 +134,21 @@ describe('fsRouter underscore names', () => {
     ['./pages/_slices/__foo.tsx', 'S/_foo', 'slice:_foo'],
   ])('serves %s with one underscore less', async (file, rscPath, elementId) => {
     expect(await requestRsc(file, rscPath)).toHaveProperty([elementId]);
+  });
+
+  it('serves an API route with one underscore less', async () => {
+    const router = fsRouter({
+      './pages/_api/__health.ts': async () => ({ GET: async () => new Response('ok') }),
+    });
+    const response = await router.handleRequest(
+      { type: 'http', pathname: '/_health', req: new Request('http://localhost/_health') },
+      {
+        renderRsc: vi.fn(),
+        renderHtml: vi.fn(),
+        renderHtmlFallback: vi.fn(),
+        loadBuildMetadata: vi.fn(),
+      },
+    );
+    expect(await (response as Response).text()).toBe('ok');
   });
 });
