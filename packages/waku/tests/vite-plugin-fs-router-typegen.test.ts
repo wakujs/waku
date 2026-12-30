@@ -265,6 +265,22 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
     }
   });
 
+  test('generates the paths that fsRouter serves for a leading `__`', async () => {
+    const srcDir = mkdtempSync(path.join(tmpdir(), 'waku-typegen-'));
+    try {
+      mkdirSync(path.join(srcDir, 'pages/__foo/__bar'), { recursive: true });
+      for (const file of ['_layout.tsx', 'index.tsx', '__bar/__baz.tsx']) {
+        writeFileSync(path.join(srcDir, 'pages/__foo', file), 'export default () => null;');
+      }
+      const generated = await generateFsRouterTypes(srcDir);
+      expect(generated).toContain("| { path: '/_foo' };");
+      expect(generated).toContain("| { path: '/_foo'; render: 'static' }");
+      expect(generated).toContain("| { path: '/_foo/_bar/_baz'; render: 'static' }");
+    } finally {
+      rmSync(srcDir, { recursive: true, force: true });
+    }
+  });
+
   test('escapes quotes and backslashes in string literals', () => {
     expect(toStringLiteralForTest('/about')).toBe("'/about'");
     expect(toStringLiteralForTest("/it's")).toBe("'/it\\'s'");
