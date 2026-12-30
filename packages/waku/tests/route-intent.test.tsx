@@ -159,6 +159,30 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test('a settled empty intent does not construct a navigation URL', async () => {
+  const pending = deferIntent();
+  mocks.queue.push(payload('/one', pending.promise));
+  const view = await mount();
+  const URLConstructor = globalThis.URL;
+  const construct = vi.fn();
+  vi.stubGlobal(
+    'URL',
+    new Proxy(URLConstructor, {
+      construct(target, args, newTarget) {
+        construct();
+        return Reflect.construct(target, args, newTarget);
+      },
+    }),
+  );
+  await act(async () => {
+    pending.resolve(null);
+    await flush();
+  });
+  expect(construct).not.toHaveBeenCalled();
+  expect(window.location.pathname).toBe('/one');
+  expect(view.textContent).toContain('Page /one');
+});
+
 test('a navigation commits while its intent stays pending', async () => {
   mocks.queue.push(payload('/one'));
   const view = await mount();

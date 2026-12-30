@@ -36,6 +36,9 @@ export function RouteIntent({ onError }: { onError: (error: unknown, source: Ele
         return;
       }
       handledIntents.current.add(pending);
+      if ('value' in outcome && outcome.value === undefined) {
+        return;
+      }
       const state = getRouterState(source);
       try {
         const sourceRoute = getRouteFromElements(source);
