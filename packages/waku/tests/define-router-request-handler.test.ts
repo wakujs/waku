@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { describe, expect, it, vi } from 'vitest';
 import type { RenderHtml } from '../src/lib/types.js';
 import {
@@ -16,13 +15,11 @@ import {
   encodeSliceId,
 } from '../src/router/isomorphic-utils/router-protocol.js';
 import {
-  createPages,
   getRequest,
   requestNotFound,
   requestRedirect,
   requestRefresh,
   unstable_defineRouter,
-  unstable_setNonce,
 } from '../src/router/server.js';
 
 const intentPromise = expect.objectContaining({
@@ -391,131 +388,6 @@ describe('request dispatch', () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
-  it.each(['GET', 'POST'])(
-    'honors a redirect recorded before an interceptor awaits a document %s',
-    async (method) => {
-      const cancel = vi.fn();
-      const utils = makeUtils();
-      utils.renderHtml.mockResolvedValue(new Response(new ReadableStream({ cancel })));
-      const router = unstable_defineRouter({
-        resolve: async () => ({
-          elements: {
-            root: { render: () => 'root' },
-            route: { render: () => 'page' },
-          },
-        }),
-        getHas404: async () => false,
-        unstable_interceptors: [
-          async (next) => {
-            requestRedirect('/login');
-            return next();
-          },
-        ],
-      });
-
-      const response = (await router.handleRequest(
-        {
-          type: 'http',
-          pathname: '/account',
-          req: new Request('http://localhost/base/account', { method }),
-        },
-        utils,
-      )) as Response;
-
-      expect(response.status).toBe(method === 'POST' ? 303 : 307);
-      expect(response.headers.get('location')).toBe('/base/login');
-      expect(response.headers.get('cache-control')).toBe('private, no-store');
-      expect(cancel).not.toHaveBeenCalled();
-      expect(utils.renderHtml).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each(['/account', '/404'])(
-    'renders an interceptor 404 in its ALS context before the form action (%s)',
-    async (pathname) => {
-      const context = new AsyncLocalStorage<string>();
-      const renderNotFound = vi.fn(() => context.getStore());
-      const tryAction = vi.fn(async () => ({
-        action: true as const,
-        formState: null,
-      }));
-      const utils = makeUtils();
-      utils.renderHtml.mockImplementationOnce(
-        async (_stream, _html, { status } = {}) =>
-          new Response('custom 404', { status: status ?? 200 }),
-      );
-      const router = unstable_defineRouter({
-        resolve: async (path) => ({
-          elements: {
-            root: { render: () => 'root' },
-            route: { render: path === '/404' ? renderNotFound : () => 'page' },
-          },
-        }),
-        getHas404: async () => true,
-        unstable_interceptors: [
-          (next) =>
-            context.run('tenant', async () => {
-              requestNotFound();
-              return next();
-            }),
-        ],
-      });
-
-      const response = (await router.handleRequest(
-        {
-          type: 'http',
-          pathname,
-          req: new Request('http://localhost' + pathname + '?q=one', {
-            method: 'POST',
-          }),
-          tryAction,
-        },
-        utils,
-      )) as Response;
-
-      expect(response.status).toBe(404);
-      expect(await response.text()).toBe('custom 404');
-      expect(renderNotFound).toHaveReturnedWith('tenant');
-      expect(renderNotFound).toHaveBeenCalledOnce();
-      expect(tryAction).not.toHaveBeenCalled();
-      expect(utils.renderHtml.mock.calls[0]![2]).toMatchObject({
-        status: 404,
-        formState: undefined,
-      });
-      expect(utils.renderRsc.mock.calls[0]![0][ROUTE_ID]).toEqual(['/404', 'q=one']);
-      expect(context.getStore()).toBeUndefined();
-    },
-  );
-
-  it('preserves interceptor headers on an already honored HTTP intent', async () => {
-    const router = unstable_defineRouter({
-      resolve: async () => null,
-      getHas404: async () => false,
-      unstable_interceptors: [
-        async (next) => {
-          requestRedirect('/login');
-          const response = await next();
-          if (response instanceof Response) {
-            response.headers.set('set-cookie', 'session=active; HttpOnly');
-          }
-          return response;
-        },
-      ],
-    });
-    const response = (await router.handleRequest(
-      {
-        type: 'http',
-        pathname: '/account',
-        req: new Request('http://localhost/account'),
-      },
-      makeUtils(),
-    )) as Response;
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe('/login');
-    expect(response.headers.get('set-cookie')).toBe('session=active; HttpOnly');
-  });
-
   it.each([
     {
       status: 307,
@@ -531,11 +403,7 @@ describe('request dispatch', () => {
       cacheControl: 'private, no-store',
       contentType: 'text/html; charset=utf-8',
     },
-  ])('lets interceptors add headers to a render-time $status response', async (expected) => {
-    const cookies = [
-      'session=active; HttpOnly; Path=/',
-      'preferences=compact; Expires=Thu, 01 Jan 2037 00:00:00 GMT; Path=/',
-    ];
+  ])('returns a render-time $status response with mutable headers', async (expected) => {
     const cancel = vi.fn();
     const utils = makeUtils();
     utils.renderHtml
@@ -561,18 +429,6 @@ describe('request dispatch', () => {
         },
       }),
       getHas404: async () => true,
-      unstable_interceptors: [
-        async (next) => {
-          const response = await next();
-          if (response instanceof Response) {
-            for (const cookie of cookies) {
-              response.headers.append('set-cookie', cookie);
-            }
-            response.headers.set('content-security-policy', "default-src 'self'");
-          }
-          return response;
-        },
-      ],
     });
 
     const response = (await router.handleRequest(
@@ -585,8 +441,7 @@ describe('request dispatch', () => {
     )) as Response;
 
     expect(response.status).toBe(expected.status);
-    expect(response.headers.getSetCookie()).toEqual(cookies);
-    expect(response.headers.get('content-security-policy')).toBe("default-src 'self'");
+    expect(() => response.headers.append('set-cookie', 'session=active')).not.toThrow();
     expect(response.headers.get('cache-control')).toBe(expected.cacheControl);
     expect(response.headers.get('location')).toBe(expected.location);
     expect(response.headers.get('content-type')).toBe(expected.contentType);
@@ -635,7 +490,7 @@ describe('request dispatch', () => {
     },
   );
 
-  it('preserves action form state when rendering the custom 404 before an interceptor returns', async () => {
+  it('preserves action form state when rendering the custom 404', async () => {
     const formState = ['saved', 'form-key', 'actions#save', 0] as const;
     const tryAction = vi.fn(async () => {
       requestNotFound();
@@ -645,7 +500,6 @@ describe('request dispatch', () => {
     utils.renderHtml.mockImplementation(
       async (_stream, _html, { status } = {}) => new Response('page', { status: status ?? 200 }),
     );
-    const seenStatuses: number[] = [];
     const router = unstable_defineRouter({
       resolve: async () => ({
         elements: {
@@ -654,15 +508,6 @@ describe('request dispatch', () => {
         },
       }),
       getHas404: async () => true,
-      unstable_interceptors: [
-        async (next) => {
-          const response = await next();
-          if (response instanceof Response) {
-            seenStatuses.push(response.status);
-          }
-          return response;
-        },
-      ],
     });
 
     const response = (await router.handleRequest(
@@ -676,7 +521,6 @@ describe('request dispatch', () => {
     )) as Response;
 
     expect(response.status).toBe(404);
-    expect(seenStatuses).toEqual([404]);
     expect(utils.renderHtml.mock.calls[0]![2]?.formState).toBe(formState);
     expect(tryAction).toHaveBeenCalledOnce();
     expect(utils.renderHtml).toHaveBeenCalledOnce();
@@ -823,139 +667,6 @@ describe('request dispatch', () => {
       expect(response.headers.get('cache-control')).toBe(cacheControl ?? 'private, no-store');
     },
   );
-
-  it('leaves a returned API response owned by its interceptor', async () => {
-    const router = unstable_defineRouter({
-      resolve: async (path) =>
-        path === '/api'
-          ? async () =>
-              new Response('api output', {
-                headers: { 'set-cookie': 'session=api; HttpOnly' },
-              })
-          : {
-              elements: {
-                root: { render: () => 'root' },
-                route: { render: () => 'custom 404' },
-              },
-            },
-      getHas404: async () => true,
-      unstable_interceptors: [
-        async (next) => {
-          const response = await next();
-          requestNotFound();
-          return response;
-        },
-      ],
-    });
-    const utils = makeUtils();
-    utils.renderHtml.mockImplementation(
-      async (_stream, _html, { status } = {}) =>
-        new Response('custom 404', {
-          status: status ?? 200,
-          headers: { 'content-type': 'text/html' },
-        }),
-    );
-    const response = (await router.handleRequest(
-      {
-        type: 'http',
-        pathname: '/api',
-        req: new Request('http://localhost/api'),
-      },
-      utils,
-    )) as Response;
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toContain('text/plain');
-    expect(response.headers.get('cache-control')).toBeNull();
-    expect(response.headers.getSetCookie()).toEqual(['session=api; HttpOnly']);
-    expect(await response.text()).toBe('api output');
-    expect(utils.renderHtml).not.toHaveBeenCalled();
-  });
-
-  it.each([requestNotFound, () => requestRedirect('/login')])(
-    'leaves a returned document owned by its interceptor',
-    async (record) => {
-      const cancel = vi.fn();
-      const original = new Response(new ReadableStream({ cancel }));
-      const utils = makeUtils();
-      utils.renderHtml.mockResolvedValue(original);
-      const router = unstable_defineRouter({
-        resolve: async () => ({
-          elements: {
-            root: { render: () => 'root' },
-            route: { render: () => 'page' },
-          },
-        }),
-        getHas404: async () => true,
-        unstable_interceptors: [
-          async (next) => {
-            const result = await next();
-            record();
-            if (result instanceof Response) {
-              result.headers.append('set-cookie', 'session=active');
-            }
-            return result;
-          },
-        ],
-      });
-      const response = (await router.handleRequest(
-        {
-          type: 'http',
-          pathname: '/account',
-          req: new Request('http://localhost/account'),
-        },
-        utils,
-      )) as Response;
-      expect(response).toBe(original);
-      expect(response.status).toBe(200);
-      expect(response.headers.getSetCookie()).toEqual(['session=active']);
-      expect(cancel).not.toHaveBeenCalled();
-    },
-  );
-
-  it('keeps static routes reusable when createPages registers an interceptor', async () => {
-    const interceptor = vi.fn();
-    const router = createPages(async ({ createPage, createInterceptor }) => {
-      createInterceptor((next) => {
-        interceptor();
-        return next();
-      });
-      return [
-        createPage({
-          render: 'static',
-          path: '/cached',
-          component: () => null,
-        }),
-      ];
-    });
-    const utils = makeUtils();
-
-    await router.handleRequest(rscInput(encodeRoutePath('/cached')), utils);
-
-    expect(interceptor).toHaveBeenCalledOnce();
-    expect(utils.renderRsc.mock.calls[0]![0][IS_STATIC_ID]).toBe(true);
-  });
-
-  it('does not cache an interceptor intent recorded before rendering', async () => {
-    const { handleRequest } = createConfiguredRouter({
-      getConfigs: async () => [staticRoute('/cached')],
-      unstable_interceptors: [
-        async (next) => {
-          requestRedirect('/login');
-          return next();
-        },
-      ],
-    });
-    const utils = makeUtils();
-
-    await handleRequest(rscInput(encodeRoutePath('/cached')), utils);
-
-    const elements = utils.renderRsc.mock.calls[0]![0];
-    expect(elements[IS_STATIC_ID]).toBe(false);
-    await expect(elements[INTENT_ID]).resolves.toBe(
-      JSON.stringify({ status: 307, location: '/login' }),
-    );
-  });
 
   it('does not cache a request intent recorded by resolve', async () => {
     const router = unstable_defineRouter({
@@ -1495,33 +1206,5 @@ describe('request dispatch', () => {
       loadBuildMetadata.mock.calls.filter(([k]) => k === key).length;
     expect(countFor('defineRouter:cachedElements')).toBe(1);
     expect(countFor('defineRouter:moduleIdsByPrefetchRegExp')).toBe(1);
-  });
-
-  it('exposes request-store APIs from router/server inside an interceptor', async () => {
-    const { handleRequest } = createConfiguredRouter({
-      getConfigs: async () => [dynamicRoute('/')],
-      unstable_interceptors: [
-        async (next) => {
-          unstable_setNonce(`n-${getRequest().headers.get('x-n') ?? ''}`);
-          return next();
-        },
-      ],
-    });
-    const utils = makeUtils();
-    await handleRequest(
-      {
-        type: 'http',
-        pathname: '/',
-        req: new Request('http://localhost/', {
-          headers: { 'x-n': 'abc' },
-        }),
-      },
-      utils,
-    );
-    expect(utils.renderHtml).toHaveBeenCalledWith(
-      expect.any(ReadableStream),
-      expect.anything(),
-      expect.objectContaining({ nonce: 'n-abc' }),
-    );
   });
 });

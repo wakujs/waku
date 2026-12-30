@@ -14,7 +14,6 @@ import {
   requestNotFound,
   requestRedirect,
   requestRefresh,
-  setNonce,
 } from '../src/router/define-router.js';
 import {
   ACTION_LOCATION_HEADER,
@@ -727,21 +726,13 @@ describe('defineRouter route resolver', () => {
     );
   });
 
-  it('runs resolution in the interceptor request scope', async () => {
-    const order: string[] = [];
+  it('runs resolution in the request scope', async () => {
+    const markers: (string | null)[] = [];
     const router = defineRouter({
       resolve: async (path) => {
-        order.push(getRequest().headers.get('marker')!);
+        markers.push(getRequest().headers.get('marker'));
         return path === '/' ? createRouterDefinition('route') : null;
       },
-      unstable_interceptors: [
-        async (next) => {
-          order.push('before');
-          const result = await next();
-          order.push('after');
-          return result;
-        },
-      ],
     });
     await router.handleRequest(
       {
@@ -753,9 +744,7 @@ describe('defineRouter route resolver', () => {
       },
       makeUtils(),
     );
-    expect(order[0]).toBe('before');
-    expect(order.at(-1)).toBe('after');
-    expect(order.slice(1, -1).every((value) => value === 'request')).toBe(true);
+    expect(new Set(markers)).toEqual(new Set(['request']));
   });
 
   it('builds resolved static routes and APIs but caches only immutable parts of mutable routes', async () => {
@@ -1141,12 +1130,6 @@ describe('defineRouter route resolver', () => {
           : null,
       getHas404: async () => false,
       getBuildPaths: async () => ['/search'],
-      unstable_interceptors: [
-        async (next) => {
-          setNonce('request-nonce');
-          return next();
-        },
-      ],
     });
     const utils = makeUtils();
     const response = await router.handleRequest(
@@ -1162,9 +1145,7 @@ describe('defineRouter route resolver', () => {
     expect(utils.renderHtml).not.toHaveBeenCalled();
     expect(utils.renderRsc).not.toHaveBeenCalled();
     expect(render).not.toHaveBeenCalled();
-    expect(utils.renderHtmlFallback).toHaveBeenCalledExactlyOnceWith({
-      nonce: 'request-nonce',
-    });
+    expect(utils.renderHtmlFallback).toHaveBeenCalledExactlyOnceWith();
     const generateDefaultHtml = vi.fn();
     const generateFile = vi.fn();
     await router.handleBuild({
@@ -1253,40 +1234,6 @@ describe('defineRouter route resolver', () => {
     sandbox.__WAKU_ROUTER_PREFETCH__!('/posts/two', (id) => modules.push(id));
     expect(modules).toEqual(['post-module']);
   });
-});
-
-it('uses the declared custom 404 after an interceptor intent without running the gated action', async () => {
-  const router = defineRouter({
-    resolve: async (path, query) =>
-      path === '/404'
-        ? createRouterDefinition('missing:' + query)
-        : createRouterDefinition('protected'),
-    getHas404: async () => true,
-    unstable_interceptors: [
-      async (next) => {
-        requestNotFound();
-        return next();
-      },
-    ],
-  });
-  const utils = makeUtils();
-  const tryAction = vi.fn();
-  await router.handleRequest(
-    {
-      type: 'http',
-      pathname: '/protected',
-      req: new Request('http://localhost/protected?q=one'),
-      tryAction,
-    },
-    utils,
-  );
-  expect(utils.renderHtml).toHaveBeenCalledWith(
-    expect.anything(),
-    expect.anything(),
-    expect.objectContaining({ status: 404 }),
-  );
-  expect(utils.renderRsc.mock.calls[0]![0]['route:/404']).toBe('missing:q=one');
-  expect(tryAction).not.toHaveBeenCalled();
 });
 
 it('leaves cancellation without an intent to Minimal', async () => {

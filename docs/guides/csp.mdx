@@ -44,49 +44,32 @@ const nonceMiddleware = (): MiddlewareHandler =>
 export default nonceMiddleware;
 ```
 
-Behind the scenes, hono generates the `nonce`, passes it to `Content-Security-Policy` headers (you can add more here) and stores it in the `secureHeadersNonce` context. To apply that nonce to Waku's inline scripts, bridge it with a handler interceptor that reads the nonce from Hono's context and calls `unstable_setNonce`. Use `tryGetContext` rather than `getContext`, since interceptors also run at build time where there is no Hono request context.
-
-In managed mode (no `waku.server.tsx`), drop the interceptor in `src/pages/_interceptors/nonce.ts`:
+Behind the scenes, hono generates the `nonce`, passes it to `Content-Security-Policy` headers (you can add more here) and stores it in the `secureHeadersNonce` context. To apply that nonce to Waku's inline scripts, add a [server enhancer](/guides/extensions#add-a-server-enhancer) that reads it from Hono's context and passes it to both HTML renderers:
 
 ```ts
+// ./src/extensions/nonce/server-enhancer.ts
 import { tryGetContext } from 'hono/context-storage';
-import type { HandlerInterceptor } from 'waku/router/server';
-import { unstable_setNonce as setNonce } from 'waku/router/server';
+import type { Unstable_ServerEnhancer as ServerEnhancer } from 'waku/server';
 
-const nonceInterceptor: HandlerInterceptor = (next) => {
-  const nonce = tryGetContext()?.get('secureHeadersNonce');
-  if (typeof nonce === 'string') {
-    setNonce(nonce);
-  }
-  return next();
-};
-
-export default nonceInterceptor;
-```
-
-With a custom `waku.server.tsx` using `createPages`, register the same logic through `createInterceptor`. A custom entry doesn't load `src/middleware` on its own; see [Middleware](/guides/middleware).
-
-```ts
-import { tryGetContext } from 'hono/context-storage';
-import { createPages, unstable_setNonce as setNonce } from 'waku/router/server';
-
-createPages(async ({ createPage, createInterceptor }) => {
-  createInterceptor((next) => {
+const nonceEnhancer: ServerEnhancer = (handlers) => ({
+  ...handlers,
+  handleRequest: (input, utils) => {
     const nonce = tryGetContext()?.get('secureHeadersNonce');
-    if (typeof nonce === 'string') {
-      setNonce(nonce);
+    if (typeof nonce !== 'string') {
+      return handlers.handleRequest(input, utils);
     }
-    return next();
-  });
-  return [
-    // ...pages...
-  ];
+    return handlers.handleRequest(input, {
+      ...utils,
+      renderHtml: (stream, html, options) => utils.renderHtml(stream, html, { ...options, nonce }),
+      renderHtmlFallback: (options) => utils.renderHtmlFallback({ ...options, nonce }),
+    });
+  },
 });
+
+export default nonceEnhancer;
 ```
 
-An interceptor wraps each render in both the request and build phases, so reading the nonce and calling `setNonce` runs inside the render scope where Waku picks it up.
-
-For more on request context and handler interceptors, see [Request Context](/guides/request-context).
+A custom `waku.server.tsx` loads neither file on its own; see [Extensions](/guides/extensions#with-your-own-entry) and [Middleware](/guides/middleware).
 
 ### Pass nonce in `waku.server.tsx`
 
@@ -133,4 +116,4 @@ In the case of SSG, a nonce is not secure because it must be randomly generated 
 
 In production, static pages are also served before middleware runs, so they get no CSP header from it at all, while development sends one. Set headers for static pages at the host, or make the pages dynamic.
 
-For this reason `unstable_setNonce` applies to dynamic (request-time) rendering only and has no effect on statically generated HTML. It must be called from within a render scope such as a handler interceptor; called elsewhere it is a no-op. It currently uses an `unstable_` name and may change.
+For this reason, the server enhancer above changes only `handleRequest`, not `handleBuild`.

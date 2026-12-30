@@ -101,56 +101,57 @@ test.describe(`define-router`, () => {
     }
   });
 
-  test('an interceptor redirect is not replayed after access changes', async ({ page }) => {
+  test('a resolver redirect is not replayed after access changes', async ({ page }) => {
     const readResponseBody = await createFetchResponseReader(page);
     const requests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().includes('/RSC/R/interceptor-cache')) {
+      if (request.url().includes('/RSC/R/gated')) {
         requests.push(request.url());
       }
     });
     await page.setExtraHTTPHeaders({ 'x-waku-test-gate': 'deny' });
     await page.goto(`http://localhost:${port}/`);
     await waitForHydration(page);
-    await page.locator('a[href="/interceptor-cache"]').click({ noWaitAfter: true });
+    await page.locator('a[href="/gated"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('foo-title')).toHaveText('Foo');
 
     await page.setExtraHTTPHeaders({ 'x-waku-test-gate': 'allow' });
     await page.locator('a[href="/"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('home-title')).toHaveText('Home');
-    const response = page.waitForResponse('**/RSC/R/interceptor-cache*');
-    await page.locator('a[href="/interceptor-cache"]').click({ noWaitAfter: true });
+    const response = page.waitForResponse('**/RSC/R/gated*');
+    await page.locator('a[href="/gated"]').click({ noWaitAfter: true });
     await readResponseBody((await response).url());
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Allowed page');
     expect(requests).toHaveLength(2);
-    expect(page.url()).toBe(`http://localhost:${port}/interceptor-cache`);
+    expect(page.url()).toBe(`http://localhost:${port}/gated`);
 
     await page.setExtraHTTPHeaders({ 'x-waku-test-gate': 'deny' });
     await page.locator('a[href="/"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('home-title')).toHaveText('Home');
-    await page.locator('a[href="/interceptor-cache"]').click({ noWaitAfter: true });
+    await page.locator('a[href="/gated"]').click({ noWaitAfter: true });
     await expect(page.getByTestId('foo-title')).toHaveText('Foo');
     expect(requests).toHaveLength(3);
   });
 
-  test('an interceptor can add cookies to the chosen redirect response', async ({ request }) => {
-    const response = await request.get(`http://localhost:${port}/interceptor-cache`, {
+  test('a wrapped handler can add cookies to a redirect response', async ({ request }) => {
+    const response = await request.get(`http://localhost:${port}/gated`, {
       headers: { 'x-waku-test-gate': 'deny' },
       maxRedirects: 0,
     });
     expect(response.status()).toBe(307);
     expect(response.headers().location).toBe('/foo');
     expect(response.headers()['cache-control']).toBe('private, no-store');
-    expect(response.headers()['x-waku-test-interceptor']).toBe('kept');
     expect(
       response
         .headersArray()
         .filter(({ name }) => name.toLowerCase() === 'set-cookie')
         .map(({ value }) => value),
-    ).toEqual(['session=interceptor; HttpOnly; Path=/', 'preferences=compact; Path=/']);
+    ).toEqual(['session=gated; HttpOnly; Path=/', 'preferences=compact; Path=/']);
   });
 
-  test('an interceptor can add cookies to its custom 404 response', async ({ browser }) => {
+  test('a wrapped handler can add cookies and context to a custom 404 response', async ({
+    browser,
+  }) => {
     const context = await browser.newContext({
       javaScriptEnabled: false,
       extraHTTPHeaders: {
@@ -160,15 +161,14 @@ test.describe(`define-router`, () => {
     });
     try {
       const page = await context.newPage();
-      const response = await page.goto(`http://localhost:${port}/interceptor-cache`);
+      const response = await page.goto(`http://localhost:${port}/gated`);
       expect(response?.status()).toBe(404);
       expect(response?.headers()['cache-control']).toBe('private, no-store');
-      expect(response?.headers()['x-waku-test-interceptor']).toBe('kept');
       expect(await context.cookies()).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             name: 'session',
-            value: 'interceptor',
+            value: 'gated',
             httpOnly: true,
           }),
           expect.objectContaining({ name: 'preferences', value: 'compact' }),
@@ -180,21 +180,6 @@ test.describe(`define-router`, () => {
       await context.close();
     }
   });
-
-  for (const gate of ['after', 'after-not-found']) {
-    test(`an intent recorded after next preserves the middleware-owned document (${gate})`, async ({
-      request,
-    }) => {
-      const response = await request.get(`http://localhost:${port}/interceptor-cache`, {
-        headers: { 'x-waku-test-gate': gate },
-        maxRedirects: 0,
-      });
-      expect(response.status()).toBe(200);
-      expect(response.headers().location).toBeUndefined();
-      expect(response.headers()['x-waku-test-interceptor']).toBe('kept');
-      expect(await response.text()).toContain('Allowed page');
-    });
-  }
 
   test('a static action redirect does not become the next visit intent', async ({ page }) => {
     const requests: string[] = [];
@@ -242,26 +227,14 @@ test.describe(`define-router`, () => {
     expect(page.url()).toBe(`http://localhost:${port}/async-cache`);
   });
 
-  test('an interceptor intent preserves ALS in the streamed 404 page', async ({ request }) => {
-    const response = await request.get(`http://localhost:${port}/interceptor-missing`, {
-      headers: { 'x-waku-test-context': 'tenant-a' },
+  test('a cancelled custom 404 returns the generic 404 document', async ({ request }) => {
+    const response = await request.get(`http://localhost:${port}/missing`, {
+      headers: { 'x-waku-test-cancel-404': '1' },
     });
     expect(response.status()).toBe(404);
-    expect(await response.text()).toContain('Scoped Not Found: <!-- -->tenant-a');
+    expect(response.headers()['cache-control']).toBe('private, no-store');
+    expect(await response.text()).toContain('<h1>Not Found</h1>');
   });
-
-  for (const pathname of ['/missing', '/interceptor-missing']) {
-    test(`a cancelled custom 404 for ${pathname} returns the generic 404 document`, async ({
-      request,
-    }) => {
-      const response = await request.get(`http://localhost:${port}${pathname}`, {
-        headers: { 'x-waku-test-cancel-404': '1' },
-      });
-      expect(response.status()).toBe(404);
-      expect(response.headers()['cache-control']).toBe('private, no-store');
-      expect(await response.text()).toContain('<h1>Not Found</h1>');
-    });
-  }
 
   test('foo', async ({ page }) => {
     await page.goto(`http://localhost:${port}/foo`);

@@ -83,17 +83,15 @@ The server caches immutable named elements. It reuses immutable `route` content 
 
 Immutable and cached sources produce content only. Their factories and nested
 components must not call `requestRedirect()` or `requestNotFound()`. Put routing
-decisions in dynamic sources, server functions, or runtime handler interceptors
-(the `unstable_interceptors` option) before `next()`.
+decisions in `resolve`, dynamic sources, or server functions.
 
 If a source factory throws, including calling `unstable_cancelRender()`, its
 result is not cached. A factory cancellation during a build fails the build.
 Use dynamic sources for request-dependent or retryable rendering.
 
 A route whose sources are all immutable can be reused by the client without a
-request, whether or not those sources have a `cacheKey`. Handler interceptors do
-not prevent this reuse. A decision that must run on each visit requires a dynamic
-route.
+request, whether or not those sources have a `cacheKey`. A decision that must run
+on each visit requires a dynamic route.
 
 Additional IDs must not start with `_`, a capital letter, or `route:`; these names are reserved for Minimal and Router metadata.
 
@@ -132,8 +130,8 @@ a response with a path-only `Location` header for a redirect, as in
 [Redirects and Not Found](/guides/redirects-and-not-found#redirect-from-server-code),
 or a response with status `404` for missing data. `requestRedirect()` and `requestNotFound()` are not
 supported inside API handlers; they serve dynamic React rendering and server
-function calls. An intent recorded during runtime route resolution, or by a
-handler interceptor before `next()`, is applied before starting the API handler.
+function calls. An intent recorded during runtime route resolution is applied
+before starting the API handler.
 
 Route params are caller-owned: match and capture them in `resolve`, then close over them in the handler or element source. Use `getRequest` from `waku/router/server` to inspect the request during resolution or rendering.
 
@@ -211,7 +209,7 @@ export default adapter(
 
 A route or an independently requested element belongs to the first router that resolves it. The build fails when two routers list the same build path or element ID. A catch-all or dynamic route should be in the last router, or it would take routes meant for the routers after it.
 
-The routers share element IDs and cache keys, so an ID such as `root` or `layout:/`, or a `cacheKey`, must render the same content in every router that defines it. In the example, both routers use Waku's default root. If you add `src/pages/_root.tsx`, also pass its component to `createRoot` in `createPages`, so both routers render the same `root`. Handler interceptors from every router wrap every request, in router order. If one router's `initialize` fails, the next request runs every router's `initialize` again, so each must be safe to rerun; those of `createPages` and `fsRouter` are.
+The routers share element IDs and cache keys, so an ID such as `root` or `layout:/`, or a `cacheKey`, must render the same content in every router that defines it. In the example, both routers use Waku's default root. If you add `src/pages/_root.tsx`, also pass its component to `createRoot` in `createPages`, so both routers render the same `root`. If one router's `initialize` fails, the next request runs every router's `initialize` again, so each must be safe to rerun; those of `createPages` and `fsRouter` are.
 
 Generated types from `fsRouter` cover only the file routes.
 

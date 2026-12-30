@@ -15,6 +15,7 @@ import {
 import { ROUTER_METADATA } from './build-metadata.js';
 import { getRouterPrefetchCode } from './client-code.js';
 import { createElementCache, getElementCacheId } from './element-cache.js';
+import { runWithRouterStore } from './request-store.js';
 import { validateRouteElementIds } from './route-entries.js';
 import type {
   Resolve,
@@ -89,13 +90,11 @@ export function createBuildHandler({
   getBuildPaths,
   getBuildElementIds,
   routeEntries,
-  runHandled,
 }: {
   resolve: Resolve;
   getBuildPaths: (() => Promise<Iterable<BuildPath>>) | undefined;
   getBuildElementIds: (() => Promise<Iterable<BuildElementId>>) | undefined;
   routeEntries: ReturnType<typeof createRouteEntries>;
-  runHandled: <T>(req: Request, fn: () => Promise<T>) => Promise<T>;
 }): HandleBuild {
   return async (utils) => {
     const cachedElements: Record<string, string> = {};
@@ -152,7 +151,7 @@ export function createBuildHandler({
       const routePath = url.pathname;
       const req = new Request(url);
       runTask(() =>
-        runHandled(req, async () => {
+        runWithRouterStore({ req }, async () => {
           const resolved = target?.routerDefinition ?? (await resolve(routePath, ''));
           if (!resolved) {
             throw new Error('Build path did not resolve: ' + routePath);
@@ -238,7 +237,7 @@ export function createBuildHandler({
             const [payload, htmlPayload] = stream.tee();
             await utils.generateFile(rscFileName, payload);
             htmlTasks.push((prefetchCode) =>
-              runHandled(req, async () => {
+              runWithRouterStore({ req }, async () => {
                 const response = await utils.renderHtml(
                   htmlPayload,
                   <INTERNAL_ServerRouter route={{ path: routePath, query: '', hash: '' }} />,
@@ -273,7 +272,7 @@ export function createBuildHandler({
         const sliceFileName = utils.rscPathToFileName(decodeURIComponent(rscPath));
         claimFiles(id, [sliceFileName]);
         const req = new Request(new URL(sliceFileName, 'http://localhost:3000'));
-        return runHandled(req, async () => {
+        return runWithRouterStore({ req }, async () => {
           const entries = await routeEntries.getEntriesForElement(id, cache, source);
           if (!entries) {
             throw new Error('Build element did not resolve: ' + id);

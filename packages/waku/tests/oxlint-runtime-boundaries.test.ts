@@ -353,12 +353,12 @@ test('router implementations use the public API of the layer below', () => {
         },
         {
           file,
-          code: `import type { defineRouter } from '${specifier}';\nexport type Interceptor = NonNullable<Parameters<typeof defineRouter>[0]['unstable_interceptors']>[number];\n`,
+          code: `import type { defineRouter } from '${specifier}';\nexport type Options = Parameters<typeof defineRouter>[0];\n`,
           rules: [],
         },
         {
           file,
-          code: `export type { HandlerInterceptor } from '${specifier}';\n`,
+          code: `export type { RouterOptions } from '${specifier}';\n`,
           rules: ['eslint(no-restricted-imports)'],
         },
         createImportCase(file, 'router/define-router.tsx', ['eslint(no-restricted-imports)']),
@@ -370,7 +370,7 @@ test('router implementations use the public API of the layer below', () => {
         },
         {
           file,
-          code: `import type { HandlerInterceptor } from '${specifier}';\nexport type Interceptor = HandlerInterceptor;\n`,
+          code: `import type { RouterOptions } from '${specifier}';\nexport type Options = RouterOptions;\n`,
           rules: ['eslint(no-restricted-imports)'],
         },
         {
@@ -396,7 +396,7 @@ test('router implementations use the public API of the layer below', () => {
     },
     {
       file: 'router/fs-router.ts',
-      code: "export type { CreateApi, CreateInterceptor, CreatePage } from './create-pages.js';\n",
+      code: "export type { CreateApi, CreatePage } from './create-pages.js';\n",
       rules: [],
     },
     createImportCase('router/fs-router.ts', 'router/create-pages.tsx', [

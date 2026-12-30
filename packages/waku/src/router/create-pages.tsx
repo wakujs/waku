@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 import { Children_UNSTABLE as Children, Slot_UNSTABLE as Slot } from 'waku/minimal/client';
 import { ErrorBoundary } from '../router/client.js';
-import type { ApiHandler, HandlerInterceptor, RuntimeConfig } from './create-pages-utils/config.js';
+import type { ApiHandler, RuntimeConfig } from './create-pages-utils/config.js';
 import type {
   AnyPage,
   GetSlugs,
@@ -420,8 +420,6 @@ export type CreateRoot = (
       },
 ) => void;
 
-export type CreateInterceptor = (interceptor: HandlerInterceptor) => void;
-
 const DefaultRoot = ({ children }: { children: ReactNode }) => (
   <ErrorBoundary>
     <html>
@@ -514,7 +512,6 @@ export function createPages<AllPages extends (AnyPage | ReturnType<CreateLayout>
     createRoot: CreateRoot;
     createApi: CreateApi;
     createSlice: CreateSlice;
-    createInterceptor: CreateInterceptor;
   }) => Promise<AllPages>,
   options?: {
     unstable_skipBuild?: (routePath: string) => boolean;
@@ -880,14 +877,6 @@ export function createPages<AllPages extends (AnyPage | ReturnType<CreateLayout>
     });
   };
 
-  const interceptors: HandlerInterceptor[] = [];
-  const createInterceptor: CreateInterceptor = (interceptor) => {
-    if (configured) {
-      throw new Error('createInterceptor no longer available');
-    }
-    interceptors.push(interceptor);
-  };
-
   let ready: Promise<AllPages | void> | undefined;
   const configure = async () => {
     if (!configured && !ready) {
@@ -897,7 +886,6 @@ export function createPages<AllPages extends (AnyPage | ReturnType<CreateLayout>
         createRoot,
         createApi,
         createSlice,
-        createInterceptor,
       });
       await ready;
 
@@ -1220,7 +1208,6 @@ export function createPages<AllPages extends (AnyPage | ReturnType<CreateLayout>
     ...(options?.unstable_skipBuild && {
       unstable_skipBuild: options.unstable_skipBuild,
     }),
-    unstable_interceptors: interceptors,
   });
 
   return definedRouter as typeof definedRouter & {

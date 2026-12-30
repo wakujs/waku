@@ -94,41 +94,21 @@ test('returns an HTTP rejection without encoding it in Flight', async () => {
   expect(await processRequest(new Request('https://app.example/page'))).toBe(rejected);
 });
 
-test.each(['resolver', 'interceptor'] as const)(
-  'falls back to HTTP 404 when the custom 404 cancels after an intent from the %s',
-  async (origin) => {
-    const resolve = vi.fn(async (pathname: string) => {
-      if (pathname === '/404' || origin === 'resolver') {
-        requestNotFound();
-        cancelRender();
-      }
-      return null;
-    });
-    const router = unstable_defineRouter({
-      resolve,
-      getHas404: async () => true,
-      unstable_interceptors:
-        origin === 'interceptor'
-          ? [
-              async (next) => {
-                requestNotFound();
-                return next();
-              },
-            ]
-          : [],
-    });
-    const response = await runtime(router.handleRequest).processRequest(
-      new Request('https://app.example/account'),
-    );
+test('falls back to HTTP 404 when the custom 404 cancels after an intent', async () => {
+  const resolve = vi.fn(async (_pathname: string) => {
+    requestNotFound();
+    return cancelRender();
+  });
+  const router = unstable_defineRouter({ resolve, getHas404: async () => true });
+  const response = await runtime(router.handleRequest).processRequest(
+    new Request('https://app.example/account'),
+  );
 
-    expect(response?.status).toBe(404);
-    expect(response?.headers.get('cache-control')).toBe('private, no-store');
-    expect(await response?.text()).toContain('<h1>Not Found</h1>');
-    expect(resolve.mock.calls.map(([pathname]) => pathname)).toEqual(
-      origin === 'resolver' ? ['/account', '/404'] : ['/404'],
-    );
-  },
-);
+  expect(response?.status).toBe(404);
+  expect(response?.headers.get('cache-control')).toBe('private, no-store');
+  expect(await response?.text()).toContain('<h1>Not Found</h1>');
+  expect(resolve.mock.calls.map(([pathname]) => pathname)).toEqual(['/account', '/404']);
+});
 
 test.each(['cancellation', 'error'])(
   'does not replace an unhandled custom 404 %s with the generic fallback',
@@ -142,17 +122,12 @@ test.each(['cancellation', 'error'])(
           }
           throw new Error('custom 404 failed');
         }
+        if (failure === 'error') {
+          requestNotFound();
+        }
         return null;
       },
       getHas404: async () => true,
-      unstable_interceptors: [
-        async (next) => {
-          if (failure === 'error') {
-            requestNotFound();
-          }
-          return next();
-        },
-      ],
     });
     const response = await runtime(router.handleRequest).processRequest(
       new Request('https://app.example/account'),
