@@ -61,6 +61,9 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         };
       },
     },
+    configResolved(viteConfig) {
+      privatePaths.push(...resolvePrivatePaths(viteConfig.root));
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = URL.parse(req.url ?? '', 'http://localhost');

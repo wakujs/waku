@@ -11,8 +11,8 @@ const reportModuleError = async (
   file: string,
   source: string,
   privateDir = 'private',
-  linkTarget?: string,
-  rootLink = '',
+  links: Record<string, string> = {},
+  configuredRoot = '.',
 ) => {
   const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), 'waku-dev-error-')));
   // macOS keeps temporary folders under `/private`, so the root can have the name of privateDir
@@ -20,27 +20,24 @@ const reportModuleError = async (
   const osPath = path.join(root, file);
   mkdirSync(path.dirname(osPath), { recursive: true });
   writeFileSync(osPath, source);
-  const configuredRoot = path.join(root, rootLink);
   mkdirSync(root, { recursive: true });
-  if (rootLink) {
-    mkdirSync(path.dirname(configuredRoot), { recursive: true });
-    symlinkSync(root, configuredRoot, 'junction');
+  for (const [link, target] of Object.entries(links)) {
+    mkdirSync(path.dirname(path.join(root, link)), { recursive: true });
+    symlinkSync(path.join(root, target), path.join(root, link), 'junction');
   }
-  if (linkTarget) {
-    symlinkSync(path.join(root, linkTarget), path.join(configuredRoot, privateDir), 'junction');
-  }
+  const vite = { root: path.join(root, configuredRoot) };
+  const cwd = process.cwd();
+  process.chdir(path.dirname(vite.root));
   const server = await createServer({
-    root: configuredRoot,
+    root: vite.root,
     configFile: false,
     logLevel: 'silent',
     server: { middlewareMode: true, ws: false },
-    plugins: [
-      rsc({ serverHandler: false }),
-      devErrorPlugin({ privateDir, vite: { root: configuredRoot } }),
-    ],
+    plugins: [rsc({ serverHandler: false }), devErrorPlugin({ privateDir, vite })],
   });
   onTestFinished(async () => {
     await server.close();
+    process.chdir(cwd);
     rmSync(tempDir, { recursive: true, force: true });
   });
   const sendToBrowser = vi.spyOn(server.environments.client.hot, 'send');
@@ -84,19 +81,41 @@ test('sends a compile error without terminal colors', async () => {
   expect(JSON.stringify(payload)).not.toContain('\\u001b');
 });
 
-test.each([
-  ['private/secret.ts', 'private', undefined, undefined],
-  ['private/secret.mjs', 'private', undefined, undefined],
-  ['../app-secrets/secret.ts', '../app-secrets', undefined, undefined],
-  ['../../store/secret.ts', 'private', '../../store', undefined],
-  ['../../store/secret.ts', '../secrets', '../../store', '../../links/app'],
-])('keeps the source of %s from the browser', async (file, privateDir, linkTarget, rootLink) => {
+test.each<[string, string, Record<string, string>?, string?]>([
+  ['private/secret.ts', 'private'],
+  ['private/secret.mjs', 'private'],
+  ['../app-secrets/secret.ts', '../app-secrets'],
+  ['../../store/secret.ts', 'private', { private: '../../store' }],
+  [
+    '../../store/secret.ts',
+    '../secrets',
+    { '../../links/app': '.', '../secrets': '../../store' },
+    '../../links/app',
+  ],
+  [
+    '../../links/store/secret.ts',
+    '../secrets',
+    { '../../links/app': '.', '../../links/secrets': '../../links/store' },
+    '../../links/app',
+  ],
+])('keeps the source of %s from the browser', async (file, privateDir, links, configuredRoot) => {
   const payload = await reportModuleError(
     file,
     'export const secret = 1 +;',
     privateDir,
-    linkTarget,
-    rootLink,
+    links,
+    configuredRoot,
+  );
+  expect(payload.err.message).toContain('See the terminal');
+  expect(JSON.stringify(payload)).not.toContain('secret = 1');
+});
+
+test('keeps an error thrown in a folder that privateDir links to from the browser', async () => {
+  const payload = await reportModuleError(
+    'src/server/secret.ts',
+    "throw new Error('secret = 1');",
+    'private',
+    { private: 'src/server' },
   );
   expect(payload.err.message).toContain('See the terminal');
   expect(JSON.stringify(payload)).not.toContain('secret = 1');

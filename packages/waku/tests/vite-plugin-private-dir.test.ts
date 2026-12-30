@@ -189,6 +189,25 @@ test('denies a custom privateDir only', async () => {
   expect(isFileLoadingAllowed(config as never, `${root}/src/secrets/hi.txt`)).toBe(true);
 });
 
+test('refuses client imports from privateDir in a root that a later plugin sets', async () => {
+  const laterRoot = `${root}/src`;
+  mkdirSync(`${laterRoot}/private`);
+  writeFileSync(`${laterRoot}/private/secret.ts`, 'export const secret = 1;');
+  const laterRootServer = await createServer(
+    inlineConfig({
+      server: { middlewareMode: true, ws: false },
+      plugins: [
+        privateDirPlugin({ privateDir: 'private' }),
+        { name: 'later-root', config: { order: 'post', handler: () => ({ root: laterRoot }) } },
+      ],
+    }),
+  );
+  onTestFinished(() => laterRootServer.close());
+  await expect(
+    laterRootServer.environments.client.transformRequest('/private/secret.ts'),
+  ).rejects.toThrow('Load private directory in client side is not allowed');
+});
+
 test('refuses an absolute privateDir', () => {
   expect(() => privateDirPlugin({ privateDir: `${root}/private` })).toThrow(
     'privateDir must be relative to the project root',

@@ -28,9 +28,10 @@ import.meta.hot.send('waku:dev-error');
     configureServer(server) {
       const { client, rsc } = server.environments;
       const { root } = server.config;
-      const realPrivateDirs = [root, path.resolve(vite?.root ?? '')].map((base) =>
-        path.relative(root, resolveRealPath(path.join(base, privateDir))),
-      );
+      const realPrivateDirs = [root, path.resolve(vite?.root ?? '')].flatMap((base) => {
+        const osPath = resolveRealPath(path.join(base, privateDir));
+        return [path.relative(root, osPath), path.relative(process.cwd(), osPath)];
+      });
       const privatePaths = [privateDir, ...realPrivateDirs].map(
         (dir) => joinPath(normalizePath(dir)).replace(/^(\.\.\/)+/, '') + '/',
       );
