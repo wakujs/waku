@@ -119,6 +119,8 @@ Configure your `wrangler.jsonc` to point to the server entry:
 
 See [Cloudflare's documentation](https://developers.cloudflare.com/workers/wrangler/configuration/) for more information on configuring `wrangler.jsonc`.
 
+If you set `vite.root`, keep `wrangler.jsonc` and `.env` in the directory where Waku runs, and pass the path from `vite.root` to the plugin, as in `cloudflare({ configPath: '../wrangler.jsonc' })`. `main` then needs its file extension, as in `./app/src/waku.server.tsx`, and an edit of `wrangler.jsonc` needs a restart of `waku dev`.
+
 After setting up, run `waku build` to build and `npx wrangler dev` to test locally, or `npx wrangler deploy` to deploy.
 
 ## Notes on Cloudflare's workerd Runtime

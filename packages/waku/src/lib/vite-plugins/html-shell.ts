@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
+import { joinPath } from '../utils-isomorphic/path.js';
 
 export function htmlShellPlugin(): Plugin {
   let server: ViteDevServer | undefined;
@@ -28,10 +29,10 @@ export function htmlShellPlugin(): Plugin {
     async resolveId(source, _importer, _options) {
       if (source === 'index.html') {
         // this resolve is called as fallback only when Vite didn't find an actual file `index.html`
-        // we need to keep exact same name to have `index.html` as an output file.
+        // Vite names the output file after its path from the root.
         assert(this.environment.name === 'client');
         assert(this.environment.mode === 'build');
-        return source;
+        return joinPath(this.environment.config.root, 'index.html');
       }
       if (source === 'virtual:vite-rsc-waku/html-shell') {
         assert(this.environment.name === 'ssr');
@@ -39,16 +40,17 @@ export function htmlShellPlugin(): Plugin {
       }
     },
     async load(id) {
-      if (id === 'index.html') {
+      const indexHtmlFile = joinPath(this.environment.config.root, 'index.html');
+      if (id === indexHtmlFile && !fs.existsSync(indexHtmlFile)) {
         return `<html><body></body></html>`;
       }
       if (id === '\0virtual:vite-rsc-waku/html-shell') {
         let html = `<html><body></body></html>`;
         if (this.environment.mode === 'dev') {
-          if (fs.existsSync('index.html')) {
+          if (fs.existsSync(indexHtmlFile)) {
             // TODO: inline script not invalidated properly?
-            this.addWatchFile(path.resolve('index.html'));
-            html = fs.readFileSync('index.html', 'utf-8');
+            this.addWatchFile(indexHtmlFile);
+            html = fs.readFileSync(indexHtmlFile, 'utf-8');
             html = await server!.transformIndexHtml('/', html);
           }
         } else {

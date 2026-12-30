@@ -4,7 +4,7 @@
 
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { SRC_PAGES } from '../constants.js';
 import { detectFsRouterUsage, generateFsRouterTypes } from '../vite-plugins/fs-router-typegen.js';
 import { loadConfig, loadDotEnv } from './loader.js';
@@ -30,7 +30,7 @@ Subcommands:
 
 const runTypegen = async () => {
   const config = await loadConfig();
-  const srcDir = join(process.cwd(), config.srcDir);
+  const srcDir = resolve(config.vite?.root ?? '', config.srcDir);
   const pagesDir = join(srcDir, SRC_PAGES);
 
   if (!existsSync(pagesDir)) {
