@@ -102,7 +102,7 @@ const startDevServer = async (
   const configPaths = configFiles.map((file) => path.resolve(file));
   const handleConfigChange = async (changedFile: string) => {
     if (configPaths.includes(changedFile)) {
-      console.log(`Waku configuration file changed, restarting server...`);
+      console.log(`${path.basename(changedFile)} changed, restarting server...`);
       await handleServerRestart(host, port, server);
     }
   };
