@@ -39,7 +39,8 @@ test('generates the route types in vite.root', () => {
   mkdirSync(path.join(cwd, 'app/src/pages'), { recursive: true });
   writeFileSync(path.join(cwd, 'app/src/pages/index.tsx'), 'export default () => null;');
 
-  spawnSync(process.execPath, [cli, 'router', 'typegen'], { cwd });
+  const { status } = spawnSync(process.execPath, [cli, 'router', 'typegen'], { cwd });
 
+  expect(status).toBe(0);
   expect(existsSync(path.join(cwd, 'app/src/pages.gen.ts'))).toBe(true);
 });

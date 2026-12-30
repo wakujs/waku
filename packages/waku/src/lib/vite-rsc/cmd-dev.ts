@@ -72,7 +72,6 @@ const startDevServer = async (
   };
   const server = await vite.createServer({
     configFile: false,
-    envDir: process.cwd(),
     plugins: [
       {
         name: 'waku:defer-restart',

@@ -75,7 +75,8 @@ export function combinedPlugins(config: Required<Config>): PluginOption {
     {
       name: 'waku:vite-plugins:root',
       enforce: 'pre',
-      config: () => (config.vite?.root ? { root: config.vite.root } : undefined),
+      config: () =>
+        config.vite?.root ? { root: config.vite.root, envDir: process.cwd() } : undefined,
     },
     extraPlugins(config),
     ...excludeOverriddenPlugins(config, ourPlugins),
