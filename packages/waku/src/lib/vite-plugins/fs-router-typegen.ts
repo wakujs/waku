@@ -4,7 +4,11 @@ import { parse, transformWithOxc } from 'vite';
 import type { Plugin } from 'vite';
 // Layering rule: src/lib must not import src modules outside src/lib.
 // Exception: typegen must share fsRouter's path conventions.
-import { getGrouplessPath, isIgnoredPath } from '../../router/isomorphic-utils/route-path.js';
+import {
+  getGrouplessPath,
+  isIgnoredPath,
+  unescapeUnderscores,
+} from '../../router/isomorphic-utils/route-path.js';
 import { EXTENSIONS, SRC_PAGES, SRC_SERVER_ENTRY } from '../constants.js';
 import { joinPath } from '../utils-isomorphic/path.js';
 
@@ -211,20 +215,20 @@ export async function generateFsRouterTypes(srcPath: string, opts?: FsRouterDirs
       } else if (filePath.endsWith('/_layout.tsx')) {
         const path = filePath.slice(0, -'/_layout.tsx'.length);
         layoutInfo.push({
-          path: getGrouplessPath(path) || '/',
+          path: getGrouplessPath(unescapeUnderscores(path)) || '/',
           src,
           hasGetConfig,
         });
       } else if (filePath.endsWith('/index.tsx')) {
         const path = filePath.slice(0, -'/index.tsx'.length);
         fileInfo.push({
-          path: getGrouplessPath(path) || '/',
+          path: getGrouplessPath(unescapeUnderscores(path)) || '/',
           src,
           hasGetConfig,
         });
       } else {
         fileInfo.push({
-          path: getGrouplessPath(filePath.replace('.tsx', '')),
+          path: getGrouplessPath(unescapeUnderscores(filePath.replace('.tsx', ''))),
           src,
           hasGetConfig,
         });

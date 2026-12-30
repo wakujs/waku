@@ -336,6 +336,12 @@ pages/
 │   ├── ...          // 👈🏼 ignored
 ```
 
+#### Reserved names
+
+File and directory names that start with `_` are reserved in `src/pages`, at any depth. Waku uses `_layout`, `_root` and the ignored directories above, and `_api` and `_slices` directly in `src/pages`. Any other name fails with an error, so that future versions can add names without changing your routes.
+
+For a path segment that starts with `_`, write two underscores: `pages/__status.tsx` is routed to `/_status`, `pages/blog/__drafts.tsx` to `/blog/_drafts`, and `pages/_api/__health.ts` to `/_health`.
+
 ### Router paths type safety
 
 Import `PageProps` from `waku/router` for type-safe access to route parameters (as shown in the examples above). The type provides `path`, the segment parameters in `params`, and, on dynamic pages, `query`:
