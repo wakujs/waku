@@ -19,8 +19,13 @@ const GLOB_SYMBOLS_RE = /(?<!\\)([()[\]{}*?|]|^!|[!+@](?=\()|\\(?![()[\]{}!*+?@|
 
 const escapeGlob = (filePath: string) => filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
 
-const resolveRealPath = (osPath: string) =>
-  fs.existsSync(osPath) ? fs.realpathSync.native(osPath) : osPath;
+export function resolveRealPath(osPath: string) {
+  try {
+    return fs.realpathSync.native(osPath);
+  } catch {
+    return osPath;
+  }
+}
 
 export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin {
   if (path.isAbsolute(privateDir)) {
@@ -28,10 +33,11 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
   }
   // Vite uses real paths, but a `/@fs/` request can also name the configured one
   const resolvePrivatePaths = (root: string) => {
+    const osPathInRealRoot = path.join(resolveRealPath(root), privateDir);
     const osPaths = [
       path.join(root, privateDir),
-      path.join(resolveRealPath(root), privateDir),
-      resolveRealPath(path.join(root, privateDir)),
+      osPathInRealRoot,
+      resolveRealPath(osPathInRealRoot),
     ];
     return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
   };

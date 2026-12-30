@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import rsc from '@vitejs/plugin-rsc';
@@ -7,13 +7,22 @@ import { createServer, isRunnableDevEnvironment, normalizePath } from 'vite';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { devErrorPlugin } from '../src/lib/vite-plugins/dev-error.js';
 
-const reportModuleError = async (file: string, source: string, privateDir = 'private') => {
+const reportModuleError = async (
+  file: string,
+  source: string,
+  privateDir = 'private',
+  linkTarget?: string,
+) => {
   const tempDir = realpathSync(mkdtempSync(path.join(tmpdir(), 'waku-dev-error-')));
   // macOS keeps temporary folders under `/private`, so the root can have the name of privateDir
   const root = normalizePath(path.join(tempDir, 'private/app'));
   const osPath = path.join(root, file);
   mkdirSync(path.dirname(osPath), { recursive: true });
   writeFileSync(osPath, source);
+  if (linkTarget) {
+    mkdirSync(root, { recursive: true });
+    symlinkSync(path.join(root, linkTarget), path.join(root, privateDir), 'junction');
+  }
   const server = await createServer({
     root,
     configFile: false,
@@ -67,11 +76,17 @@ test('sends a compile error without terminal colors', async () => {
 });
 
 test.each([
-  ['private/secret.ts', 'private'],
-  ['private/secret.mjs', 'private'],
-  ['../app-secrets/secret.ts', '../app-secrets'],
-])('keeps the source of %s from the browser', async (file, privateDir) => {
-  const payload = await reportModuleError(file, 'export const secret = 1 +;', privateDir);
+  ['private/secret.ts', 'private', undefined],
+  ['private/secret.mjs', 'private', undefined],
+  ['../app-secrets/secret.ts', '../app-secrets', undefined],
+  ['../../store/secret.ts', 'private', '../../store'],
+])('keeps the source of %s from the browser', async (file, privateDir, linkTarget) => {
+  const payload = await reportModuleError(
+    file,
+    'export const secret = 1 +;',
+    privateDir,
+    linkTarget,
+  );
   expect(payload.err.message).toContain('See the terminal');
   expect(JSON.stringify(payload)).not.toContain('secret = 1');
 });
