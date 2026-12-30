@@ -13,7 +13,9 @@ import {
   privateDirPlugin,
 } from '../src/lib/vite-plugins/private-dir.js';
 
-const root = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku (private) [dir]+')));
+const root = normalizePath(
+  realpathSync.native(mkdtempSync(path.join(tmpdir(), 'waku (private) [dir]+'))),
+);
 const inlineConfig = (overrides: InlineConfig = {}): InlineConfig => ({
   root,
   configFile: false,
@@ -97,19 +99,18 @@ test('refuses files under privateDir however the request names them', async () =
 });
 
 test('refuses files under privateDir when the root is a symbolic link', async () => {
-  const realRoot = realpathSync.native(root);
   const link = `${root}-link`;
   symlinkSync(root, link, 'junction');
   onTestFinished(() => rmSync(link));
   const linkServer = await createServer(
-    inlineConfig({ root: link, server: { host: '127.0.0.1', fs: { allow: [link, realRoot] } } }),
+    inlineConfig({ root: link, server: { host: '127.0.0.1', fs: { allow: [link, root] } } }),
   );
   onTestFinished(() => linkServer.close());
   await linkServer.listen();
   const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
   for (const rawPath of [
     '/private/hi.txt',
-    `/@fs${pathToFileURL(realRoot).pathname}/private/hi.txt`,
+    `/@fs${pathToFileURL(root).pathname}/private/hi.txt`,
     `/@fs${pathToFileURL(link).pathname}/private/hi.txt`,
   ]) {
     expect(await requestStatus(rawPath, linkPort), rawPath).toBe(403);
