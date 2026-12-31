@@ -51,7 +51,6 @@ const startRscServer = async (overrides: InlineConfig = {}) => {
   mkdirSync(`${rscRoot}/src`);
   writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
   writeFileSync(`${rscRoot}/src/page.ts`, 'export const page = 1;');
-  symlinkSync(`${rscRoot}/private/secret.ts`, `${rscRoot}/src/linked-secret.ts`);
   const rscServer = await createServer({
     root: rscRoot,
     configFile: false,
@@ -276,6 +275,7 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
   const { rscRoot, rscServer, rscPort } = await startRscServer({
     resolve: { preserveSymlinks: true },
   });
+  symlinkSync(`${rscRoot}/private/secret.ts`, `${rscRoot}/src/linked-secret.ts`);
   const requestSourceMapStatus = async (file: string) => {
     const environment = rscServer.environments.rsc!;
     const id = (await environment.pluginContainer.resolveId(file))!.id;

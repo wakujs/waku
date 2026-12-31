@@ -41,10 +41,10 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
   };
   let privatePaths: string[];
   const isPrivate = (id: string): boolean => {
+    const idWithoutQuery = id.replace(/[?#].*$/s, '');
     const parent = path.posix.dirname(id);
     return (
-      // `?` and `#` start the query of a module ID, but a file name can contain them too
-      [id, id.replace(/[?#].*$/s, '')].some((filePath) => {
+      [...new Set([id, idWithoutQuery])].some((filePath) => {
         const realPath = normalizePath(resolveRealPath(filePath)) + '/';
         return privatePaths.some((privatePath) => realPath.startsWith(privatePath));
       }) ||
