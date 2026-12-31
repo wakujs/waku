@@ -9,7 +9,7 @@ import { injectRSCPayload } from 'rsc-html-stream/server';
 import clientEnhancer from 'virtual:vite-rsc-waku/client-enhancer';
 import htmlShell from 'virtual:vite-rsc-waku/html-shell';
 import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
-// Allowed import from outside src/lib: SSR must share Minimal's slot context and payload adoption.
+// src/lib must not import from outside itself. Exception: SSR must share Minimal's slot context and payload adoption.
 import { INTERNAL_ServerRoot, INTERNAL_adoptElements } from '../../minimal/client-runtime.js';
 import { hasRenderCancellationDigest } from '../utils-isomorphic/render-cancellation.js';
 import { batchReadableStream } from '../utils-isomorphic/stream.js';

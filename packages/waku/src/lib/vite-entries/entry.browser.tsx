@@ -1,5 +1,5 @@
 import { setServerCallback } from '@vitejs/plugin-rsc/browser';
-// Allowed import from outside src/lib: bootstrap must share Minimal's server function runtime.
+// src/lib must not import from outside itself. Exception: bootstrap must share Minimal's server function runtime.
 import { callServerRsc } from '../../minimal/client-runtime.js';
 setServerCallback(callServerRsc);
 

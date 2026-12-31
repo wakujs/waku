@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readdir, writeFile } from 'node:fs/promises';
 import { parse, transformWithOxc } from 'vite';
 import type { Plugin } from 'vite';
-// Allowed import from outside src/lib: typegen must share fsRouter's path conventions.
+// src/lib must not import from outside itself. Exception: typegen must share fsRouter's path conventions.
 import {
   getGrouplessPath,
   isIgnoredPath,

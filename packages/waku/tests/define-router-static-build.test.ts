@@ -197,7 +197,6 @@ describe('define-router handleBuild', () => {
   });
 
   it('caches static slices reachable only from a dynamic-path route', async () => {
-    // The slice is pre-built even when only slug or wildcard routes reference it.
     const sliceRenderer = vi.fn(async () => null);
     const { handleBuild } = createConfiguredRouter({
       getConfigs: async () => [
