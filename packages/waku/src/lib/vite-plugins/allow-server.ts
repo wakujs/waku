@@ -8,12 +8,7 @@ type VariableDeclaration = BodyItem & {
   type: 'VariableDeclaration';
 };
 type VariableDeclarator = VariableDeclaration['declarations'][number];
-type ImportDeclaration = BodyItem & {
-  type: 'ImportDeclaration';
-};
-type ImportSpecifier = ImportDeclaration['specifiers'][number] & {
-  type: 'ImportSpecifier';
-};
+type BindingPattern = VariableDeclarator['id'];
 type ExportNamedDeclaration = BodyItem & {
   type: 'ExportNamedDeclaration';
 };
@@ -34,11 +29,6 @@ const isNode = (value: unknown): value is AstNode =>
 const isNodeWithRange = (node: AstNode): node is AstNode & { start: number; end: number } =>
   typeof (node as { start?: unknown })?.start === 'number' &&
   typeof (node as { end?: unknown })?.end === 'number';
-
-const getImportedName = (specifier: ImportSpecifier) =>
-  specifier.imported.type === 'Identifier'
-    ? specifier.imported.name
-    : String(specifier.imported.value);
 
 const getExportedName = (specifier: ExportSpecifier) =>
   specifier.exported.type === 'Identifier'
@@ -74,6 +64,50 @@ const getDeclarationId = (item: BodyItem) =>
   item.id?.type === 'Identifier' &&
   item.id;
 
+const isPropertyName = (node: AstNode, field: string) =>
+  (field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
+  !(node as { computed?: boolean }).computed;
+
+const getBindingNames = (pattern: BindingPattern): string[] => {
+  switch (pattern.type) {
+    case 'Identifier':
+      return [pattern.name];
+    case 'ObjectPattern':
+      return pattern.properties.flatMap((property) =>
+        getBindingNames(property.type === 'RestElement' ? property.argument : property.value),
+      );
+    case 'ArrayPattern':
+      return pattern.elements.flatMap((element) =>
+        element ? getBindingNames(element.type === 'RestElement' ? element.argument : element) : [],
+      );
+    case 'AssignmentPattern':
+      return getBindingNames(pattern.left);
+  }
+};
+
+const getDeclaredNames = (stmt: BodyItem): string[] => {
+  if (stmt.type === 'ImportDeclaration') {
+    return stmt.specifiers.map((s) => s.local.name);
+  }
+  if (stmt.type === 'VariableDeclaration') {
+    return stmt.declarations.flatMap((d) => getBindingNames(d.id));
+  }
+  const declId = getDeclarationId(stmt);
+  return declId ? [declId.name] : [];
+};
+
+// An exported name is declared again as a stub.
+const shouldKeepStatement = (
+  stmt: BodyItem,
+  dependencies: Set<string>,
+  exportNames: Set<string>,
+) => {
+  const names = getDeclaredNames(stmt);
+  return (
+    names.some((name) => dependencies.has(name)) && !names.some((name) => exportNames.has(name))
+  );
+};
+
 const transformExportedClientThings = (mod: ProgramNode) => {
   const exportNames = new Set<string>();
   // HACK this doesn't cover all cases
@@ -90,7 +124,10 @@ const transformExportedClientThings = (mod: ProgramNode) => {
         allowServerDependencies.add(node.name);
       }
     }
-    Object.values(node).forEach((value: unknown) => {
+    Object.entries(node).forEach(([field, value]: [string, unknown]) => {
+      if (isPropertyName(node, field)) {
+        return;
+      }
       (Array.isArray(value) ? value : [value]).forEach((v: unknown) => {
         if (isNode(v)) {
           findDependencies(v);
@@ -178,40 +215,16 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   do {
     dependenciesSize = allowServerDependencies.size;
     for (const item of mod.body) {
-      if (item.type === 'VariableDeclaration') {
-        for (const d of item.declarations) {
-          if (d.id.type === 'Identifier' && allowServerDependencies.has(d.id.name)) {
-            findDependencies(d);
-          }
-        }
-      } else {
-        const declId = getDeclarationId(item);
-        if (declId && allowServerDependencies.has(declId.name)) {
-          findDependencies(item);
-        }
+      if (
+        item.type !== 'ImportDeclaration' &&
+        shouldKeepStatement(item, allowServerDependencies, exportNames)
+      ) {
+        findDependencies(item);
       }
     }
   } while (dependenciesSize < allowServerDependencies.size);
   allowServerDependencies.delete(allowServer);
   return { allowServerDependencies, allowServerItems, exportNames };
-};
-
-const shouldKeepStatement = (stmt: BodyItem, dependencies: Set<string>) => {
-  if (stmt.type === 'ImportDeclaration') {
-    return stmt.specifiers.some(
-      (s) =>
-        s.type === 'ImportSpecifier' &&
-        (dependencies.has(getImportedName(s)) || dependencies.has(s.local.name)),
-    );
-  }
-  if (stmt.type === 'VariableDeclaration') {
-    return stmt.declarations.some((d) => d.id.type === 'Identifier' && dependencies.has(d.id.name));
-  }
-  const declId = getDeclarationId(stmt);
-  if (declId) {
-    return dependencies.has(declId.name);
-  }
-  return false;
 };
 
 const hasDirective = (mod: ProgramNode, directive: string) => {
@@ -254,7 +267,7 @@ export function allowServerPlugin(): Plugin {
             s.remove(item.start, item.end);
             continue;
           }
-          if (shouldKeepStatement(item, allowServerDependencies)) {
+          if (shouldKeepStatement(item, allowServerDependencies, exportNames)) {
             continue;
           }
           s.remove(item.start, item.end);

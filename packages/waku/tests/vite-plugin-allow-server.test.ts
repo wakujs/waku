@@ -120,6 +120,121 @@ export const extra = 'client';
   `);
 });
 
+test('keeps default and namespace imports only when allowServer needs them', async () => {
+  const output = await runTransform(
+    compileTsx(`\
+'use client';
+
+import createStore from './create-store';
+import clamp, { unused } from './clamp';
+import * as limits from './limits';
+import Button from './button';
+import * as styles from './styles';
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+const parse = (n: number) => clamp(n, limits.MIN, limits.MAX);
+export const store = allowServer(createStore(parse));
+export const App = () => <Button className={styles.app} onClick={unused} />;
+`),
+  );
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";import createStore from './create-store';
+    import clamp, { unused } from './clamp';
+    import * as limits from './limits';
+    const parse = (n) => clamp(n, limits.MIN, limits.MAX);
+    export const store = createStore(parse);
+    export const App = () => { throw new Error('It is not possible to invoke a client function from the server: "App"') };
+    "
+  `);
+});
+
+test('keeps destructured declarations only when allowServer needs them', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import { createScope, createPair, createOther } from './scope';
+
+const { atom, options: { initial = 1 }, ...rest } = createScope();
+const [, first, [second], ...others] = createPair();
+const { useOther } = createOther();
+export const one = allowServer(atom(initial));
+export const two = allowServer([rest, first]);
+export const three = allowServer([second, others]);
+export const Other = () => useOther();
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";import { createScope, createPair, createOther } from './scope';
+    const { atom, options: { initial = 1 }, ...rest } = createScope();
+    const [, first, [second], ...others] = createPair();
+    export const one = atom(initial);
+    export const two = [rest, first];
+    export const three = [second, others];
+    export const Other = () => { throw new Error('It is not possible to invoke a client function from the server: "Other"') };
+    "
+  `);
+});
+
+test('does not take a property name for a dependency', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import theme from './client-theme';
+import * as map from './client-map';
+
+const { width } = window.screen;
+const key = 'size';
+export const sizes = allowServer({ theme: 'dark', width: 0, [key]: [1].map(String) });
+export const App = () => [theme, map, width];
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";const key = 'size';
+    export const sizes = { theme: 'dark', width: 0, [key]: [1].map(String) };
+    export const App = () => { throw new Error('It is not possible to invoke a client function from the server: "App"') };
+    "
+  `);
+});
+
+test('does not keep a declaration of a name it stubs', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import { Button } from './button';
+import { createScope } from './scope';
+
+const { store, Provider } = createScope();
+export const getStore = allowServer(() => [store, Button]);
+export { Button, Provider };
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";export const getStore = () => [store, Button];
+    export const Button = () => { throw new Error('It is not possible to invoke a client function from the server: "Button"') };
+    export const Provider = () => { throw new Error('It is not possible to invoke a client function from the server: "Provider"') };
+    "
+  `);
+});
+
+test('keeps what every variable of a kept declaration needs', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import { getLimit } from './limit';
+
+const initial = 1, limit = getLimit();
+export const value = allowServer(initial);
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";import { getLimit } from './limit';
+    const initial = 1, limit = getLimit();
+    export const value = initial;
+    "
+  `);
+});
+
 test('supports allowServer aliasing and export specifiers', async () => {
   const output = await runTransform(`\
 "use client";
