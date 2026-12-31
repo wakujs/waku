@@ -41,7 +41,9 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
   };
   let privatePaths: string[];
   const isPrivate = (filePath: string) =>
-    privatePaths.some((privatePath) => filePath.startsWith(privatePath));
+    [filePath, normalizePath(resolveRealPath(filePath))].some((candidate) =>
+      privatePaths.some((privatePath) => candidate.startsWith(privatePath)),
+    );
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
@@ -63,6 +65,12 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     },
     configResolved(viteConfig) {
       privatePaths.push(...resolvePrivatePaths(viteConfig.root));
+      // `server.fs.deny` takes only globs, which can't match a path through another symbolic link
+      const config = viteConfig as typeof viteConfig & {
+        fsDenyGlob: (filePath: string) => boolean;
+      };
+      const { fsDenyGlob } = config;
+      config.fsDenyGlob = (filePath) => fsDenyGlob(filePath) || isPrivate(filePath);
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -88,7 +96,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       if (this.environment.name === 'rsc') {
         return;
       }
-      if (isPrivate(id)) {
+      if (isPrivate(id.replace(/[?#].*$/, ''))) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },

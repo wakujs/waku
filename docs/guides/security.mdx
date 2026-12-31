@@ -20,7 +20,7 @@ Tailwind scans the project's files for class names, including `./private` unless
 
 In development, when a change to a module under `./private` fails to compile, Waku prints the error in the terminal and keeps Vite's error overlay, which includes the module's source, from the browser. The overlay for an error during a request leaves out the details when the error names a file under `./private`. An error can still quote private data, for example when the server entry imports a module that fails to compile, or when your code fails to parse a file it read, so don't expose the dev server to a network you don't trust.
 
-In a monorepo, the dev server keeps only its own app's `./private` from the browser, and only at the app's own path. Vite serves the rest of the workspace at `/@fs/` URLs. That includes another package's `private` directory, and the app's own one through the link to the app that npm or pnpm creates in `node_modules`.
+In a monorepo, the dev server keeps only its own app's `./private` from the browser. Vite serves the rest of the workspace at `/@fs/` URLs, another package's `private` directory included.
 
 ## Route params
 

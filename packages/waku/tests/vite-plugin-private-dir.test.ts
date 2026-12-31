@@ -157,6 +157,35 @@ test('protects a privateDir that is a symbolic link next to a symlinked root', a
   }
 });
 
+test('refuses files under privateDir through another symbolic link', async () => {
+  mkdirSync(`${root}/node_modules`, { recursive: true });
+  symlinkSync(root, `${root}/node_modules/app`, 'junction');
+  symlinkSync(`${root}/private`, `${root}/src/linked`, 'junction');
+  const rootPath = pathToFileURL(root).pathname;
+  for (const rawPath of [
+    `/@fs${rootPath}/node_modules/app/private/hi.txt`,
+    '/node_modules/app/private/hi.txt',
+    '/src/linked/hi.txt',
+    '/src/linked/hi.txt?raw',
+  ]) {
+    expect(await requestStatus(rawPath), rawPath).toBe(403);
+  }
+  expect(await requestStatus(`/@fs${rootPath}/node_modules/app/src/hi.txt`)).toBe(200);
+  // Without `preserveSymlinks`, Vite resolves the link before the plugin loads the module
+  const linkServer = await createServer(
+    inlineConfig({
+      server: { middlewareMode: true, ws: false },
+      resolve: { preserveSymlinks: true },
+    }),
+  );
+  onTestFinished(() => linkServer.close());
+  for (const url of ['/src/linked/hi.txt?raw', '/src/linked/nested/.secret.json']) {
+    await expect(linkServer.environments.ssr.transformRequest(url), url).rejects.toThrow(
+      'Load private directory in client side is not allowed',
+    );
+  }
+});
+
 test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
@@ -189,7 +218,7 @@ test('denies a custom privateDir only', async () => {
   expect(isFileLoadingAllowed(config as never, `${root}/src/secrets/hi.txt`)).toBe(true);
 });
 
-test('refuses client imports from privateDir in a root that a later plugin sets', async () => {
+test('protects privateDir in a root that a later plugin sets', async () => {
   const laterRoot = `${root}/src`;
   mkdirSync(`${laterRoot}/private`);
   writeFileSync(`${laterRoot}/private/secret.ts`, 'export const secret = 1;');
@@ -206,6 +235,12 @@ test('refuses client imports from privateDir in a root that a later plugin sets'
   await expect(
     laterRootServer.environments.client.transformRequest('/private/secret.ts'),
   ).rejects.toThrow('Load private directory in client side is not allowed');
+  expect(
+    isFileLoadingAllowed(
+      laterRootServer.environments.client.config,
+      `${laterRoot}/private/secret.ts`,
+    ),
+  ).toBe(false);
 });
 
 test('refuses an absolute privateDir', () => {
