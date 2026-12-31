@@ -1,9 +1,17 @@
+import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { ErrorPayload, Plugin } from 'vite';
 import { normalizePath } from 'vite';
 import { joinPath } from '../utils-isomorphic/path.js';
+import { resolveRealPath } from './private-dir.js';
 
-export function devErrorPlugin({ privateDir }: { privateDir: string }): Plugin {
+export function devErrorPlugin({
+  privateDir,
+  vite,
+}: {
+  privateDir: string;
+  vite: { root?: string } | undefined;
+}): Plugin {
   const virtualModule = 'virtual:vite-rsc-waku/dev-error';
   return {
     name: 'waku:vite-plugins:dev-error',
@@ -22,7 +30,13 @@ import.meta.hot.send('waku:dev-error');
     configureServer(server) {
       const { client, rsc } = server.environments;
       const { root } = server.config;
-      const privatePath = joinPath(privateDir).replace(/^(\.\.\/)+/, '') + '/';
+      const realPrivateDirs = [root, path.resolve(vite?.root ?? '')].flatMap((base) => {
+        const osPath = resolveRealPath(path.join(base, privateDir));
+        return [path.relative(root, osPath), path.relative(process.cwd(), osPath)];
+      });
+      const privatePaths = [privateDir, ...realPrivateDirs].map(
+        (dir) => joinPath(normalizePath(dir)).replace(/^(\.\.\/)+/, '') + '/',
+      );
       let payload: ErrorPayload | undefined;
       rsc!.hot.on('waku:dev-error', (data: { message: string; stack: string }) => {
         const err = {
@@ -30,13 +44,15 @@ import.meta.hot.send('waku:dev-error');
           stack: stripVTControlCharacters(data.stack),
         };
         const text = normalizePath(`${err.message}\n${err.stack}`).replaceAll(root + '/', '/');
-        const namesPrivateFile = text
-          .split(privatePath)
-          .slice(0, -1)
-          .some((before) => !/[\w.-]$/.test(before));
+        const privatePath = privatePaths.find((candidate) =>
+          text
+            .split(candidate)
+            .slice(0, -1)
+            .some((before) => !/[\w.-]$/.test(before)),
+        );
         payload = {
           type: 'error',
-          err: namesPrivateFile
+          err: privatePath
             ? { message: `This error names a file in ${privatePath}. See the terminal.`, stack: '' }
             : err,
         };
