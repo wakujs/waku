@@ -44,7 +44,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     const parent = path.posix.dirname(id);
     return (
       // `?` and `#` start the query of a module ID, but a file name can contain them too
-      [id, id.replace(/[?#].*$/, '')].some((filePath) => {
+      [id, id.replace(/[?#].*$/s, '')].some((filePath) => {
         const realPath = normalizePath(resolveRealPath(filePath)) + '/';
         return privatePaths.some((privatePath) => realPath.startsWith(privatePath));
       }) ||
