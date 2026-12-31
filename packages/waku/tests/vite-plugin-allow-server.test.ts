@@ -214,19 +214,20 @@ export { Button };
   `);
 });
 
-test('keeps what every variable of a kept declaration needs', async () => {
+test('keeps only the variables of a declaration that allowServer needs', async () => {
   const output = await runTransform(`\
 'use client';
 import { unstable_allowServer as allowServer } from 'waku/client';
 import { getLimit } from './limit';
 
-const initial = 1, limit = getLimit();
+const token = allowServer(1), initial = 0, limit = getLimit();
 export const value = allowServer(initial);
+export { token };
 `);
 
   expect(output).toMatchInlineSnapshot(`
-    ""use client";import { getLimit } from './limit';
-    const initial = 1, limit = getLimit();
+    ""use client";const initial = 0;
+    export const token = 1;
     export const value = initial;
     "
   `);

@@ -64,20 +64,14 @@ const getDeclarationId = (item: BodyItem) =>
   item.id?.type === 'Identifier' &&
   item.id;
 
-const getDeclaredNames = (item: BodyItem) => {
-  if (item.type === 'ImportDeclaration') {
-    return item.specifiers.map((s) => s.local.name);
-  }
-  if (item.type === 'VariableDeclaration') {
-    return item.declarations.flatMap((d) => extractNames(d.id as never));
-  }
-  const declId = getDeclarationId(item);
-  return declId ? [declId.name] : [];
-};
-
 const isPropertyName = (node: AstNode, field: string) =>
   (field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
   !(node as { computed?: boolean }).computed;
+
+const getDeclaratorsToKeep = (declaration: VariableDeclaration, dependencies: Set<string>) =>
+  declaration.declarations.filter((d) =>
+    extractNames(d.id as never).some((name) => dependencies.has(name)),
+  );
 
 const transformExportedClientThings = (mod: ProgramNode) => {
   const exportNames = new Set<string>();
@@ -187,8 +181,15 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   do {
     dependenciesSize = allowServerDependencies.size;
     for (const item of mod.body) {
-      if (item.type !== 'ImportDeclaration' && shouldKeepStatement(item, allowServerDependencies)) {
-        findDependencies(item);
+      if (item.type === 'VariableDeclaration') {
+        for (const d of getDeclaratorsToKeep(item, allowServerDependencies)) {
+          findDependencies(d);
+        }
+      } else {
+        const declId = getDeclarationId(item);
+        if (declId && allowServerDependencies.has(declId.name)) {
+          findDependencies(item);
+        }
       }
     }
   } while (dependenciesSize < allowServerDependencies.size);
@@ -196,8 +197,16 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   return { allowServerDependencies, allowServerItems, exportNames };
 };
 
-const shouldKeepStatement = (stmt: BodyItem, dependencies: Set<string>) =>
-  getDeclaredNames(stmt).some((name) => dependencies.has(name));
+const shouldKeepStatement = (stmt: BodyItem, dependencies: Set<string>) => {
+  if (stmt.type === 'ImportDeclaration') {
+    return stmt.specifiers.some((s) => dependencies.has(s.local.name));
+  }
+  const declId = getDeclarationId(stmt);
+  if (declId) {
+    return dependencies.has(declId.name);
+  }
+  return false;
+};
 
 const hasDirective = (mod: ProgramNode, directive: string) => {
   for (const item of mod.body) {
@@ -238,6 +247,14 @@ export function allowServerPlugin(): Plugin {
           if (isUseDirective(item, 'use client')) {
             s.remove(item.start, item.end);
             continue;
+          }
+          if (item.type === 'VariableDeclaration') {
+            const declarators = getDeclaratorsToKeep(item, allowServerDependencies);
+            if (declarators.length) {
+              const source = declarators.map((d) => code.slice(d.start, d.end)).join(', ');
+              s.overwrite(item.start, item.end, `${item.kind} ${source};`);
+              continue;
+            }
           }
           if (shouldKeepStatement(item, allowServerDependencies)) {
             continue;
