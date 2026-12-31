@@ -2,14 +2,16 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { ErrorPayload, Plugin } from 'vite';
 import { normalizePath } from 'vite';
-import type { Config } from '../../config.js';
 import { joinPath } from '../utils-isomorphic/path.js';
 import { resolveRealPath } from './private-dir.js';
 
 export function devErrorPlugin({
   privateDir,
   vite,
-}: Pick<Required<Config>, 'privateDir' | 'vite'>): Plugin {
+}: {
+  privateDir: string;
+  vite: { root?: string } | undefined;
+}): Plugin {
   const virtualModule = 'virtual:vite-rsc-waku/dev-error';
   return {
     name: 'waku:vite-plugins:dev-error',
