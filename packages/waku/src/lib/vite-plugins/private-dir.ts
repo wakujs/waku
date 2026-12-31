@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 import { normalizePath } from 'vite';
@@ -18,24 +19,42 @@ const GLOB_SYMBOLS_RE = /(?<!\\)([()[\]{}*?|]|^!|[!+@](?=\()|\\(?![()[\]{}!*+?@|
 
 const escapeGlob = (filePath: string) => filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
 
+export function resolveRealPath(osPath: string) {
+  try {
+    return fs.realpathSync.native(osPath);
+  } catch {
+    return osPath;
+  }
+}
+
 export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin {
   if (path.isAbsolute(privateDir)) {
     throw new Error('privateDir must be relative to the project root');
   }
-  let privatePath: string;
+  // Vite uses real paths, but a `/@fs/` request can also name the configured one
+  const resolvePrivatePaths = (root: string) => {
+    const osPaths = [root, resolveRealPath(root)].flatMap((base) => {
+      const osPath = path.join(base, privateDir);
+      return [osPath, resolveRealPath(osPath)];
+    });
+    return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
+  };
+  let privatePaths: string[];
+  const isPrivate = (filePath: string) =>
+    privatePaths.some((privatePath) => filePath.startsWith(privatePath));
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
     config: {
       order: 'post',
       handler(viteConfig) {
-        const root = normalizePath(viteConfig.root ? path.resolve(viteConfig.root) : process.cwd());
+        privatePaths = resolvePrivatePaths(path.resolve(viteConfig.root ?? ''));
         return {
           server: {
             fs: {
               deny: [
                 ...(viteConfig.server?.fs?.deny ? [] : VITE_DEFAULT_FS_DENY),
-                escapeGlob(joinPath(root, privateDir)) + '/**',
+                ...privatePaths.map((privatePath) => escapeGlob(privatePath) + '**'),
               ],
             },
           },
@@ -43,7 +62,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       },
     },
     configResolved(viteConfig) {
-      privatePath = joinPath(viteConfig.root, privateDir) + '/';
+      privatePaths.push(...resolvePrivatePaths(viteConfig.root));
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -56,7 +75,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         // @vitejs/plugin-rsc answers this with the module's source
         if (
           url.pathname === '/__vite_rsc_findSourceMapURL' &&
-          url.searchParams.get('filename')?.startsWith(privatePath)
+          isPrivate(url.searchParams.get('filename') ?? '')
         ) {
           res.statusCode = 403;
           res.end();
@@ -69,12 +88,12 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       if (this.environment.name === 'rsc') {
         return;
       }
-      if (id.startsWith(privatePath)) {
+      if (isPrivate(id)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },
     async hotUpdate(ctx) {
-      if (this.environment.name === 'rsc' && ctx.file.startsWith(privatePath)) {
+      if (this.environment.name === 'rsc' && isPrivate(ctx.file)) {
         // @vitejs/plugin-rsc sends a failed transform's source to the browser
         for (const mod of ctx.modules) {
           if (mod.type === 'js') {
