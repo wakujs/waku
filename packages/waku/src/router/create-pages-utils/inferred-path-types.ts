@@ -45,7 +45,6 @@ type ReplaceSlugSet<Path extends string, Slugs extends string> = Slugs extends u
 type ReplaceHelper<
   SplitPath extends readonly string[],
   StaticSlugs extends readonly string[],
-  // SlugCountArr is a counter for the number of slugs added to result so far
   SlugCountArr extends null[] = [],
   Result extends string[] = [],
 > = SplitPath extends [infer PathPart extends string, ...infer Rest extends string[]]

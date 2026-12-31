@@ -211,6 +211,8 @@ export type PathWithWildcardForTest<
  */
 type GetEtag<Props> = (props: Props) => Promise<string | undefined>;
 
+type PrunedAtBuild = null;
+
 export type CreatePage = <
   Path extends string,
   SlugKey extends string,
@@ -242,7 +244,7 @@ export type CreatePage = <
         component: FunctionComponent<PropsForPages<Path, ExactPath, Render>>;
       }
     | {
-        component: null; // For build-time pruning
+        component: PrunedAtBuild;
       }
   ) & {
     unstable_noSsr?: boolean;
@@ -314,7 +316,7 @@ export type CreateLayout = <
         unstable_sourceFile?: string | undefined;
       }
     | {
-        component: null; // For build-time pruning
+        component: PrunedAtBuild;
       }
   ) & {
     /**
@@ -351,11 +353,11 @@ export type CreateApi = <Path extends string>(
       }
     | {
         render: 'static';
-        handler: null; // For build-time pruning
+        handler: PrunedAtBuild;
       }
     | {
         render: 'dynamic';
-        handlers: null; // For build-time pruning
+        handlers: PrunedAtBuild;
       },
 ) => void;
 
@@ -371,15 +373,12 @@ export type CreateSlice = <ID extends string, StaticPaths extends StaticSlugRout
         unstable_sourceFile?: string | undefined;
       }
     | {
-        // Static slice without a slug in its id.
         render: 'static';
         id: PathWithoutSlug<`/${ID}`> extends never ? never : ID;
         component: FunctionComponent<{ children: ReactNode; params: {} }>;
         unstable_sourceFile?: string | undefined;
       }
     | {
-        // Static slice with a slug — staticPaths is required and
-        // enumerates the concrete slug values to pre-build.
         render: 'static';
         id: PathWithStaticSlugs<`/${ID}`> extends never ? never : ID;
         component: FunctionComponent<{
@@ -390,7 +389,7 @@ export type CreateSlice = <ID extends string, StaticPaths extends StaticSlugRout
         unstable_sourceFile?: string | undefined;
       }
     | {
-        component: null; // For build-time pruning
+        component: PrunedAtBuild;
       }
   ) & {
     /**
@@ -416,7 +415,7 @@ export type CreateRoot = (
   root:
     | RootItem
     | {
-        component: null; // For build-time pruning
+        component: PrunedAtBuild;
       },
 ) => void;
 
@@ -471,8 +470,6 @@ const compareRoutePriority = (
   const aHasWildcard = aPathSpec.at(-1)?.type === 'wildcard';
   const bHasWildcard = bPathSpec.at(-1)?.type === 'wildcard';
 
-  // Special case: root route (length 0) should come before wildcard routes
-  // This ensures exact matches like "/" are checked before catch-all routes like "/[...notFound]"
   if (aPathLength === 0 && bHasWildcard) {
     return -1;
   }
@@ -480,12 +477,10 @@ const compareRoutePriority = (
     return 1;
   }
 
-  // Compare path lengths first (longer paths are more specific)
   if (aPathLength !== bPathLength) {
     return aPathLength > bPathLength ? -1 : 1;
   }
 
-  // If path lengths are equal, literals and then params with more fixed text take priority
   const minLength = Math.min(aPathLength, bPathLength);
   for (let i = 0; i < minLength; i++) {
     const aSpecificity = getSegmentSpecificity(aPathSpec[i]!);
@@ -495,13 +490,10 @@ const compareRoutePriority = (
     }
   }
 
-  // If path lengths are equal, compare wildcard presence
-  // sort the route without the wildcard higher, to check it earlier
   if (aHasWildcard !== bHasWildcard) {
     return aHasWildcard ? 1 : -1;
   }
 
-  // If all else is equal, routes have the same priority
   return 0;
 };
 
@@ -1200,7 +1192,6 @@ export function createPages<AllPages extends (AnyPage | ReturnType<CreateLayout>
         ...buildWildcardRouteConfigs(),
         ...buildApiConfigs().map((config) => [config, [config]] as const),
       ]
-        // Sort routes by priority: "standard routes" -> api routes -> api wildcard routes -> standard wildcard routes
         .sort(([priorityA], [priorityB]) => compareRoutePriority(priorityA, priorityB))
         .flatMap<RuntimeConfig>(([, configs]) => configs);
       return [...pathConfigs, ...buildSliceConfigs()];

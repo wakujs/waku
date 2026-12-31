@@ -17,7 +17,7 @@ export function joinPath(...paths: string[]) {
   return (isAbsolute ? '/' : '') + stack.join('/') || '.';
 }
 
-// basePath config is ensured to have trailing slash (see plugin)
+// resolveConfig ensures that basePath ends with a slash.
 export function removeBase(url: string, base: string) {
   if (base !== '/') {
     if (!url.startsWith(base)) {

@@ -591,7 +591,7 @@ describe('minimal/client transport failures', () => {
     const error = await fetchRsc('R/next.txt').catch((e: unknown) => e);
 
     // waku never reads Location, so a fetch enhancer using redirect: 'manual'
-    // is not supported. Decided 2026-07-30; revisit with a real use case.
+    // is not supported.
     expect(error).toMatchObject({
       message: 'Temporary Redirect',
       cause: { status: 307 },

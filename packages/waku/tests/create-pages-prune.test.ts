@@ -17,8 +17,6 @@ const makeStream = () =>
 
 describe('createPages - build-time pruning', () => {
   it('registers source file for each concrete static slug slice', async () => {
-    // Regression: createSlice's static-slug branch returned before recording
-    // the source file, so concrete slices were never marked prunable.
     const router = createPages(async ({ createSlice }) => {
       createSlice({
         render: 'static',

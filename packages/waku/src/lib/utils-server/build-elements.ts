@@ -26,7 +26,6 @@ export async function buildElements(
   const etags: Etags = {};
   await Promise.all(
     Object.entries(elementSources).map(async ([slotId, elementSource]) => {
-      // keep only header-safe etags; '' (the clear sentinel) and invalid mean no etag
       const rawEtag = elementSource.immutable ? IMMUTABLE_ETAG : await elementSource.getEtag?.();
       const etag: Etag | undefined = isValidEtag(rawEtag) ? rawEtag : undefined;
       if (etag !== undefined && etag === clientEtags[slotId]) {
@@ -36,7 +35,6 @@ export async function buildElements(
       if (etag !== undefined) {
         etags[slotId] = etag;
       } else if (clientEtags[slotId] !== undefined) {
-        // clear the client's now-stale tag
         etags[slotId] = '';
       }
     }),

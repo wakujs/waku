@@ -56,10 +56,8 @@ export async function installTemplate(
 
   const templateDir = path.join(templateRoot, templateName);
 
-  // Read existing package.json from the root directory
   const packageJsonPath = path.join(root, 'package.json');
 
-  // Read new package.json from the template directory
   const newPackageJsonPath = path.join(templateDir, 'package.json');
   const newPackageJson = JSON.parse(await fsPromises.readFile(newPackageJsonPath, 'utf-8'));
 
