@@ -180,7 +180,7 @@ test('does not take a property name for a dependency', async () => {
   const output = await runTransform(`\
 'use client';
 import { unstable_allowServer as allowServer } from 'waku/client';
-import theme from './client-theme';
+import { theme } from './client-theme';
 import * as map from './client-map';
 
 const { width } = window.screen;
