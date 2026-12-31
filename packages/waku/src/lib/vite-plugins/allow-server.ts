@@ -1,3 +1,4 @@
+import { extractNames } from '@vitejs/plugin-rsc/transforms';
 import { MagicString } from 'magic-string';
 import type { Plugin } from 'vite';
 import { parseAstAsync } from 'vite';
@@ -8,7 +9,6 @@ type VariableDeclaration = BodyItem & {
   type: 'VariableDeclaration';
 };
 type VariableDeclarator = VariableDeclaration['declarations'][number];
-type BindingPattern = VariableDeclarator['id'];
 type ExportNamedDeclaration = BodyItem & {
   type: 'ExportNamedDeclaration';
 };
@@ -64,117 +64,20 @@ const getDeclarationId = (item: BodyItem) =>
   item.id?.type === 'Identifier' &&
   item.id;
 
-// Property names, labels, and the words in `import.meta` and `new.target` do not refer to a binding.
-const isPlainName = (node: AstNode, field: string) =>
-  node.type === 'MetaProperty' ||
-  field === 'label' ||
-  ((field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
-    !(node as { computed?: boolean }).computed);
-
-type BindingIdentifier = BindingPattern & { type: 'Identifier' };
-
-const getBindingIdentifiers = (pattern: BindingPattern): BindingIdentifier[] => {
-  switch (pattern.type) {
-    case 'Identifier':
-      return [pattern];
-    case 'ObjectPattern':
-      return pattern.properties.flatMap((property) =>
-        getBindingIdentifiers(property.type === 'RestElement' ? property.argument : property.value),
-      );
-    case 'ArrayPattern':
-      return pattern.elements.flatMap((element) =>
-        element
-          ? getBindingIdentifiers(element.type === 'RestElement' ? element.argument : element)
-          : [],
-      );
-    case 'AssignmentPattern':
-      return getBindingIdentifiers(pattern.left);
+const getDeclaredNames = (item: BodyItem) => {
+  if (item.type === 'ImportDeclaration') {
+    return item.specifiers.map((s) => s.local.name);
   }
-};
-
-const getBindingNames = (pattern: BindingPattern) =>
-  (getBindingIdentifiers(pattern) ?? []).map((id) => id.name);
-
-const getDeclaredNames = (stmt: BodyItem): string[] => {
-  if (stmt.type === 'ImportDeclaration') {
-    return stmt.specifiers.map((s) => s.local.name);
+  if (item.type === 'VariableDeclaration') {
+    return item.declarations.flatMap((d) => extractNames(d.id as never));
   }
-  if (stmt.type === 'VariableDeclaration') {
-    return stmt.declarations.flatMap((d) => getBindingNames(d.id));
-  }
-  const declId = getDeclarationId(stmt);
+  const declId = getDeclarationId(item);
   return declId ? [declId.name] : [];
 };
 
-const getChildNodes = (node: AstNode): AstNode[] =>
-  Object.values(node).flatMap((value: unknown) =>
-    (Array.isArray(value) ? value : [value]).filter(isNode),
-  );
-
-const isVarScope = (node: AstNode) =>
-  node.type === 'ArrowFunctionExpression' ||
-  node.type === 'FunctionExpression' ||
-  node.type === 'FunctionDeclaration' ||
-  (node as { type: string }).type === 'StaticBlock';
-
-// A `var` is visible in the whole function, not only in the block that declares it.
-const getVarNames = (node: AstNode): string[] => [
-  ...(node.type === 'VariableDeclaration' && node.kind === 'var' ? getDeclaredNames(node) : []),
-  ...getChildNodes(node).flatMap((child) => (isVarScope(child) ? [] : getVarNames(child))),
-];
-
-// Names that a function, a class, a block, a loop or a catch clause declares for the code inside it.
-const getLocalNames = (node: AstNode): string[] => {
-  if (node.type === 'BlockStatement' || (node as { type: string }).type === 'StaticBlock') {
-    const { body } = node as unknown as { body: BodyItem[] };
-    return [...body.flatMap((stmt) => getDeclaredNames(stmt)), ...getVarNames(node)];
-  }
-  if (node.type === 'ForStatement') {
-    return node.init ? getDeclaredNames(node.init as BodyItem) : [];
-  }
-  if (node.type === 'ForInStatement' || node.type === 'ForOfStatement') {
-    return getDeclaredNames(node.left as BodyItem);
-  }
-  if ((node as { type: string }).type === 'CatchClause') {
-    const { param } = node as unknown as { param: BindingPattern | null };
-    return param ? getBindingNames(param) : [];
-  }
-  if (node.type === 'ClassExpression') {
-    return node.id ? [node.id.name] : [];
-  }
-  if (
-    node.type === 'ArrowFunctionExpression' ||
-    node.type === 'FunctionExpression' ||
-    node.type === 'FunctionDeclaration'
-  ) {
-    const names = node.params.flatMap(
-      (param) =>
-        getBindingNames(
-          (param as { argument?: BindingPattern }).argument ?? (param as BindingPattern),
-        ) ?? [],
-    );
-    return node.type === 'FunctionExpression' && node.id ? [...names, node.id.name] : names;
-  }
-  return [];
-};
-
-// All cases of a switch share one scope, which does not include the value it switches on.
-const getSwitchNames = (node: AstNode): string[] =>
-  node.type === 'SwitchStatement'
-    ? node.cases.flatMap((c) => c.consequent.flatMap((stmt) => getDeclaredNames(stmt as BodyItem)))
-    : [];
-
-// An exported name is declared again as a stub.
-const shouldKeepStatement = (
-  stmt: BodyItem,
-  dependencies: Set<string>,
-  exportNames: Set<string>,
-) => {
-  const names = getDeclaredNames(stmt);
-  return (
-    names.some((name) => dependencies.has(name)) && !names.some((name) => exportNames.has(name))
-  );
-};
+const isPropertyName = (node: AstNode, field: string) =>
+  (field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
+  !(node as { computed?: boolean }).computed;
 
 const transformExportedClientThings = (mod: ProgramNode) => {
   const exportNames = new Set<string>();
@@ -182,35 +85,23 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   const allowServerItems = new Map<string, Expression & { start: number; end: number }>();
   const allowServerDependencies = new Set<string>();
   const visited = new WeakSet<AstNode>();
-  const findDependencies = (node: AstNode, outerNames: string[] = []) => {
+  const findDependencies = (node: AstNode) => {
     if (visited.has(node)) {
       return;
     }
     visited.add(node);
-    if (node.type === 'VariableDeclarator') {
-      // A declared name is not a use of it.
-      getBindingIdentifiers(node.id).forEach((id) => visited.add(id as AstNode));
-    }
-    const localNames = [...outerNames, ...getLocalNames(node)];
     if (node.type === 'Identifier') {
-      if (
-        !localNames.includes(node.name) &&
-        !allowServerItems.has(node.name) &&
-        !exportNames.has(node.name)
-      ) {
+      if (!allowServerItems.has(node.name) && !exportNames.has(node.name)) {
         allowServerDependencies.add(node.name);
       }
     }
     Object.entries(node).forEach(([field, value]: [string, unknown]) => {
-      if (isPlainName(node, field)) {
+      if (isPropertyName(node, field)) {
         return;
       }
       (Array.isArray(value) ? value : [value]).forEach((v: unknown) => {
         if (isNode(v)) {
-          findDependencies(
-            v,
-            field === 'cases' ? [...localNames, ...getSwitchNames(node)] : localNames,
-          );
+          findDependencies(v);
         }
       });
     });
@@ -253,7 +144,6 @@ const transformExportedClientThings = (mod: ProgramNode) => {
             ) {
               const arg = getExpressionFromArguments(d.init.arguments);
               allowServerItems.set(d.id.name, arg);
-              findDependencies(d.init);
             } else {
               exportNames.add(d.id.name);
             }
@@ -285,20 +175,19 @@ const transformExportedClientThings = (mod: ProgramNode) => {
         ) {
           const arg = getExpressionFromArguments(d.init.arguments);
           allowServerItems.set(d.id.name, arg);
-          findDependencies(d.init);
         }
       }
     }
   }
   // Pass 3: collect dependencies
+  for (const expression of allowServerItems.values()) {
+    findDependencies(expression);
+  }
   let dependenciesSize: number;
   do {
     dependenciesSize = allowServerDependencies.size;
     for (const item of mod.body) {
-      if (
-        item.type !== 'ImportDeclaration' &&
-        shouldKeepStatement(item, allowServerDependencies, exportNames)
-      ) {
+      if (item.type !== 'ImportDeclaration' && shouldKeepStatement(item, allowServerDependencies)) {
         findDependencies(item);
       }
     }
@@ -306,6 +195,9 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   allowServerDependencies.delete(allowServer);
   return { allowServerDependencies, allowServerItems, exportNames };
 };
+
+const shouldKeepStatement = (stmt: BodyItem, dependencies: Set<string>) =>
+  getDeclaredNames(stmt).some((name) => dependencies.has(name));
 
 const hasDirective = (mod: ProgramNode, directive: string) => {
   for (const item of mod.body) {
@@ -347,7 +239,7 @@ export function allowServerPlugin(): Plugin {
             s.remove(item.start, item.end);
             continue;
           }
-          if (shouldKeepStatement(item, allowServerDependencies, exportNames)) {
+          if (shouldKeepStatement(item, allowServerDependencies)) {
             continue;
           }
           s.remove(item.start, item.end);

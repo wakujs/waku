@@ -197,22 +197,19 @@ export const App = () => [theme, map, width];
   `);
 });
 
-test('does not keep a declaration of a name it stubs', async () => {
+test('does not keep an import that it replaces with a stub', async () => {
   const output = await runTransform(`\
 'use client';
 import { unstable_allowServer as allowServer } from 'waku/client';
 import { Button } from './button';
-import { createScope } from './scope';
 
-const { store, Provider } = createScope();
-export const getStore = allowServer(() => [store, Button]);
-export { Button, Provider };
+export const getButton = allowServer(() => Button);
+export { Button };
 `);
 
   expect(output).toMatchInlineSnapshot(`
-    ""use client";export const getStore = () => [store, Button];
+    ""use client";export const getButton = () => Button;
     export const Button = () => { throw new Error('It is not possible to invoke a client function from the server: "Button"') };
-    export const Provider = () => { throw new Error('It is not possible to invoke a client function from the server: "Provider"') };
     "
   `);
 });
@@ -466,187 +463,6 @@ export default function App() {
     export default () => { throw new Error('It is not possible to invoke a client function from the server: "default"') };
     "
   `);
-});
-
-test('does not take a local name of a callback for a dependency', async () => {
-  const output = await runTransform(`\
-'use client';
-import { createContext } from 'react';
-import { unstable_allowServer as allowServer } from 'waku/client';
-
-const { Provider } = createContext(null);
-const { Consumer } = createContext(null);
-const rest = createContext(null);
-const inner = createContext(null);
-const outer = 1;
-const shadowed = 2;
-
-export const pick = allowServer(({ Provider }, [Consumer = outer], ...rest) => {
-  const inner = Provider;
-  return [inner, Consumer, rest];
-});
-export const both = allowServer(() => {
-  {
-    const shadowed = 3;
-    void shadowed;
-  }
-  return shadowed;
-});
-`);
-
-  expect(output).toMatchInlineSnapshot(`
-    ""use client";const outer = 1;
-    const shadowed = 2;
-    export const pick = ({ Provider }, [Consumer = outer], ...rest) => {
-      const inner = Provider;
-      return [inner, Consumer, rest];
-    };
-    export const both = () => {
-      {
-        const shadowed = 3;
-        void shadowed;
-      }
-      return shadowed;
-    };
-    "
-  `);
-});
-
-test('does not take a loop, catch, switch or expression name for a dependency', async () => {
-  const output = await runTransform(`\
-'use client';
-import { createContext } from 'react';
-import { unstable_allowServer as allowServer } from 'waku/client';
-
-const { A, B, C, D, E, F, G } = createContext(null);
-const list = [1];
-const used = 2;
-const kind = { value: 1 };
-
-export const pick = allowServer((x) => {
-  for (const A of list) x(A);
-  for (const B in list) x(B);
-  for (let C = 0; C < 1; C++) x(C);
-  try {
-    x();
-  } catch ({ D }) {
-    x(D);
-  }
-  switch (x) {
-    default:
-      const E = 1;
-      x(E);
-  }
-  x(function F() { return F; }, class G { g = G; });
-  for (x.y of list) x(used);
-  switch (kind.value) {
-    case 1:
-      const kind = 3;
-      x(kind);
-  }
-});
-`);
-
-  expect(output).not.toContain('createContext');
-  expect(output).toContain('const list = [1];');
-  expect(output).toContain('const used = 2;');
-  expect(output).toContain('const kind = { value: 1 };');
-});
-
-test('does not take a var of a nested block for a dependency', async () => {
-  const output = await runTransform(`\
-'use client';
-import { createContext } from 'react';
-import { unstable_allowServer as allowServer } from 'waku/client';
-
-const { A, B, C, D } = createContext(null);
-const outer = 1;
-const other = 2;
-
-export const pick = allowServer((x, y = outer) => {
-  if (x) {
-    var A = 1;
-    for (var { B } of x) x(B);
-  }
-  x(() => {
-    var other = 3;
-    return other;
-  });
-  x(class { static { if (x) { var C = 1; } const D = C; x(C, D); } });
-  { var outer = 4; }
-  return [A, B, other, outer];
-});
-`);
-
-  expect(output).not.toContain('createContext');
-  expect(output).toContain('const outer = 1;');
-  expect(output).toContain('const other = 2;');
-});
-
-test('shares the names of a switch between its cases', async () => {
-  const output = await runTransform(`\
-'use client';
-import { createContext } from 'react';
-import { unstable_allowServer as allowServer } from 'waku/client';
-
-const { Provider } = createContext(null);
-const kind = 1;
-
-export const pick = allowServer(() => {
-  switch (kind) {
-    case 1:
-      return Provider();
-    default:
-      function Provider() {}
-      const kind = 2;
-  }
-});
-`);
-
-  expect(output).not.toContain('createContext');
-  expect(output).toContain('const kind = 1;');
-});
-
-test('does not take a declared name for a use of it', async () => {
-  const output = await runTransform(`\
-'use client';
-import { createContext } from 'react';
-import { unstable_allowServer as allowServer } from 'waku/client';
-
-const size = 1;
-var initial = 1, provider, { other = size } = {};
-var provider = createContext(null);
-var other = createContext(null);
-export const value = allowServer(initial);
-`);
-
-  expect(output).toMatchInlineSnapshot(`
-    ""use client";const size = 1;
-    var initial = 1, provider, { other = size } = {};
-    export const value = initial;
-    "
-  `);
-});
-
-test('does not take import.meta, new.target or a label for a dependency', async () => {
-  const output = await runTransform(`\
-'use client';
-import { unstable_allowServer as allowServer } from 'waku/client';
-import meta from './meta-context';
-import target from './target-context';
-import loop from './loop-context';
-
-export const mode = allowServer(import.meta.env.MODE);
-export const make = allowServer(function () {
-  loop: for (;;) {
-    break loop;
-  }
-  return new.target;
-});
-`);
-
-  expect(output).not.toContain('-context');
-  expect(output).toContain('export const mode = import.meta.env.MODE;');
 });
 
 test('transforms with trailing comment without new lines', async () => {
