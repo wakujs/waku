@@ -512,6 +512,47 @@ export const both = allowServer(() => {
   `);
 });
 
+test('does not take a loop, catch, switch or expression name for a dependency', async () => {
+  const output = await runTransform(`\
+'use client';
+import { createContext } from 'react';
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+const { A, B, C, D, E, F, G } = createContext(null);
+const list = [1];
+const used = 2;
+const kind = { value: 1 };
+
+export const pick = allowServer((x) => {
+  for (const A of list) x(A);
+  for (const B in list) x(B);
+  for (let C = 0; C < 1; C++) x(C);
+  try {
+    x();
+  } catch ({ D }) {
+    x(D);
+  }
+  switch (x) {
+    default:
+      const E = 1;
+      x(E);
+  }
+  x(function F() { return F; }, class G { g = G; });
+  for (x.y of list) x(used);
+  switch (kind.value) {
+    case 1:
+      const kind = 3;
+      x(kind);
+  }
+});
+`);
+
+  expect(output).not.toContain('createContext');
+  expect(output).toContain('const list = [1];');
+  expect(output).toContain('const used = 2;');
+  expect(output).toContain('const kind = { value: 1 };');
+});
+
 test('transforms with trailing comment without new lines', async () => {
   const output = await runTransform(`\
 'use client';

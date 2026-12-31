@@ -96,22 +96,40 @@ const getDeclaredNames = (stmt: BodyItem): string[] => {
   return declId ? [declId.name] : [];
 };
 
-// Names that a function or a block declares for the code inside it.
+// Names that a function, a class, a block, a loop or a catch clause declares for the code inside it.
 const getLocalNames = (node: AstNode): string[] => {
   if (node.type === 'BlockStatement') {
     return node.body.flatMap((stmt) => getDeclaredNames(stmt));
+  }
+  if ((node as { type: string }).type === 'SwitchCase') {
+    const { consequent } = node as unknown as { consequent: BodyItem[] };
+    return consequent.flatMap((stmt) => getDeclaredNames(stmt));
+  }
+  if (node.type === 'ForStatement') {
+    return node.init ? getDeclaredNames(node.init as BodyItem) : [];
+  }
+  if (node.type === 'ForInStatement' || node.type === 'ForOfStatement') {
+    return getDeclaredNames(node.left as BodyItem);
+  }
+  if ((node as { type: string }).type === 'CatchClause') {
+    const { param } = node as unknown as { param: BindingPattern | null };
+    return param ? getBindingNames(param) : [];
+  }
+  if (node.type === 'ClassExpression') {
+    return node.id ? [node.id.name] : [];
   }
   if (
     node.type === 'ArrowFunctionExpression' ||
     node.type === 'FunctionExpression' ||
     node.type === 'FunctionDeclaration'
   ) {
-    return node.params.flatMap(
+    const names = node.params.flatMap(
       (param) =>
         getBindingNames(
           (param as { argument?: BindingPattern }).argument ?? (param as BindingPattern),
         ) ?? [],
     );
+    return node.type === 'FunctionExpression' && node.id ? [...names, node.id.name] : names;
   }
   return [];
 };
