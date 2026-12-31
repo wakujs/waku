@@ -220,15 +220,15 @@ test('keeps only the variables of a declaration that allowServer needs', async (
 import { unstable_allowServer as allowServer } from 'waku/client';
 import { getLimit } from './limit';
 
-const token = allowServer(1), initial = 0, limit = getLimit();
-export const value = allowServer(initial);
+let token = allowServer(1), initial = 0, limit = getLimit(), step = 2;
+export const value = allowServer(initial + step);
 export { token };
 `);
 
   expect(output).toMatchInlineSnapshot(`
-    ""use client";const initial = 0;
+    ""use client";let initial = 0, step = 2;
     export const token = 1;
-    export const value = initial;
+    export const value = initial + step;
     "
   `);
 });
