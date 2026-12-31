@@ -161,12 +161,16 @@ test('refuses files under privateDir through another symbolic link', async () =>
   mkdirSync(`${root}/node_modules`, { recursive: true });
   symlinkSync(root, `${root}/node_modules/app`, 'junction');
   symlinkSync(`${root}/private`, `${root}/src/linked`, 'junction');
+  symlinkSync(`${root}/src`, `${root}/private/outside`, 'junction');
+  symlinkSync(`${root}/private/hi.txt`, `${root}/src/linked-hi.txt`);
   const rootPath = pathToFileURL(root).pathname;
   for (const rawPath of [
     `/@fs${rootPath}/node_modules/app/private/hi.txt`,
     '/node_modules/app/private/hi.txt',
     '/src/linked/hi.txt',
     '/src/linked/hi.txt?raw',
+    '/src/linked/outside/hi.txt',
+    '/src/linked-hi.txt',
   ]) {
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
@@ -179,7 +183,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
     }),
   );
   onTestFinished(() => linkServer.close());
-  for (const url of ['/src/linked/hi.txt?raw', '/src/linked/nested/.secret.json']) {
+  for (const url of ['/src/linked/hi.txt?raw', '/src/linked-hi.txt?raw']) {
     await expect(linkServer.environments.ssr.transformRequest(url), url).rejects.toThrow(
       'Load private directory in client side is not allowed',
     );
