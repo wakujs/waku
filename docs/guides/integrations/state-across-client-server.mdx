@@ -26,7 +26,7 @@ Do not use it for:
 - secrets, database clients, or server-only resources
 - a shortcut to import an entire client module from server code
 
-The server build keeps the imports and top-level declarations whose names appear in a marked value. Name a callback's parameters and local variables differently from them, or the server loads those too. A marked value can't use a name that is declared in the same statement as an exported one, such as `store` in `const { store, Provider } = createScope()` with `export { Provider }`.
+The server build keeps the imports and top-level statements that declare a name used in a marked value, and then those that declare a name used in a kept statement. It compares only names, so give parameters and local variables names that no import or top-level declaration has. The build fails if a kept statement also declares an exported name, such as `const { store, Provider } = createScope()` with `export { Provider }`.
 
 The API is highly experimental and may change.
 
