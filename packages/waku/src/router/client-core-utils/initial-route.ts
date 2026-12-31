@@ -9,8 +9,9 @@ import { createRscParams } from './caches.js';
  * when its path differs from `proposed.path`, as for a custom 404, and
  * `proposed` otherwise. Later changes to `proposed` are ignored.
  *
- * `hash` is empty until hydration, then the one in the address bar. An
- * in-memory host should not use this hook.
+ * `hash` is empty until hydration, then the one in the address bar, or the
+ * initial `proposed.hash` when there is none. An in-memory host should not use
+ * this hook.
  */
 export function useInitialRoute(proposed: RouteProps): RouteProps {
   const elementsPromise = useElementsPromise();

@@ -4,8 +4,9 @@ import type { Unstable_RscEnhancer } from './minimal/client.js';
 
 /**
  * Lets server code import a value that a `'use client'` module exports, and
- * returns `x` as is. The server evaluates the wrapped expression and what it
- * uses, so neither can depend on browser-only APIs.
+ * returns `x` as is. Use it as the whole initializer of a named export;
+ * `export default` is not supported. The server evaluates the wrapped
+ * expression and what it uses, so neither can depend on browser-only APIs.
  *
  * @example
  * export const countAtom = unstable_allowServer(atom(1));
