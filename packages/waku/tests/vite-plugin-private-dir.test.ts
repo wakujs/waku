@@ -165,6 +165,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
   symlinkSync(`${root}/private`, `${root}/src/linked`, 'junction');
   symlinkSync(`${root}/src`, `${root}/private/outside`, 'junction');
   symlinkSync(`${root}/private/hi.txt`, `${root}/src/linked-hi.txt`);
+  symlinkSync(`${root}/private/hi.txt`, `${root}/src/page#1.html`);
   const rootPath = pathToFileURL(root).pathname;
   for (const rawPath of [
     `/@fs${rootPath}/node_modules/app/private/hi.txt`,
@@ -173,6 +174,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
     '/src/linked/hi.txt?raw',
     '/src/linked/outside/hi.txt',
     '/src/linked-hi.txt',
+    '/src/page%231.html',
   ]) {
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }

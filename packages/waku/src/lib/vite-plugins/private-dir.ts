@@ -41,13 +41,15 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
   };
   let privatePaths: string[];
   const isPrivate = (id: string): boolean => {
-    const filePath = id.replace(/[?#][^/]*$/, '');
-    const realPath = normalizePath(resolveRealPath(filePath)) + '/';
-    if (privatePaths.some((privatePath) => realPath.startsWith(privatePath))) {
-      return true;
-    }
     const parent = path.posix.dirname(id);
-    return parent !== id && isPrivate(parent);
+    return (
+      // `?` and `#` start the query of a module ID, but a file name can contain them too
+      [id, id.replace(/[?#].*$/, '')].some((filePath) => {
+        const realPath = normalizePath(resolveRealPath(filePath)) + '/';
+        return privatePaths.some((privatePath) => realPath.startsWith(privatePath));
+      }) ||
+      (parent !== id && isPrivate(parent))
+    );
   };
   return {
     name: 'waku:vite-plugins:private-dir',
