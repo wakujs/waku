@@ -40,13 +40,14 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
   };
   let privatePaths: string[];
-  const isPrivate = (filePath: string): boolean => {
+  const isPrivate = (id: string): boolean => {
+    const filePath = id.replace(/[?#][^/]*$/, '');
     const realPath = normalizePath(resolveRealPath(filePath)) + '/';
     if (privatePaths.some((privatePath) => realPath.startsWith(privatePath))) {
       return true;
     }
-    const parent = path.posix.dirname(filePath);
-    return parent !== filePath && isPrivate(parent);
+    const parent = path.posix.dirname(id);
+    return parent !== id && isPrivate(parent);
   };
   return {
     name: 'waku:vite-plugins:private-dir',
@@ -100,7 +101,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       if (this.environment.name === 'rsc') {
         return;
       }
-      if (isPrivate(id.replace(/[?#].*$/, ''))) {
+      if (isPrivate(id)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },

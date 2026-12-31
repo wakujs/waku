@@ -14,7 +14,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import rsc from '@vitejs/plugin-rsc';
 import type { HotPayload, InlineConfig, ViteDevServer } from 'vite';
-import { createServer, isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite';
+import { build, createServer, isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import {
   VITE_DEFAULT_FS_DENY_FOR_TEST,
@@ -45,18 +45,20 @@ const requestStatus = (rawPath: string, serverPort = port) =>
       .on('error', reject);
   });
 
-const startRscServer = async () => {
+const startRscServer = async (overrides: InlineConfig = {}) => {
   const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc-')));
   mkdirSync(`${rscRoot}/private`);
   mkdirSync(`${rscRoot}/src`);
   writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
   writeFileSync(`${rscRoot}/src/page.ts`, 'export const page = 1;');
+  symlinkSync(`${rscRoot}/private/secret.ts`, `${rscRoot}/src/linked-secret.ts`);
   const rscServer = await createServer({
     root: rscRoot,
     configFile: false,
     logLevel: 'silent',
     server: { host: '127.0.0.1' },
     plugins: [rsc({ serverHandler: false }), privateDirPlugin({ privateDir: 'private' })],
+    ...overrides,
   });
   onTestFinished(async () => {
     await rscServer.close();
@@ -247,6 +249,21 @@ test('protects privateDir in a root that a later plugin sets', async () => {
   ).toBe(false);
 });
 
+test('refuses client imports from privateDir in a root with a # in its path', async () => {
+  const hashRoot = `${root}/src/c#`;
+  mkdirSync(`${hashRoot}/private`, { recursive: true });
+  writeFileSync(`${hashRoot}/private/secret.js`, 'export const secret = 1;');
+  writeFileSync(`${hashRoot}/main.js`, "export * from './private/secret.js';");
+  await expect(
+    build(
+      inlineConfig({
+        root: hashRoot,
+        build: { write: false, rollupOptions: { input: `${hashRoot}/main.js` } },
+      }),
+    ),
+  ).rejects.toThrow('Load private directory in client side is not allowed');
+});
+
 test('refuses an absolute privateDir', () => {
   expect(() => privateDirPlugin({ privateDir: `${root}/private` })).toThrow(
     'privateDir must be relative to the project root',
@@ -254,7 +271,9 @@ test('refuses an absolute privateDir', () => {
 });
 
 test("keeps private modules out of plugin-rsc's source map endpoint", async () => {
-  const { rscRoot, rscServer, rscPort } = await startRscServer();
+  const { rscRoot, rscServer, rscPort } = await startRscServer({
+    resolve: { preserveSymlinks: true },
+  });
   const requestSourceMapStatus = async (file: string) => {
     const environment = rscServer.environments.rsc!;
     const id = (await environment.pluginContainer.resolveId(file))!.id;
@@ -265,6 +284,7 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
     );
   };
   expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
+  expect(await requestSourceMapStatus(`${rscRoot}/src/linked-secret.ts?a=/b`)).toBe(403);
   expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
 });
 
