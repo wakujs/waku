@@ -468,6 +468,50 @@ export default function App() {
   `);
 });
 
+test('does not take a local name of a callback for a dependency', async () => {
+  const output = await runTransform(`\
+'use client';
+import { createContext } from 'react';
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+const { Provider } = createContext(null);
+const { Consumer } = createContext(null);
+const rest = createContext(null);
+const inner = createContext(null);
+const outer = 1;
+const shadowed = 2;
+
+export const pick = allowServer(({ Provider }, [Consumer = outer], ...rest) => {
+  const inner = Provider;
+  return [inner, Consumer, rest];
+});
+export const both = allowServer(() => {
+  {
+    const shadowed = 3;
+    void shadowed;
+  }
+  return shadowed;
+});
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";const outer = 1;
+    const shadowed = 2;
+    export const pick = ({ Provider }, [Consumer = outer], ...rest) => {
+      const inner = Provider;
+      return [inner, Consumer, rest];
+    };
+    export const both = () => {
+      {
+        const shadowed = 3;
+        void shadowed;
+      }
+      return shadowed;
+    };
+    "
+  `);
+});
+
 test('transforms with trailing comment without new lines', async () => {
   const output = await runTransform(`\
 'use client';

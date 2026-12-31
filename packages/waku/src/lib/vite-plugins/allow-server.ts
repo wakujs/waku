@@ -96,6 +96,26 @@ const getDeclaredNames = (stmt: BodyItem): string[] => {
   return declId ? [declId.name] : [];
 };
 
+// Names that a function or a block declares for the code inside it.
+const getLocalNames = (node: AstNode): string[] => {
+  if (node.type === 'BlockStatement') {
+    return node.body.flatMap((stmt) => getDeclaredNames(stmt));
+  }
+  if (
+    node.type === 'ArrowFunctionExpression' ||
+    node.type === 'FunctionExpression' ||
+    node.type === 'FunctionDeclaration'
+  ) {
+    return node.params.flatMap(
+      (param) =>
+        getBindingNames(
+          (param as { argument?: BindingPattern }).argument ?? (param as BindingPattern),
+        ) ?? [],
+    );
+  }
+  return [];
+};
+
 // An exported name is declared again as a stub.
 const shouldKeepStatement = (
   stmt: BodyItem,
@@ -114,13 +134,18 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   const allowServerItems = new Map<string, Expression & { start: number; end: number }>();
   const allowServerDependencies = new Set<string>();
   const visited = new WeakSet<AstNode>();
-  const findDependencies = (node: AstNode) => {
+  const findDependencies = (node: AstNode, outerNames: string[] = []) => {
     if (visited.has(node)) {
       return;
     }
     visited.add(node);
+    const localNames = [...outerNames, ...getLocalNames(node)];
     if (node.type === 'Identifier') {
-      if (!allowServerItems.has(node.name) && !exportNames.has(node.name)) {
+      if (
+        !localNames.includes(node.name) &&
+        !allowServerItems.has(node.name) &&
+        !exportNames.has(node.name)
+      ) {
         allowServerDependencies.add(node.name);
       }
     }
@@ -130,7 +155,7 @@ const transformExportedClientThings = (mod: ProgramNode) => {
       }
       (Array.isArray(value) ? value : [value]).forEach((v: unknown) => {
         if (isNode(v)) {
-          findDependencies(v);
+          findDependencies(v, localNames);
         }
       });
     });
