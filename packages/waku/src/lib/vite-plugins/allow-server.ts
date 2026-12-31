@@ -71,22 +71,29 @@ const isPlainName = (node: AstNode, field: string) =>
   ((field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
     !(node as { computed?: boolean }).computed);
 
-const getBindingNames = (pattern: BindingPattern): string[] => {
+type BindingIdentifier = BindingPattern & { type: 'Identifier' };
+
+const getBindingIdentifiers = (pattern: BindingPattern): BindingIdentifier[] => {
   switch (pattern.type) {
     case 'Identifier':
-      return [pattern.name];
+      return [pattern];
     case 'ObjectPattern':
       return pattern.properties.flatMap((property) =>
-        getBindingNames(property.type === 'RestElement' ? property.argument : property.value),
+        getBindingIdentifiers(property.type === 'RestElement' ? property.argument : property.value),
       );
     case 'ArrayPattern':
       return pattern.elements.flatMap((element) =>
-        element ? getBindingNames(element.type === 'RestElement' ? element.argument : element) : [],
+        element
+          ? getBindingIdentifiers(element.type === 'RestElement' ? element.argument : element)
+          : [],
       );
     case 'AssignmentPattern':
-      return getBindingNames(pattern.left);
+      return getBindingIdentifiers(pattern.left);
   }
 };
+
+const getBindingNames = (pattern: BindingPattern) =>
+  (getBindingIdentifiers(pattern) ?? []).map((id) => id.name);
 
 const getDeclaredNames = (stmt: BodyItem): string[] => {
   if (stmt.type === 'ImportDeclaration') {
@@ -122,10 +129,6 @@ const getLocalNames = (node: AstNode): string[] => {
     const { body } = node as unknown as { body: BodyItem[] };
     return [...body.flatMap((stmt) => getDeclaredNames(stmt)), ...getVarNames(node)];
   }
-  if ((node as { type: string }).type === 'SwitchCase') {
-    const { consequent } = node as unknown as { consequent: BodyItem[] };
-    return consequent.flatMap((stmt) => getDeclaredNames(stmt));
-  }
   if (node.type === 'ForStatement') {
     return node.init ? getDeclaredNames(node.init as BodyItem) : [];
   }
@@ -155,6 +158,12 @@ const getLocalNames = (node: AstNode): string[] => {
   return [];
 };
 
+// All cases of a switch share one scope, which does not include the value it switches on.
+const getSwitchNames = (node: AstNode): string[] =>
+  node.type === 'SwitchStatement'
+    ? node.cases.flatMap((c) => c.consequent.flatMap((stmt) => getDeclaredNames(stmt as BodyItem)))
+    : [];
+
 // An exported name is declared again as a stub.
 const shouldKeepStatement = (
   stmt: BodyItem,
@@ -178,6 +187,10 @@ const transformExportedClientThings = (mod: ProgramNode) => {
       return;
     }
     visited.add(node);
+    if (node.type === 'VariableDeclarator') {
+      // A declared name is not a use of it.
+      getBindingIdentifiers(node.id).forEach((id) => visited.add(id as AstNode));
+    }
     const localNames = [...outerNames, ...getLocalNames(node)];
     if (node.type === 'Identifier') {
       if (
@@ -194,7 +207,10 @@ const transformExportedClientThings = (mod: ProgramNode) => {
       }
       (Array.isArray(value) ? value : [value]).forEach((v: unknown) => {
         if (isNode(v)) {
-          findDependencies(v, localNames);
+          findDependencies(
+            v,
+            field === 'cases' ? [...localNames, ...getSwitchNames(node)] : localNames,
+          );
         }
       });
     });

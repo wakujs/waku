@@ -583,6 +583,51 @@ export const pick = allowServer((x, y = outer) => {
   expect(output).toContain('const other = 2;');
 });
 
+test('shares the names of a switch between its cases', async () => {
+  const output = await runTransform(`\
+'use client';
+import { createContext } from 'react';
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+const { Provider } = createContext(null);
+const kind = 1;
+
+export const pick = allowServer(() => {
+  switch (kind) {
+    case 1:
+      return Provider();
+    default:
+      function Provider() {}
+      const kind = 2;
+  }
+});
+`);
+
+  expect(output).not.toContain('createContext');
+  expect(output).toContain('const kind = 1;');
+});
+
+test('does not take a declared name for a use of it', async () => {
+  const output = await runTransform(`\
+'use client';
+import { createContext } from 'react';
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+const size = 1;
+var initial = 1, provider, { other = size } = {};
+var provider = createContext(null);
+var other = createContext(null);
+export const value = allowServer(initial);
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";const size = 1;
+    var initial = 1, provider, { other = size } = {};
+    export const value = initial;
+    "
+  `);
+});
+
 test('does not take import.meta, new.target or a label for a dependency', async () => {
   const output = await runTransform(`\
 'use client';
