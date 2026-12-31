@@ -64,9 +64,12 @@ const getDeclarationId = (item: BodyItem) =>
   item.id?.type === 'Identifier' &&
   item.id;
 
-const isPropertyName = (node: AstNode, field: string) =>
-  (field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
-  !(node as { computed?: boolean }).computed;
+// Property names, labels, and the words in `import.meta` and `new.target` do not refer to a binding.
+const isPlainName = (node: AstNode, field: string) =>
+  node.type === 'MetaProperty' ||
+  field === 'label' ||
+  ((field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
+    !(node as { computed?: boolean }).computed);
 
 const getBindingNames = (pattern: BindingPattern): string[] => {
   switch (pattern.type) {
@@ -96,10 +99,28 @@ const getDeclaredNames = (stmt: BodyItem): string[] => {
   return declId ? [declId.name] : [];
 };
 
+const getChildNodes = (node: AstNode): AstNode[] =>
+  Object.values(node).flatMap((value: unknown) =>
+    (Array.isArray(value) ? value : [value]).filter(isNode),
+  );
+
+const isVarScope = (node: AstNode) =>
+  node.type === 'ArrowFunctionExpression' ||
+  node.type === 'FunctionExpression' ||
+  node.type === 'FunctionDeclaration' ||
+  (node as { type: string }).type === 'StaticBlock';
+
+// A `var` is visible in the whole function, not only in the block that declares it.
+const getVarNames = (node: AstNode): string[] => [
+  ...(node.type === 'VariableDeclaration' && node.kind === 'var' ? getDeclaredNames(node) : []),
+  ...getChildNodes(node).flatMap((child) => (isVarScope(child) ? [] : getVarNames(child))),
+];
+
 // Names that a function, a class, a block, a loop or a catch clause declares for the code inside it.
 const getLocalNames = (node: AstNode): string[] => {
-  if (node.type === 'BlockStatement') {
-    return node.body.flatMap((stmt) => getDeclaredNames(stmt));
+  if (node.type === 'BlockStatement' || (node as { type: string }).type === 'StaticBlock') {
+    const { body } = node as unknown as { body: BodyItem[] };
+    return [...body.flatMap((stmt) => getDeclaredNames(stmt)), ...getVarNames(node)];
   }
   if ((node as { type: string }).type === 'SwitchCase') {
     const { consequent } = node as unknown as { consequent: BodyItem[] };
@@ -168,7 +189,7 @@ const transformExportedClientThings = (mod: ProgramNode) => {
       }
     }
     Object.entries(node).forEach(([field, value]: [string, unknown]) => {
-      if (isPropertyName(node, field)) {
+      if (isPlainName(node, field)) {
         return;
       }
       (Array.isArray(value) ? value : [value]).forEach((v: unknown) => {

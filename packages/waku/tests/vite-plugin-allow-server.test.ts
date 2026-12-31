@@ -553,6 +553,57 @@ export const pick = allowServer((x) => {
   expect(output).toContain('const kind = { value: 1 };');
 });
 
+test('does not take a var of a nested block for a dependency', async () => {
+  const output = await runTransform(`\
+'use client';
+import { createContext } from 'react';
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+const { A, B, C, D } = createContext(null);
+const outer = 1;
+const other = 2;
+
+export const pick = allowServer((x, y = outer) => {
+  if (x) {
+    var A = 1;
+    for (var { B } of x) x(B);
+  }
+  x(() => {
+    var other = 3;
+    return other;
+  });
+  x(class { static { if (x) { var C = 1; } const D = C; x(C, D); } });
+  { var outer = 4; }
+  return [A, B, other, outer];
+});
+`);
+
+  expect(output).not.toContain('createContext');
+  expect(output).toContain('const outer = 1;');
+  expect(output).toContain('const other = 2;');
+});
+
+test('does not take import.meta, new.target or a label for a dependency', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import meta from './meta-context';
+import target from './target-context';
+import loop from './loop-context';
+
+export const mode = allowServer(import.meta.env.MODE);
+export const make = allowServer(function () {
+  loop: for (;;) {
+    break loop;
+  }
+  return new.target;
+});
+`);
+
+  expect(output).not.toContain('-context');
+  expect(output).toContain('export const mode = import.meta.env.MODE;');
+});
+
 test('transforms with trailing comment without new lines', async () => {
   const output = await runTransform(`\
 'use client';
