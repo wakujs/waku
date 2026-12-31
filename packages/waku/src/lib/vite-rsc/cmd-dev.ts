@@ -95,8 +95,8 @@ const startDevServer = async (
   const url = server.resolvedUrls?.network?.[0] ?? server.resolvedUrls?.local?.[0];
   console.log(`ready: Listening on ${url}`);
   const configFiles = ['waku.config.ts', 'waku.config.js'];
-  // Vite restarts only for the `.env` files in `envDir`
-  if (server.config.envDir !== vite.normalizePath(process.cwd())) {
+  const viteWatchesEnvFiles = server.config.envDir === vite.normalizePath(process.cwd());
+  if (!viteWatchesEnvFiles) {
     configFiles.push('.env', '.env.local');
   }
   const configPaths = configFiles.map((file) => path.resolve(file));
