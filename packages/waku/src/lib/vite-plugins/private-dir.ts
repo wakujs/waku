@@ -94,10 +94,12 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
           res.end();
           return;
         }
+        const filename = url.searchParams.get('filename') ?? '';
         // @vitejs/plugin-rsc answers this with the module's source
         if (
           url.pathname === '/__vite_rsc_findSourceMapURL' &&
-          isPrivate(url.searchParams.get('filename') ?? '', MODULE_PREFIX_END_RE)
+          server.environments.rsc!.moduleGraph.getModuleById(filename) &&
+          isPrivate(filename, MODULE_PREFIX_END_RE)
         ) {
           res.statusCode = 403;
           res.end();

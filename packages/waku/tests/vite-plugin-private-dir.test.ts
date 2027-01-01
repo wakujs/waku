@@ -329,6 +329,21 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
   expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
 });
 
+test('resolves no links for a source map request that names no loaded module', async () => {
+  const { rscRoot, rscPort } = await startRscServer();
+  const resolveLinks = vi.spyOn(realpathSync, 'native');
+  onTestFinished(() => resolveLinks.mockRestore());
+  // Resolving every prefix of a long path takes seconds
+  const filename = encodeURIComponent(`${rscRoot}/${'src/../'.repeat(1000)}src/page.ts`);
+  expect(
+    await requestStatus(
+      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${filename}`,
+      rscPort,
+    ),
+  ).toBe(404);
+  expect(resolveLinks).not.toHaveBeenCalled();
+});
+
 test('refuses a request target that plugin-rsc cannot parse', async () => {
   const { rscPort } = await startRscServer();
   expect(await requestStatus('//', rscPort)).toBe(400);
