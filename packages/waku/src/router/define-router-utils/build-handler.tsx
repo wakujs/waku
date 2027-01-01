@@ -128,7 +128,7 @@ export function createBuildHandler({
     const claimFiles = (routePath: string, fileNames: string[]) => {
       let similarFileName: string | undefined;
       for (const fileName of fileNames) {
-        // file names resolve against the public directory either way
+        // A leading slash does not change which public file a name means.
         const name = fileName.replace(/^\/+/, '');
         if (claimedFileNames.has(name)) {
           throw new Error('Duplicated build path: ' + routePath);

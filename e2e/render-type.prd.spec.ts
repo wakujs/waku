@@ -44,8 +44,6 @@ test.describe('render type', () => {
       await page.reload();
       // Timestamp should update with each refresh, because its client rendered.
       await expect(page.getByTestId('timestamp')).not.toHaveText(timestamp);
-      // Timestamp should update in the browser because its hydrated.
-      await expect(page.getByTestId('timestamp')).not.toHaveText(timestamp);
     });
   });
 
@@ -81,8 +79,6 @@ test.describe('render type', () => {
       const timestamp = await page.getByTestId('timestamp').innerText();
       await page.reload();
       // Timestamp should update with each refresh, because its server rendered.
-      await expect(page.getByTestId('timestamp')).not.toHaveText(timestamp);
-      // Timestamp should update in the browser because its hydrated.
       await expect(page.getByTestId('timestamp')).not.toHaveText(timestamp);
     });
 

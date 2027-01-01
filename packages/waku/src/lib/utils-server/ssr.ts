@@ -2,7 +2,9 @@ import { createElement } from 'react';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { DEV_BUILD_ID } from '../constants.js';
 
-// DEV: hold the stream ~5s so React's late debug-channel chunks settle before close. https://github.com/wakujs/waku/pull/2154
+// In dev, streams stay open this long for React's late debug-channel chunks. https://github.com/wakujs/waku/pull/2154
+export const DEBUG_CHANNEL_SETTLE_MS = 5000;
+
 const createInitialRscEntryCode = (debugId: string | undefined) =>
   `
   (() => {
@@ -12,7 +14,7 @@ const createInitialRscEntryCode = (debugId: string | undefined) =>
         const t = new TextEncoder();
         const f = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
         globalThis.__WAKU_PUSH__ = (s, isBase64) => c.enqueue(isBase64 ? f(s) : t.encode(s));
-        document.addEventListener('DOMContentLoaded', () => ${import.meta.env.DEV ? 'setTimeout(() => c.close(), 5000)' : 'c.close()'});
+        document.addEventListener('DOMContentLoaded', () => ${import.meta.env.DEV ? `setTimeout(() => c.close(), ${DEBUG_CHANNEL_SETTLE_MS})` : 'c.close()'});
       }
     })));
     ${debugId ? `e.debugId = ${JSON.stringify(debugId)};` : ''}
@@ -31,12 +33,9 @@ const getRecoveryBuildId = (): string | undefined => {
   return buildId;
 };
 
-// https://github.com/wakujs/waku/issues/2238
-// Must run before the bootstrap import. Defer reload until DOMContentLoaded
-// (streaming HTML is unreliable). Persist a build-id marker so a broken build
-// cannot loop forever.
 const LEAVING_WINDOW_MS = 5000;
 
+// Must run before the bootstrap import. https://github.com/wakujs/waku/issues/2238
 const getVersionSkewRecoveryCode = (): string => {
   const buildId = getRecoveryBuildId();
   if (!buildId) {

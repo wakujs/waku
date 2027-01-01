@@ -306,9 +306,7 @@ test.describe(`create-pages`, () => {
 
   // wakujs/waku#2288: the rerendered page suspends inside a Suspense boundary
   // that is already showing content, and a row lands while React is yielding
-  // on it (the fixture's fetch enhancer arranges that). React 19.2 drops the
-  // wake-up for that row, so without the patch the old elements stay on
-  // screen even though the action returned the new ones.
+  // on it (the fixture's fetch enhancer arranges that).
   test('server action rerender survives a layout-first stream', async ({ page }) => {
     await page.goto(`http://localhost:${port}/rerender-layout-first`);
     await waitForHydration(page);

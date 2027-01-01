@@ -166,8 +166,6 @@ const startPrefetch = (
   if (options?.mode === 'once' && prefetchedElementsCache.has(rscPath)) {
     return;
   }
-  // Keep an already-resolved response within the ttl instead of replacing it
-  // with an in-flight one.
   const key = getPrefetchCacheKey(rscPath, query);
   const now = Date.now();
   if (getPrefetch(prefetchCache, key, now)) {

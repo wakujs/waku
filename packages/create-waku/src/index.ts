@@ -254,11 +254,8 @@ async function init() {
   }
 
   if (exampleOption) {
-    // If an example repository is provided, clone it.
     await downloadAndExtract(root, exampleOption);
   } else {
-    // If an example repository is not provided for cloning, proceed
-    // by installing from a template.
     await installTemplate(
       root,
       packageName,
@@ -278,8 +275,6 @@ async function init() {
     return;
   }
 
-  // 1. check packageManager
-  // 2. and then install dependencies
   console.log();
   console.log(`Installing dependencies by running ${commands.install}...`);
 
@@ -290,7 +285,6 @@ async function init() {
   });
 
   installProcess.on('close', (code) => {
-    // process exit code
     if (code !== 0) {
       console.log(`Could not execute ${commands.install}. Please run`);
       console.log(`${pc.bold(pc.green(`cd ${targetDir}`))}`);

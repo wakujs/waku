@@ -8,8 +8,6 @@ import type {
   PropsForPages,
 } from './create-pages-utils/inferred-path-types.js';
 
-// PathsForPages collects the paths from the `createPages` result type
-// GetConfigResponse is a helper for generating types with fs-router
 export type {
   ApiContext,
   PathsForPages,
@@ -19,9 +17,11 @@ export type {
 export type { SearchCodec as Unstable_SearchCodec } from './isomorphic-utils/search-codec.js';
 export { createRouteHref as unstable_createRouteHref } from './href-factory.js';
 
-export interface RouteConfig {
-  // routes to be overridden by users
-}
+/**
+ * Augment with `paths`, such as `PathsForPages<typeof pages>`, to type string
+ * hrefs. The file-system router generates it.
+ */
+export interface RouteConfig {}
 
 /**
  * Route metadata used by page, layout, and constructed-href types.
@@ -32,9 +32,11 @@ export interface RouteConfig {
  */
 export interface CreatePagesConfig {}
 
-export interface SearchCodecsConfig {
-  // route path -> search codec, to be overridden by users (or fs-router typegen)
-}
+/**
+ * Augment with route paths mapped to their search codecs, to type the `search`
+ * prop of pages. The file-system router generates it.
+ */
+export interface SearchCodecsConfig {}
 
 /**
  * Props for pages when using `createPages`. Route params arrive in `params`,

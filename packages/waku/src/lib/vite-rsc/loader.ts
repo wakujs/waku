@@ -18,6 +18,7 @@ export function loadDotEnv() {
 export async function loadConfig(): Promise<Required<Config>> {
   let config: Config | undefined;
   if (existsSync('waku.config.ts') || existsSync('waku.config.js')) {
+    // runnerImport sets an unset NODE_ENV to 'development'. https://github.com/vitejs/vite/issues/20299
     const imported = await vite.runnerImport<{ default: Config }>('/waku.config');
     config = imported.module.default;
   }

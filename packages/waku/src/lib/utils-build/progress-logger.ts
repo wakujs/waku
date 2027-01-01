@@ -1,16 +1,15 @@
-// This is node.js specific code
 export function createProgressLogger() {
   const showProgress = process.stdout.isTTY && !process.env.CI;
   let count = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const INTERVAL = 100; // rate limit updates to every 100ms
+  const UPDATE_INTERVAL_MS = 100;
 
   const update = (message: string) => {
     count++;
     if (timer) {
       return;
     }
-    timer = setTimeout(() => (timer = null), INTERVAL);
+    timer = setTimeout(() => (timer = null), UPDATE_INTERVAL_MS);
     if (showProgress) {
       process.stdout.clearLine(0);
       process.stdout.cursorTo(0);

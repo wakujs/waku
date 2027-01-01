@@ -124,7 +124,6 @@ const startDevServer = async (
 };
 
 export async function runDev(flags: { host?: string; port?: string }) {
-  // set NODE_ENV before vite.runnerImport: https://github.com/vitejs/vite/issues/20299
   process.env.NODE_ENV ??= 'development';
   const config = await loadFreshConfig();
   const host = flags.host;
