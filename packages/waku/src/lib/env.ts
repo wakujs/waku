@@ -2,15 +2,10 @@
 // It should be revisited with a better solution.
 
 export function setAllEnv(newEnv: Readonly<Record<string, unknown>>) {
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(newEnv)) {
-    if (typeof value === 'string') {
-      env[key] = value;
-    }
-  }
-  globalThis.__WAKU_SERVER_ENV__ = env;
+  globalThis.__WAKU_SERVER_ENV__ = newEnv;
 }
 
 export function getEnv(key: string): string | undefined {
-  return globalThis.__WAKU_SERVER_ENV__?.[key];
+  const value = globalThis.__WAKU_SERVER_ENV__?.[key];
+  return typeof value === 'string' ? value : undefined;
 }
