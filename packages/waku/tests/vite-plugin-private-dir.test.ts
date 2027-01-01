@@ -192,6 +192,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
   onTestFinished(() => linkServer.close());
   for (const url of [
     '/src/linked/outside/hi.txt?raw',
+    '/src/linked-hi.txt',
     '/src/linked-hi.txt?\n',
     '/src/linked-hi.txt#?raw',
   ]) {
