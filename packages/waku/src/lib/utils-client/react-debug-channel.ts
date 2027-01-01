@@ -1,10 +1,4 @@
-// TODO: this WS debug channel keeps dev payloads lean by offloading React's
-// Server Components debug info (component stacks, timing, console, async
-// metadata) out of the main Flight stream. Our transport is bespoke: paired
-// HMR events here plus the debug-id header hack in rsc-devtools.ts. Waku is
-// cited as prior art for a shared @vitejs/plugin-rsc debug-channel example
-// (https://github.com/vitejs/vite-plugin-react/issues/1306). Once that lands,
-// consider adopting it so we can delete our own transport and rsc-devtools.ts.
+// TODO: consider replacing this and rsc-devtools.ts once https://github.com/vitejs/vite-plugin-react/issues/1306 lands.
 
 import { base64ToBytes, bytesToBase64 } from '../utils-isomorphic/base64-web.js';
 import {
@@ -43,11 +37,9 @@ const createWsDebugChannel = (debugId: string) => {
           return;
         }
         if ('b' in payload) {
-          // chunk
           controller.enqueue(base64ToBytes(payload.b));
         }
         if ('d' in payload) {
-          // done
           cleanup();
           controller.close();
         }

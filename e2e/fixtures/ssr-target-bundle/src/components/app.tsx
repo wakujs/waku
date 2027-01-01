@@ -1,6 +1,6 @@
 import SampleImage from './image-not-inlined.jpg'; // build.assetsInlineLimit - default 4096 Bytes
-import SampleJsonPrivate from './json-private-not-inlined.json'; // build.assetsInlineLimit - default 4096 Bytes
-import SampleJsonPublic from './json-public-linked-not-inlined.json?url'; // build.assetsInlineLimit - default 4096 Bytes
+import SampleJsonPrivate from './json-private-not-inlined.json';
+import SampleJsonPublic from './json-public-linked-not-inlined.json?url';
 import { Textarea } from './textarea.js';
 
 const App = async ({ name }: { name: string }) => {

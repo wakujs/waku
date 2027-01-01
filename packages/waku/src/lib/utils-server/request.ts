@@ -120,7 +120,6 @@ export async function getInput(
         etags,
       };
     } else {
-      // POST API request
       input = {
         type: 'http',
         pathname,
@@ -129,7 +128,6 @@ export async function getInput(
       };
     }
   } else {
-    // SSR
     input = {
       type: 'http',
       pathname,

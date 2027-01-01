@@ -26,7 +26,6 @@ export function appEntriesPlugin({
 
   return {
     name: 'waku:vite-plugins:app-entries',
-    // resolve user entries and fallbacks to "managed mode" if not found.
     async resolveId(source, _importer, options) {
       if (
         source === 'virtual:vite-rsc-waku/server-entry' ||
