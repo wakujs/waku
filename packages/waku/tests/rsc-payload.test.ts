@@ -49,9 +49,11 @@ describe('injectRscPayload', () => {
     rsc.write('1:a');
     await sleep();
     rsc.write('2:b');
+    await sleep();
+    rsc.write('3:c');
     rsc.close();
     expect(await output).toBe(
-      `${SHELL}<script>__WAKU_PUSH__("1:a")</script><script>__WAKU_PUSH__("2:b")</script>${CLOSING_TAGS}`,
+      `${SHELL}<script>__WAKU_PUSH__("1:a")</script><script>__WAKU_PUSH__("2:b")</script><script>__WAKU_PUSH__("3:c")</script>${CLOSING_TAGS}`,
     );
   });
 

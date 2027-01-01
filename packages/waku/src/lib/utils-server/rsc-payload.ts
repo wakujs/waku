@@ -51,9 +51,8 @@ export function injectRscPayload(
   const htmlChunks: Uint8Array[] = [];
   const rscChunks: Uint8Array[] = [];
   let controller: TransformStreamDefaultController<Uint8Array>;
-  let rscStreamFinished: Promise<void>;
+  let rscStreamFinished: Promise<void> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let htmlStarted = false;
   let closingTagsHeld = false;
 
   const enqueue = (bytes: Uint8Array) => {
@@ -71,10 +70,6 @@ export function injectRscPayload(
     if (endsWithClosingTags(html)) {
       html = html.subarray(0, -CLOSING_TAGS.byteLength);
       closingTagsHeld = true;
-    }
-    htmlStarted ||= html.byteLength > 0;
-    if (!htmlStarted) {
-      return;
     }
     const scripts = splitPayload(concatUint8Array(rscChunks.splice(0)))
       .map((payload) => `${openingScriptTag}${createPushCode(payload)}</script>`)
@@ -102,11 +97,11 @@ export function injectRscPayload(
   return new TransformStream({
     start(c) {
       controller = c;
-      rscStreamFinished = readRscStream().catch((error) => controller.error(error));
     },
     transform(chunk) {
       htmlChunks.push(chunk);
       scheduleFlush();
+      rscStreamFinished ??= readRscStream().catch((error) => controller.error(error));
     },
     async flush() {
       await rscStreamFinished;
