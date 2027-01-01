@@ -1,6 +1,5 @@
 import type { PageProps } from 'waku/router';
 
-// Create blog article pages
 export default async function BlogArticlePage({
   params: { slug },
 }: PageProps<'/page-with-segment/[slug]'>) {

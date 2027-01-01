@@ -11,7 +11,6 @@ export const ServerBox = ({
   );
 };
 
-// use div props
 export const ClientBox = ({
   children,
   ...props

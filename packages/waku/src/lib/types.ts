@@ -101,7 +101,11 @@ export type ServerEntry = {
     ...args: any[]
   ) => Promise<void>;
   buildOptions?: Record<string, unknown>;
-  buildEnhancers?: string[]; // enhancer module ids
+  /**
+   * Ids of modules whose default export takes the build function and returns a
+   * wrapped one. The first is the innermost.
+   */
+  buildEnhancers?: string[];
   defaultExport?: unknown;
   [someOtherProperty: string]: unknown;
 };

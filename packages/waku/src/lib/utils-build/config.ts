@@ -26,7 +26,6 @@ export function resolveConfig(config: Config | undefined): Required<Config> {
     ...config,
   };
 
-  // ensure trailing slash
   if (!resolvedConfig.basePath.endsWith('/')) {
     throw new Error('basePath must end with /');
   }

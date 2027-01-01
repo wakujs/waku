@@ -1,5 +1,4 @@
-// This file won't be used actually as it will be replaced by the build process.
-// See src/lib/vite-rsc/plugin.ts (createVirtualAdapterPlugin)
+// adapter-alias.ts resolves this module to the configured adapter.
 
 import type { ImportGlobFunction } from 'vite/types/importGlob.d.ts';
 import cloudflareAdapter from './cloudflare.js';
