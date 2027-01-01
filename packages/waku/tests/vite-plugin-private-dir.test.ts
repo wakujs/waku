@@ -2,6 +2,7 @@ import {
   mkdirSync,
   mkdtempSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   unlinkSync,
@@ -73,6 +74,7 @@ beforeAll(async () => {
     ['private/hi.txt', 'hello'],
     ['private/nested/.secret.json', '{}'],
     ['src/hi.txt', 'public'],
+    ['private#public/hi.html', 'public'],
     ['.env', 'KEY=value'],
   ] as const) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -200,6 +202,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
 test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
+  expect(await requestStatus('/private%23public/hi.html')).toBe(200);
 });
 
 test("keeps Vite's default deny list", async () => {
@@ -292,6 +295,9 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
   expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
   expect(await requestSourceMapStatus(`${rscRoot}/src/linked-secret.ts?a=/b`)).toBe(403);
   expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
+  renameSync(`${rscRoot}/private`, `${rscRoot}/moved`);
+  symlinkSync(`${rscRoot}/moved`, `${rscRoot}/private`, 'junction');
+  expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
 });
 
 test('refuses a request target that plugin-rsc cannot parse', async () => {
