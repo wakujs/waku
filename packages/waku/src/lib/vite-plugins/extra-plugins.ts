@@ -1,14 +1,30 @@
 import react from '@vitejs/plugin-react';
-import type { PluginOption } from 'vite';
+import type { Plugin, PluginOption } from 'vite';
 import type { Config } from '../../config.js';
 
-export function extraPlugins(config: Required<Config>): PluginOption {
-  const plugins = [...(config.vite?.plugins ?? [])];
-  const hasReactPlugin = plugins
-    .flat()
-    .some((p) => p && 'name' in p && p.name.startsWith('vite:react'));
-  if (!hasReactPlugin) {
-    plugins.push(react());
+const flattenPlugins = (plugins: PluginOption[]): (Plugin | Promise<PluginOption>)[] =>
+  plugins.flatMap((plugin) =>
+    Array.isArray(plugin) ? flattenPlugins(plugin) : plugin ? [plugin] : [],
+  );
+
+const resolvePlugins = (plugins: PluginOption[]): Plugin[] | Promise<Plugin[]> => {
+  const flat = flattenPlugins(plugins);
+  if (
+    flat.every(
+      (plugin): plugin is Plugin => !('then' in plugin && typeof plugin.then === 'function'),
+    )
+  ) {
+    return flat;
   }
-  return plugins;
+  return Promise.all(flat).then(resolvePlugins);
+};
+
+const addDefaultReact = (plugins: Plugin[]) =>
+  plugins.some((plugin) => plugin.name.startsWith('vite:react'))
+    ? plugins
+    : [...plugins, ...react()];
+
+export function extraPlugins(config: Required<Config>): Plugin[] | Promise<Plugin[]> {
+  const plugins = resolvePlugins(config.vite?.plugins ?? []);
+  return Array.isArray(plugins) ? addDefaultReact(plugins) : plugins.then(addDefaultReact);
 }

@@ -1,5 +1,5 @@
 import rsc from '@vitejs/plugin-rsc';
-import type { PluginOption } from 'vite';
+import type { Plugin, PluginOption } from 'vite';
 import type { Config } from '../../config.js';
 import { runPreviewServer } from '../vite-rsc/preview.js';
 import { adapterAliasPlugin } from './adapter-alias.js';
@@ -22,26 +22,10 @@ import { scanClientPlugin } from './scan-client.js';
 import { staticBuildPlugin } from './static-build.js';
 import { virtualConfigPlugin } from './virtual-config.js';
 
-const hasPluginName = (plugin: PluginOption, name: string): boolean => {
-  if (!plugin) {
-    return false;
-  }
-  if (Array.isArray(plugin)) {
-    return plugin.some((item) => hasPluginName(item, name));
-  }
-  return typeof plugin === 'object' && 'name' in plugin && plugin.name === name;
-};
-
-const excludeOverriddenPlugins = (
-  config: Pick<Required<Config>, 'vite'>,
-  plugins: PluginOption[],
-) =>
-  plugins.filter((plugin) => {
-    if (!plugin || Array.isArray(plugin) || !('name' in plugin)) {
-      return true;
-    }
-    return !hasPluginName(config.vite?.plugins, plugin.name);
-  });
+const excludeOverriddenPlugins = (plugins: Plugin[], ourPlugins: (Plugin | Plugin[])[]) =>
+  ourPlugins.filter(
+    (plugin) => Array.isArray(plugin) || !plugins.some((p) => p.name === plugin.name),
+  );
 
 export function combinedPlugins(config: Required<Config>): PluginOption {
   const ourPlugins = [
@@ -72,9 +56,11 @@ export function combinedPlugins(config: Required<Config>): PluginOption {
     htmlTransformPlugin(),
     fsRouterTypegenPlugin({ srcDir: config.srcDir }),
   ];
-  return [
-    rootPlugin(config),
-    extraPlugins(config),
-    ...excludeOverriddenPlugins(config, ourPlugins),
+  const root = rootPlugin(config);
+  const plugins = extraPlugins(config);
+  const combine = (plugins: Plugin[]) => [
+    plugins,
+    ...excludeOverriddenPlugins(plugins, ourPlugins),
   ];
+  return Array.isArray(plugins) ? [root, ...combine(plugins)] : [root, plugins.then(combine)];
 }
