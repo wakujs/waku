@@ -1,9 +1,6 @@
 import { concatUint8Array } from '../utils-isomorphic/stream.js';
 
-// This is not an HTML parser. It reads the head React renders, and stops at
-// anything else it finds in one, including markup passed through by
-// `dangerouslySetInnerHTML`, so the scan then merges nothing and the response
-// is served as rendered.
+// Reads only what React renders in a head. At anything else, the scan stops and merges nothing.
 
 export type MetadataFilter = {
   metaNames: readonly string[];
@@ -165,9 +162,7 @@ const getMetadataKey = (tag: Tag, filter: MetadataFilter): string | undefined =>
 
 const encoder = new TextEncoder();
 
-// Each byte decodes to one character, so an offset in the text is an offset in
-// the bytes. The label means windows-1252, which moves a few bytes above ASCII
-// but none into it, and ASCII is all the scan compares.
+// One character per byte, so that text offsets are byte offsets.
 const decoder = new TextDecoder('latin1');
 
 type MetadataSpan = {

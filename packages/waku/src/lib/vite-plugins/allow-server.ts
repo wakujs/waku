@@ -19,12 +19,13 @@ type ExpressionStatement = BodyItem & {
   type: 'ExpressionStatement';
 };
 type Expression = ExpressionStatement['expression'];
-type AstNode = BodyItem | Expression | VariableDeclarator; // not fully covered
+// findDependencies also visits nodes of other types, such as Property.
+type AstNode = BodyItem | Expression | VariableDeclarator;
 type CallExpression = Expression & { type: 'CallExpression' };
 type CallArguments = CallExpression['arguments'];
 
 const isNode = (value: unknown): value is AstNode =>
-  typeof (value as { type?: unknown })?.type === 'string'; // heuristic
+  typeof (value as { type?: unknown })?.type === 'string';
 
 const isNodeWithRange = (node: AstNode): node is AstNode & { start: number; end: number } =>
   typeof (node as { start?: unknown })?.start === 'number' &&
@@ -75,7 +76,7 @@ const getDeclaratorsToKeep = (declaration: VariableDeclaration, dependencies: Se
 
 const transformExportedClientThings = (mod: ProgramNode) => {
   const exportNames = new Set<string>();
-  // HACK this doesn't cover all cases
+  // HACK finds only calls that are the whole initializer of a top-level variable
   const allowServerItems = new Map<string, Expression & { start: number; end: number }>();
   const allowServerDependencies = new Set<string>();
   const visited = new WeakSet<AstNode>();
@@ -100,7 +101,6 @@ const transformExportedClientThings = (mod: ProgramNode) => {
       });
     });
   };
-  // Pass 1: find allowServer identifier
   let allowServer = 'unstable_allowServer';
   for (const item of mod.body) {
     if (
@@ -121,7 +121,6 @@ const transformExportedClientThings = (mod: ProgramNode) => {
       break;
     }
   }
-  // Pass 2: collect export names and allowServer names
   for (const item of mod.body) {
     if (item.type === 'ExportNamedDeclaration') {
       if (item.declaration?.type === 'FunctionDeclaration' && item.declaration.id) {
@@ -173,7 +172,6 @@ const transformExportedClientThings = (mod: ProgramNode) => {
       }
     }
   }
-  // Pass 3: collect dependencies
   for (const expression of allowServerItems.values()) {
     findDependencies(expression);
   }

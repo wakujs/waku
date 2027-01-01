@@ -21,11 +21,7 @@ type Asset = {
   fileName: string;
 };
 
-// Removes server-bundle files unreachable except via `prunableFiles`:
-// - chunks: stubbed (so dynamic imports still resolve)
-// - emitted assets (CSS, fonts, wasm, ...): deleted
-// Reachability roots are bundle entries, non-pruned dynamic-entry chunks, and
-// chunks holding a server function, which a request can call.
+// Pruned chunks become stubs, so that dynamic imports of them resolve.
 export async function pruneBuildOutput({
   rootDir,
   srcDir,

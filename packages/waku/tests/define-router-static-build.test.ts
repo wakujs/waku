@@ -197,10 +197,6 @@ describe('define-router handleBuild', () => {
   });
 
   it('caches static slices reachable only from a dynamic-path route', async () => {
-    // The standalone slice loop should still pre-build a static slice
-    // even when the only routes referencing it are slug/wildcard
-    // routes (which the per-route loop processes via
-    // cacheStaticElementsOfRoute, not getEntriesForRoute).
     const sliceRenderer = vi.fn(async () => null);
     const { handleBuild } = createConfiguredRouter({
       getConfigs: async () => [

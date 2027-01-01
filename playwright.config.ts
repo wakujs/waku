@@ -24,9 +24,6 @@ const prdOnlySpecs = toGlobs(PRD_ONLY_SPECS);
 const devOnlySpecs = toGlobs(DEV_ONLY_SPECS);
 const ecosystemCiIgnoredSpecs = toGlobs(ECOSYSTEM_CI_IGNORED_SPECS);
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
 const config = defineConfig<TestOptions>({
   testDir: './e2e',
   timeout: process.env.CI ? 120_000 : 30_000,
@@ -36,11 +33,7 @@ const config = defineConfig<TestOptions>({
   use: {
     viewport: { width: 1440, height: 800 },
     locale: 'en-US',
-    // Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer
-    // You can open traces locally(`npx playwright show-trace trace.zip`)
-    // or in your browser on [Playwright Trace Viewer](https://trace.playwright.dev/).
     trace: 'on-first-retry',
-    // Record video only when retrying a test for the first time.
     video: 'on-first-retry',
   },
   projects: [
@@ -107,9 +100,7 @@ const config = defineConfig<TestOptions>({
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : 4,
   retries: 0,
-  // 'github' for GitHub Actions CI to generate annotations, plus a concise 'dot'
-  // default 'list' when running locally
-  // See https://playwright.dev/docs/test-reporters#github-actions-annotations
+  // 'github' adds annotations to the CI run.
   reporter: process.env.CI ? [['github'], ['list']] : [['list']],
 });
 

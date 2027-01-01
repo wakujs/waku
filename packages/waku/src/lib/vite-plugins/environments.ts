@@ -88,11 +88,7 @@ export function environmentsPlugin(config: Required<Config>): Plugin {
       return viteRscConfig;
     },
     configEnvironment(name, environmentConfig, env) {
-      // make @vitejs/plugin-rsc usable as a transitive dependency
-      // by rewriting `optimizeDeps.include`. e.g.
-      // include: ["@vitejs/plugin-rsc/vendor/xxx", "@vitejs/plugin-rsc > yyy"]
-      // ⇓
-      // include: ["waku > @vitejs/plugin-rsc/vendor/xxx", "waku > @vitejs/plugin-rsc > yyy"]
+      // Reach @vitejs/plugin-rsc through waku, so that an app needs no direct dependency on it.
       if (environmentConfig.optimizeDeps?.include) {
         environmentConfig.optimizeDeps.include = environmentConfig.optimizeDeps.include.map(
           (name) => {

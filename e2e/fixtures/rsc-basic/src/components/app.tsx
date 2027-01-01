@@ -1,5 +1,3 @@
-// no "use server" detective
-
 import { ServerBox } from './box.js';
 import { ClientCounter, someConfigs } from './client-counter.js';
 import { ClientActionsConsumer } from './server-action/client.js';
