@@ -5,7 +5,6 @@ import {
 } from '@vitejs/plugin-rsc/ssr';
 import type { ReactFormState } from 'react-dom/client';
 import { renderToReadableStream } from 'react-dom/server.edge';
-import { injectRSCPayload } from 'rsc-html-stream/server';
 import clientEnhancer from 'virtual:vite-rsc-waku/client-enhancer';
 import htmlShell from 'virtual:vite-rsc-waku/html-shell';
 import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
@@ -13,7 +12,7 @@ import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
 // Exception: SSR must share Minimal's slot context and payload adoption.
 import { INTERNAL_ServerRoot, INTERNAL_adoptElements } from '../../minimal/client-runtime.js';
 import { hasRenderCancellationDigest } from '../utils-isomorphic/render-cancellation.js';
-import { batchReadableStream } from '../utils-isomorphic/stream.js';
+import { injectRscPayload, rectifyHtml } from '../utils-server/rsc-payload.js';
 import {
   createBootstrapScriptContent,
   createHtmlFallback,
@@ -54,7 +53,7 @@ type RscHtmlPayload = ReactNode;
 // `import.meta.viteRsc.loadModule` API.
 
 export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStream, options) => {
-  const [stream1, stream2] = rscStream.tee();
+  const [copied, interleave] = injectRscPayload(rscStream);
 
   let elementsPromise: Promise<RscElementsPayload>;
   let htmlPromise: Promise<RscHtmlPayload>;
@@ -66,7 +65,7 @@ export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStrea
     // https://github.com/facebook/react/pull/31799#discussion_r1886166075
     if (!elementsPromise) {
       // Promise.resolve: the Flight thenable's then() returns nothing.
-      elementsPromise = Promise.resolve(createFromReadableStream<RscElementsPayload>(stream1)).then(
+      elementsPromise = Promise.resolve(createFromReadableStream<RscElementsPayload>(copied)).then(
         INTERNAL_adoptElements,
       );
       // Avoid unhandledRejection if no Slot reads the payload; use() still gets the error.
@@ -120,9 +119,9 @@ export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStrea
       ...(options.nonce ? { nonce: options.nonce } : {}),
     });
   }
-  let responseStream: ReadableStream<Uint8Array> = htmlStream.pipeThrough(
-    injectRSCPayload(batchReadableStream(stream2), options.nonce ? { nonce: options.nonce } : {}),
-  );
+  let responseStream: ReadableStream<Uint8Array> = htmlStream
+    .pipeThrough(rectifyHtml())
+    .pipeThrough(interleave());
   if (htmlTransform) {
     responseStream = responseStream.pipeThrough(htmlTransform());
   }

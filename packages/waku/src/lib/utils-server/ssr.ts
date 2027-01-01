@@ -9,18 +9,8 @@ const createInitialRscEntryCode = (debugId: string | undefined) =>
     const e = {};
     e.response = Promise.resolve(new Response(new ReadableStream({
       start(c) {
-        const d = Array.isArray(window.__FLIGHT_DATA) ? window.__FLIGHT_DATA : (window.__FLIGHT_DATA = []);
-        const t = new TextEncoder();
-        const f = (s) => c.enqueue(typeof s === 'string' ? t.encode(s) : s);
-        d.forEach(f);
-        d.length = 0;
-        d.push = f;
-        const close = ${import.meta.env.DEV ? '() => setTimeout(() => c.close(), 5000)' : '() => c.close()'};
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', close);
-        } else {
-          close();
-        }
+        const f = (s) => new TextEncoder().encode(decodeURI(s));
+        globalThis.__WAKU_PUSH__ = (s) => s ? c.enqueue(f(s)) : c.close();
       }
     })));
     ${debugId ? `e.debugId = ${JSON.stringify(debugId)};` : ''}
