@@ -150,7 +150,7 @@ The returned server entry can include:
 
 ## Platform Environment Bindings
 
-Some platforms pass environment bindings as extra arguments to `fetch` instead of using `process.env`. Use `unstable_setAllEnv` before delegating to Waku so `getEnv()` and related server code see the platform values. It replaces the whole map, so skip it when Hono's Node server calls `fetch`, as it does under `waku dev` and `waku start`: the second argument is then `{ incoming, outgoing }`, and replacing the map would hide `.env` values from `getEnv()`.
+Some platforms pass environment bindings as extra arguments to `fetch` instead of using `process.env`. Use `unstable_setAllEnv` before delegating to Waku so `getEnv()` and related server code see the platform values. It replaces the whole object, so skip it when Hono's Node server calls `fetch`, as it does under `waku dev` and `waku start`: the second argument is then `{ incoming, outgoing }`, and replacing the object would hide `.env` values from `getEnv()`.
 
 ```ts
 export default createServerEntryAdapter(({ processRequest, processBuild, unstable_setAllEnv }) => {
