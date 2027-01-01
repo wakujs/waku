@@ -9,8 +9,10 @@ const createInitialRscEntryCode = (debugId: string | undefined) =>
     const e = {};
     e.response = Promise.resolve(new Response(new ReadableStream({
       start(c) {
-        const f = (s) => new TextEncoder().encode(decodeURI(s));
-        globalThis.__WAKU_PUSH__ = (s) => s ? c.enqueue(f(s)) : c.close();
+        const t = new TextEncoder();
+        const f = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
+        globalThis.__WAKU_PUSH__ = (s, isBase64) => c.enqueue(isBase64 ? f(s) : t.encode(s));
+        document.addEventListener('DOMContentLoaded', () => ${import.meta.env.DEV ? 'setTimeout(() => c.close(), 5000)' : 'c.close()'});
       }
     })));
     ${debugId ? `e.debugId = ${JSON.stringify(debugId)};` : ''}
