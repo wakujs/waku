@@ -45,7 +45,7 @@ test.describe(`vite-root`, () => {
     const envFile = join(fixtureDir, '.env');
     const config = readFileSync(configFile, 'utf8');
     const env = readFileSync(envFile, 'utf8');
-    // `writeFileSync` empties the file first, and a server that reads it then restarts twice
+    // The rename keeps the server from reading an empty file, which would restart it twice
     const replaceFile = (file: string, content: string) => {
       writeFileSync(`${file}.new`, content);
       renameSync(`${file}.new`, file);
