@@ -22,6 +22,8 @@ In development, when a change to a module under `./private` fails to compile, Wa
 
 In a monorepo, the dev server keeps only its own app's `./private` from the browser. Vite serves the rest of the workspace at `/@fs/` URLs, another package's `private` directory included.
 
+With Vite's `resolve.preserveSymlinks`, Waku doesn't refuse a client import that reaches a file under `./private` through a symbolic link.
+
 ## Route params
 
 A param is percent-decoded before your code receives it, so it can hold more than a path segment: `/`, `\`, `?`, `#` or a control character, and it can start with `/`. A request for `/blog/%2Fetc%2Fpasswd` gives the page `'/etc/passwd'`. Waku refuses only a param with a `.` or `..` segment. Check a param before you use it in a file path, a URL or a header.

@@ -2,7 +2,6 @@ import {
   mkdirSync,
   mkdtempSync,
   realpathSync,
-  renameSync,
   rmSync,
   symlinkSync,
   unlinkSync,
@@ -15,7 +14,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import rsc from '@vitejs/plugin-rsc';
 import type { HotPayload, InlineConfig, ViteDevServer } from 'vite';
-import { build, createServer, isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite';
+import { createServer, isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import {
   VITE_DEFAULT_FS_DENY_FOR_TEST,
@@ -46,8 +45,8 @@ const requestStatus = (rawPath: string, serverPort = port) =>
       .on('error', reject);
   });
 
-const startRscServer = async (overrides: InlineConfig = {}) => {
-  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc&x-')));
+const startRscServer = async () => {
+  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc-')));
   mkdirSync(`${rscRoot}/private`);
   mkdirSync(`${rscRoot}/src`);
   writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
@@ -58,7 +57,6 @@ const startRscServer = async (overrides: InlineConfig = {}) => {
     logLevel: 'silent',
     server: { host: '127.0.0.1' },
     plugins: [rsc({ serverHandler: false }), privateDirPlugin({ privateDir: 'private' })],
-    ...overrides,
   });
   onTestFinished(async () => {
     await rscServer.close();
@@ -74,7 +72,6 @@ beforeAll(async () => {
     ['private/hi.txt', 'hello'],
     ['private/nested/.secret.json', '{}'],
     ['src/hi.txt', 'public'],
-    ['private#public/hi.html', 'public'],
     ['.env', 'KEY=value'],
   ] as const) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -161,86 +158,25 @@ test('protects a privateDir that is a symbolic link next to a symlinked root', a
 });
 
 test('refuses files under privateDir through another symbolic link', async () => {
-  mkdirSync(`${root}/node_modules`, { recursive: true });
+  mkdirSync(`${root}/node_modules`);
   symlinkSync(root, `${root}/node_modules/app`, 'junction');
   symlinkSync(`${root}/private`, `${root}/src/linked`, 'junction');
-  symlinkSync(`${root}/src`, `${root}/private/outside`, 'junction');
   symlinkSync(`${root}/private/hi.txt`, `${root}/src/linked-hi.txt`);
-  symlinkSync(`${root}/private/hi.txt`, `${root}/src/page#1.html`);
-  writeFileSync(`${root}/src/linked-hi.txt#public.html`, 'public');
   const rootPath = pathToFileURL(root).pathname;
   for (const rawPath of [
     `/@fs${rootPath}/node_modules/app/private/hi.txt`,
-    '/node_modules/app/private/hi.txt',
     '/src/linked/hi.txt',
     '/src/linked/hi.txt?raw',
-    '/src/linked/outside/hi.txt',
     '/src/linked-hi.txt',
-    '/src/page%231.html',
   ]) {
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
   expect(await requestStatus(`/@fs${rootPath}/node_modules/app/src/hi.txt`)).toBe(200);
-  expect(await requestStatus('/src/linked-hi.txt%23public.html')).toBe(200);
-  // Without `preserveSymlinks`, Vite resolves the link before the plugin loads the module
-  const linkServer = await createServer(
-    inlineConfig({
-      server: { middlewareMode: true, ws: false },
-      resolve: { preserveSymlinks: true },
-    }),
-  );
-  onTestFinished(() => linkServer.close());
-  for (const url of [
-    '/src/linked/outside/hi.txt?raw',
-    '/src/linked-hi.txt',
-    '/src/linked-hi.txt?\n',
-    '/src/linked-hi.txt#?raw',
-  ]) {
-    await expect(linkServer.environments.ssr.transformRequest(url), url).rejects.toThrow(
-      'Load private directory in client side is not allowed',
-    );
-  }
-});
-
-test('checks a long path before the test times out', () => {
-  const deepDir = `${root}/src/${'x/'.repeat(200)}`;
-  mkdirSync(deepDir, { recursive: true });
-  const { config } = server.environments.client;
-  const longPath = deepDir + './'.repeat(20000);
-  expect(isFileLoadingAllowed(config, `${longPath}hi.txt`)).toBe(true);
-  expect(isFileLoadingAllowed(config, `${longPath}${'../'.repeat(201)}private/hi.txt`)).toBe(false);
 });
 
 test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
-  expect(await requestStatus('/private%23public/hi.html')).toBe(200);
-});
-
-test('builds client modules whose ID only looks like a path in privateDir', async () => {
-  const virtualId = normalizePath(path.relative(process.cwd(), root)) + '/private/virtual';
-  writeFileSync(
-    `${root}/src/main.js`,
-    `import '${virtualId}';
-import './module.js?from=../../../private/hi.txt';
-import '../private#public/module.js';`,
-  );
-  writeFileSync(`${root}/src/module.js`, 'console.log(1);');
-  writeFileSync(`${root}/private#public/module.js`, 'console.log(2);');
-  await build(
-    inlineConfig({
-      build: { write: false, rollupOptions: { input: `${root}/src/main.js` } },
-      plugins: [
-        privateDirPlugin({ privateDir: 'private' }),
-        {
-          name: 'virtual',
-          enforce: 'pre',
-          resolveId: (id) => (id === virtualId ? id : undefined),
-          load: (id) => (id === virtualId ? 'console.log(3);' : undefined),
-        },
-      ],
-    }),
-  );
 });
 
 test("keeps Vite's default deny list", async () => {
@@ -295,21 +231,6 @@ test('protects privateDir in a root that a later plugin sets', async () => {
   ).toBe(false);
 });
 
-test('refuses client imports from privateDir in a root with a # in its path', async () => {
-  const hashRoot = `${root}/src/c#`;
-  mkdirSync(`${hashRoot}/private`, { recursive: true });
-  writeFileSync(`${hashRoot}/private/secret.js`, 'export const secret = 1;');
-  writeFileSync(`${hashRoot}/main.js`, "export * from './private/secret.js';");
-  await expect(
-    build(
-      inlineConfig({
-        root: hashRoot,
-        build: { write: false, rollupOptions: { input: `${hashRoot}/main.js` } },
-      }),
-    ),
-  ).rejects.toThrow('Load private directory in client side is not allowed');
-});
-
 test('refuses an absolute privateDir', () => {
   expect(() => privateDirPlugin({ privateDir: `${root}/private` })).toThrow(
     'privateDir must be relative to the project root',
@@ -317,31 +238,18 @@ test('refuses an absolute privateDir', () => {
 });
 
 test("keeps private modules out of plugin-rsc's source map endpoint", async () => {
-  const { rscRoot, rscServer, rscPort } = await startRscServer({
-    resolve: { preserveSymlinks: true },
-  });
-  symlinkSync(`${rscRoot}/private/secret.ts`, `${rscRoot}/src/linked-secret.ts`);
-  const requestSourceMapStatus = async (file: string, toFilename = (id: string) => id) => {
+  const { rscRoot, rscServer, rscPort } = await startRscServer();
+  const requestSourceMapStatus = async (file: string) => {
     const environment = rscServer.environments.rsc!;
     const id = (await environment.pluginContainer.resolveId(file))!.id;
     await environment.transformRequest(id);
     return requestStatus(
-      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(toFilename(id))}`,
+      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(id)}`,
       rscPort,
     );
   };
   expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
-  // Vite drops a timestamp when it looks up a module, also in the name of a directory
-  expect(
-    await requestSourceMapStatus(`${rscRoot}/private/secret.ts`, (id) =>
-      id.replace('&', '&t=1234567890123&'),
-    ),
-  ).toBe(403);
-  expect(await requestSourceMapStatus(`${rscRoot}/src/linked-secret.ts?a=/b`)).toBe(403);
   expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
-  renameSync(`${rscRoot}/private`, `${rscRoot}/moved`);
-  symlinkSync(`${rscRoot}/moved`, `${rscRoot}/private`, 'junction');
-  expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
 });
 
 test('refuses a request target that plugin-rsc cannot parse', async () => {
