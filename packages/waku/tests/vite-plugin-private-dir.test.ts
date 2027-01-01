@@ -14,7 +14,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import rsc from '@vitejs/plugin-rsc';
 import type { HotPayload, InlineConfig, ViteDevServer } from 'vite';
-import { createServer, isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite';
+import { build, createServer, isFileLoadingAllowed, normalizePath, resolveConfig } from 'vite';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import {
   VITE_DEFAULT_FS_DENY_FOR_TEST,
@@ -173,11 +173,12 @@ test('refuses files under privateDir through another symbolic link', async () =>
   }
   expect(await requestStatus(`/@fs${rootPath}/node_modules/app/src/hi.txt`)).toBe(200);
   // Vite resolves the links in an import unless its path starts with `/@fs/`
-  await expect(
-    server.environments.ssr.transformRequest(
-      path.posix.join('/@fs/', root, 'src/linked/hi.txt?raw'),
-    ),
-  ).rejects.toThrow('Load private directory in client side is not allowed');
+  for (const file of ['src/linked/hi.txt?raw', 'src/linked/hi.txt#?raw']) {
+    await expect(
+      server.environments.ssr.transformRequest(path.posix.join('/@fs/', root, file)),
+      file,
+    ).rejects.toThrow('Load private directory in client side is not allowed');
+  }
 });
 
 test('keeps serving other files and routes', async () => {
@@ -235,6 +236,21 @@ test('protects privateDir in a root that a later plugin sets', async () => {
       `${laterRoot}/private/secret.ts`,
     ),
   ).toBe(false);
+});
+
+test('refuses client imports from privateDir in a root with a # in its path', async () => {
+  const hashRoot = `${root}/src/c#`;
+  mkdirSync(`${hashRoot}/private`, { recursive: true });
+  writeFileSync(`${hashRoot}/private/secret.js`, 'export const secret = 1;');
+  writeFileSync(`${hashRoot}/main.js`, "export * from './private/secret.js';");
+  await expect(
+    build(
+      inlineConfig({
+        root: hashRoot,
+        build: { write: false, rollupOptions: { input: `${hashRoot}/main.js` } },
+      }),
+    ),
+  ).rejects.toThrow('Load private directory in client side is not allowed');
 });
 
 test('refuses an absolute privateDir', () => {

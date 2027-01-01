@@ -98,7 +98,8 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       if (this.environment.name === 'rsc') {
         return;
       }
-      if (isPrivate(id.replace(/\?.*/s, ''))) {
+      const filePaths = [id.replace(/\?.*/s, ''), id.replace(/[?#].*/s, '')];
+      if (filePaths.some(isPrivate)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },
