@@ -41,9 +41,14 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
   };
   let privatePaths: string[];
   const isPrivate = (id: string) => {
-    const realPaths = [...id.matchAll(/[/?#]|$/g)].map(({ 0: separator, index }) => {
-      const realPath = normalizePath(resolveRealPath(id.slice(0, index)));
-      return separator === '/' ? realPath + '/' : realPath;
+    const pathEnds = path.isAbsolute(id) ? [...id.matchAll(/[/?#]|$/g)] : [];
+    const realPaths = pathEnds.flatMap(({ 0: separator, index }) => {
+      try {
+        const realPath = normalizePath(fs.realpathSync.native(id.slice(0, index)));
+        return separator === '/' ? realPath + '/' : realPath;
+      } catch {
+        return [];
+      }
     });
     return [id, ...realPaths].some((filePath) =>
       privatePaths.some((privatePath) => filePath.startsWith(privatePath)),

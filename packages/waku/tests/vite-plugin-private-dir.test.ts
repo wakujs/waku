@@ -205,6 +205,29 @@ test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/private%23public/hi.html')).toBe(200);
 });
 
+test('builds client modules whose ID only looks like a path in privateDir', async () => {
+  const virtualId = normalizePath(path.relative(process.cwd(), root)) + '/private/virtual';
+  writeFileSync(
+    `${root}/src/main.js`,
+    `export * from '${virtualId}'; export * from './module.js?from=../../../private/hi.txt';`,
+  );
+  writeFileSync(`${root}/src/module.js`, 'export const a = 1;');
+  await build(
+    inlineConfig({
+      build: { write: false, rollupOptions: { input: `${root}/src/main.js` } },
+      plugins: [
+        privateDirPlugin({ privateDir: 'private' }),
+        {
+          name: 'virtual',
+          enforce: 'pre',
+          resolveId: (id) => (id === virtualId ? id : undefined),
+          load: (id) => (id === virtualId ? 'export const b = 1;' : undefined),
+        },
+      ],
+    }),
+  );
+});
+
 test("keeps Vite's default deny list", async () => {
   expect(await requestStatus('/.env')).toBe(403);
   const config = await resolveConfig({ root, configFile: false, logLevel: 'silent' }, 'serve');
