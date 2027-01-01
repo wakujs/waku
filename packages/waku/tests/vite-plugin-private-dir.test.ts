@@ -186,7 +186,11 @@ test('refuses files under privateDir through another symbolic link', async () =>
     }),
   );
   onTestFinished(() => linkServer.close());
-  for (const url of ['/src/linked/hi.txt?raw', '/src/linked-hi.txt?raw', '/src/linked-hi.txt?\n']) {
+  for (const url of [
+    '/src/linked/hi.txt?raw',
+    '/src/linked-hi.txt?\n',
+    '/src/linked-hi.txt#?raw',
+  ]) {
     await expect(linkServer.environments.ssr.transformRequest(url), url).rejects.toThrow(
       'Load private directory in client side is not allowed',
     );

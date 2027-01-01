@@ -40,16 +40,12 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
   };
   let privatePaths: string[];
-  const isPrivate = (id: string): boolean => {
-    const idWithoutQuery = id.replace(/[?#].*$/s, '');
-    const parent = path.posix.dirname(id);
-    return (
-      [...new Set([id, idWithoutQuery])].some((filePath) => {
-        const realPath = normalizePath(resolveRealPath(filePath)) + '/';
-        return privatePaths.some((privatePath) => realPath.startsWith(privatePath));
-      }) ||
-      (parent !== id && isPrivate(parent))
-    );
+  const isPrivate = (id: string) => {
+    const pathPrefixes = [...id.matchAll(/[/?#]|$/g)].map(({ index }) => id.slice(0, index));
+    return pathPrefixes.some((pathPrefix) => {
+      const realPath = normalizePath(resolveRealPath(pathPrefix)) + '/';
+      return privatePaths.some((privatePath) => realPath.startsWith(privatePath));
+    });
   };
   return {
     name: 'waku:vite-plugins:private-dir',
