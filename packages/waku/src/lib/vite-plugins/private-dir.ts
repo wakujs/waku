@@ -19,9 +19,6 @@ const GLOB_SYMBOLS_RE = /(?<!\\)([()[\]{}*?|]|^!|[!+@](?=\()|\\(?![()[\]{}!*+?@|
 
 const escapeGlob = (filePath: string) => filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
 
-const FILE_PREFIX_END_RE = /\/|$/g;
-const MODULE_PREFIX_END_RE = /[/?#]|$/g;
-
 export function resolveRealPath(osPath: string) {
   try {
     return fs.realpathSync.native(osPath);
@@ -43,20 +40,33 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
   };
   let privatePaths: string[];
-  const isPrivate = (id: string, prefixEndRe: RegExp) => {
-    const prefixEnds = path.isAbsolute(id) ? [...id.matchAll(prefixEndRe)] : [];
-    const realPaths = prefixEnds.flatMap(({ 0: separator, index }) => {
+  const isPrivate = (filePath: string) => {
+    const isInPrivateDir = (prefix: string) =>
+      privatePaths.some((privatePath) => prefix.startsWith(privatePath));
+    if (isInPrivateDir(filePath)) {
+      return true;
+    }
+    if (!path.isAbsolute(filePath)) {
+      return false;
+    }
+    let realPath = path.parse(filePath).root;
+    for (const segment of filePath.slice(realPath.length).split(/(?<=\/)/)) {
       try {
-        const realPath = normalizePath(fs.realpathSync.native(id.slice(0, index)));
-        return separator === '/' ? realPath + '/' : realPath;
+        realPath = normalizePath(fs.realpathSync.native(realPath + segment));
       } catch {
-        return [];
+        return false;
       }
-    });
-    return [id, ...realPaths].some((prefix) =>
-      privatePaths.some((privatePath) => prefix.startsWith(privatePath)),
-    );
+      if (segment.endsWith('/')) {
+        realPath += '/';
+      }
+      if (isInPrivateDir(realPath)) {
+        return true;
+      }
+    }
+    return false;
   };
+  const isPrivateModule = (id: string) =>
+    [...new Set([id, id.replace(/\?.*/s, ''), id.replace(/[?#].*/s, '')])].some(isPrivate);
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
@@ -83,8 +93,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         fsDenyGlob: (filePath: string) => boolean;
       };
       const { fsDenyGlob } = config;
-      config.fsDenyGlob = (filePath) =>
-        fsDenyGlob(filePath) || isPrivate(filePath, FILE_PREFIX_END_RE);
+      config.fsDenyGlob = (filePath) => fsDenyGlob(filePath) || isPrivate(filePath);
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -98,8 +107,9 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         // @vitejs/plugin-rsc answers this with the module's source
         if (
           url.pathname === '/__vite_rsc_findSourceMapURL' &&
-          server.environments.rsc!.moduleGraph.getModuleById(filename) &&
-          isPrivate(filename, MODULE_PREFIX_END_RE)
+          isPrivateModule(
+            server.environments.rsc?.moduleGraph.getModuleById(filename)?.id ?? filename,
+          )
         ) {
           res.statusCode = 403;
           res.end();
@@ -112,12 +122,12 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       if (this.environment.name === 'rsc') {
         return;
       }
-      if (isPrivate(id, MODULE_PREFIX_END_RE)) {
+      if (isPrivateModule(id)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },
     async hotUpdate(ctx) {
-      if (this.environment.name === 'rsc' && isPrivate(ctx.file, FILE_PREFIX_END_RE)) {
+      if (this.environment.name === 'rsc' && isPrivate(ctx.file)) {
         // @vitejs/plugin-rsc sends a failed transform's source to the browser
         for (const mod of ctx.modules) {
           if (mod.type === 'js') {

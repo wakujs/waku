@@ -47,7 +47,7 @@ const requestStatus = (rawPath: string, serverPort = port) =>
   });
 
 const startRscServer = async (overrides: InlineConfig = {}) => {
-  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc-')));
+  const rscRoot = normalizePath(mkdtempSync(path.join(tmpdir(), 'waku-rsc&x-')));
   mkdirSync(`${rscRoot}/private`);
   mkdirSync(`${rscRoot}/src`);
   writeFileSync(`${rscRoot}/private/secret.ts`, 'export const secret = 1;');
@@ -202,6 +202,12 @@ test('refuses files under privateDir through another symbolic link', async () =>
   }
 });
 
+test('checks a long path before the test times out', () => {
+  const longPath = `${root}/${'src/../'.repeat(4000)}`;
+  expect(isFileLoadingAllowed(server.config, `${longPath}src/hi.txt`)).toBe(true);
+  expect(isFileLoadingAllowed(server.config, `${longPath}private/hi.txt`)).toBe(false);
+});
+
 test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
@@ -312,36 +318,27 @@ test("keeps private modules out of plugin-rsc's source map endpoint", async () =
     resolve: { preserveSymlinks: true },
   });
   symlinkSync(`${rscRoot}/private/secret.ts`, `${rscRoot}/src/linked-secret.ts`);
-  const requestSourceMapStatus = async (file: string) => {
+  const requestSourceMapStatus = async (file: string, toFilename = (id: string) => id) => {
     const environment = rscServer.environments.rsc!;
     const id = (await environment.pluginContainer.resolveId(file))!.id;
     await environment.transformRequest(id);
     return requestStatus(
-      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(id)}`,
+      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(toFilename(id))}`,
       rscPort,
     );
   };
   expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
+  // Vite drops a timestamp when it looks up a module, also in the name of a directory
+  expect(
+    await requestSourceMapStatus(`${rscRoot}/private/secret.ts`, (id) =>
+      id.replace('&', '&t=1234567890123&'),
+    ),
+  ).toBe(403);
   expect(await requestSourceMapStatus(`${rscRoot}/src/linked-secret.ts?a=/b`)).toBe(403);
   expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
   renameSync(`${rscRoot}/private`, `${rscRoot}/moved`);
   symlinkSync(`${rscRoot}/moved`, `${rscRoot}/private`, 'junction');
   expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
-});
-
-test('resolves no links for a source map request that names no loaded module', async () => {
-  const { rscRoot, rscPort } = await startRscServer();
-  const resolveLinks = vi.spyOn(realpathSync, 'native');
-  onTestFinished(() => resolveLinks.mockRestore());
-  // Resolving every prefix of a long path takes seconds
-  const filename = encodeURIComponent(`${rscRoot}/${'src/../'.repeat(1000)}src/page.ts`);
-  expect(
-    await requestStatus(
-      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${filename}`,
-      rscPort,
-    ),
-  ).toBe(404);
-  expect(resolveLinks).not.toHaveBeenCalled();
 });
 
 test('refuses a request target that plugin-rsc cannot parse', async () => {
