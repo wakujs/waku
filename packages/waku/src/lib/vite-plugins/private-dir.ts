@@ -40,9 +40,9 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
   };
   let privatePaths: string[];
-  const isPrivate = (id: string) => {
-    const pathEnds = path.isAbsolute(id) ? [...id.matchAll(/[/?#]|$/g)] : [];
-    const realPaths = pathEnds.flatMap(({ 0: separator, index }) => {
+  const hasPrivatePrefix = (id: string, prefixEnd: RegExp) => {
+    const prefixEnds = path.isAbsolute(id) ? [...id.matchAll(prefixEnd)] : [];
+    const realPaths = prefixEnds.flatMap(({ 0: separator, index }) => {
       try {
         const realPath = normalizePath(fs.realpathSync.native(id.slice(0, index)));
         return separator === '/' ? realPath + '/' : realPath;
@@ -50,10 +50,12 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         return [];
       }
     });
-    return [id, ...realPaths].some((filePath) =>
-      privatePaths.some((privatePath) => filePath.startsWith(privatePath)),
+    return [id, ...realPaths].some((prefix) =>
+      privatePaths.some((privatePath) => prefix.startsWith(privatePath)),
     );
   };
+  const isPrivateFile = (filePath: string) => hasPrivatePrefix(filePath, /\/|$/g);
+  const isPrivateModule = (id: string) => hasPrivatePrefix(id, /[/?#]|$/g);
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
@@ -80,7 +82,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         fsDenyGlob: (filePath: string) => boolean;
       };
       const { fsDenyGlob } = config;
-      config.fsDenyGlob = (filePath) => fsDenyGlob(filePath) || isPrivate(filePath);
+      config.fsDenyGlob = (filePath) => fsDenyGlob(filePath) || isPrivateFile(filePath);
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -93,7 +95,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         // @vitejs/plugin-rsc answers this with the module's source
         if (
           url.pathname === '/__vite_rsc_findSourceMapURL' &&
-          isPrivate(url.searchParams.get('filename') ?? '')
+          isPrivateModule(url.searchParams.get('filename') ?? '')
         ) {
           res.statusCode = 403;
           res.end();
@@ -106,12 +108,12 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       if (this.environment.name === 'rsc') {
         return;
       }
-      if (isPrivate(id)) {
+      if (isPrivateModule(id)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },
     async hotUpdate(ctx) {
-      if (this.environment.name === 'rsc' && isPrivate(ctx.file)) {
+      if (this.environment.name === 'rsc' && isPrivateFile(ctx.file)) {
         // @vitejs/plugin-rsc sends a failed transform's source to the browser
         for (const mod of ctx.modules) {
           if (mod.type === 'js') {

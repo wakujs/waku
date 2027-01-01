@@ -167,6 +167,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
   symlinkSync(`${root}/src`, `${root}/private/outside`, 'junction');
   symlinkSync(`${root}/private/hi.txt`, `${root}/src/linked-hi.txt`);
   symlinkSync(`${root}/private/hi.txt`, `${root}/src/page#1.html`);
+  writeFileSync(`${root}/src/linked-hi.txt#public.html`, 'public');
   const rootPath = pathToFileURL(root).pathname;
   for (const rawPath of [
     `/@fs${rootPath}/node_modules/app/private/hi.txt`,
@@ -180,6 +181,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
   expect(await requestStatus(`/@fs${rootPath}/node_modules/app/src/hi.txt`)).toBe(200);
+  expect(await requestStatus('/src/linked-hi.txt%23public.html')).toBe(200);
   // Without `preserveSymlinks`, Vite resolves the link before the plugin loads the module
   const linkServer = await createServer(
     inlineConfig({
@@ -189,7 +191,7 @@ test('refuses files under privateDir through another symbolic link', async () =>
   );
   onTestFinished(() => linkServer.close());
   for (const url of [
-    '/src/linked/hi.txt?raw',
+    '/src/linked/outside/hi.txt?raw',
     '/src/linked-hi.txt?\n',
     '/src/linked-hi.txt#?raw',
   ]) {
@@ -209,9 +211,12 @@ test('builds client modules whose ID only looks like a path in privateDir', asyn
   const virtualId = normalizePath(path.relative(process.cwd(), root)) + '/private/virtual';
   writeFileSync(
     `${root}/src/main.js`,
-    `export * from '${virtualId}'; export * from './module.js?from=../../../private/hi.txt';`,
+    `import '${virtualId}';
+import './module.js?from=../../../private/hi.txt';
+import '../private#public/module.js';`,
   );
-  writeFileSync(`${root}/src/module.js`, 'export const a = 1;');
+  writeFileSync(`${root}/src/module.js`, 'console.log(1);');
+  writeFileSync(`${root}/private#public/module.js`, 'console.log(2);');
   await build(
     inlineConfig({
       build: { write: false, rollupOptions: { input: `${root}/src/main.js` } },
@@ -221,7 +226,7 @@ test('builds client modules whose ID only looks like a path in privateDir', asyn
           name: 'virtual',
           enforce: 'pre',
           resolveId: (id) => (id === virtualId ? id : undefined),
-          load: (id) => (id === virtualId ? 'export const b = 1;' : undefined),
+          load: (id) => (id === virtualId ? 'console.log(3);' : undefined),
         },
       ],
     }),
