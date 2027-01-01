@@ -12,7 +12,6 @@ import {
 } from '../lib/read-routing';
 
 export default async function HomePage() {
-  // Compile each section in parallel for better build performance
   const [beforeRoutingMdx, fileBasedMdx, configBasedMdx, afterRoutingMdx] = await Promise.all([
     compileMDX({
       source: readBeforeRouting(),
@@ -42,12 +41,6 @@ export default async function HomePage() {
         title="Waku, the minimal React framework"
         description="A lightweight React server components framework with a fun developer experience."
       />
-      {/* <div className="relative flex h-svh w-full flex-col items-center justify-center overflow-clip font-sans">
-        <Start />
-        <div className="sr-only" suppressHydrationWarning>
-          {new Date().toISOString()}
-        </div>
-      </div> */}
       <div
         id="content"
         className="xl:-right-37 relative z-10 mx-auto w-full max-w-[80ch] scroll-mt-16 pt-16 lg:scroll-mt-32 lg:pt-32 xl:max-w-[min(80ch,calc(100vw-296px-2rem))] 2xl:right-auto 2xl:max-w-[min(80ch,calc(100vw-296px*2-2rem))]"

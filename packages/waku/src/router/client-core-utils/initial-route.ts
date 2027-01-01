@@ -4,6 +4,15 @@ import type { RouteProps } from '../isomorphic-utils/route-path.js';
 import { getRouteFromElements } from '../isomorphic-utils/router-protocol.js';
 import { createRscParams } from './caches.js';
 
+/**
+ * Initial route for a browser binding. It is the route in the initial elements
+ * when its path differs from `proposed.path`, as for a custom 404, and
+ * `proposed` otherwise. Later changes to `proposed` are ignored.
+ *
+ * `hash` is empty until hydration, then the one in the address bar, or the
+ * initial `proposed.hash` when there is none. An in-memory host should not use
+ * this hook.
+ */
 export function useInitialRoute(proposed: RouteProps): RouteProps {
   const elementsPromise = useElementsPromise();
   const elements = use(elementsPromise);
@@ -13,13 +22,10 @@ export function useInitialRoute(proposed: RouteProps): RouteProps {
       ? { ...routeFromElements, hash: proposed.hash }
       : proposed;
   const initialHashRef = useRef(resolvedRoute.hash);
-  // state, not a ref: it is read during render
   const [initialRoute] = useState(() => ({ ...resolvedRoute, hash: '' }));
   // starts empty so hydration matches the server, then the effect fills it
   const [restoredHash, setRestoredHash] = useState('');
   useEffect(() => {
-    // Browser bindings restore the address-bar hash after hydration.
-    // An in-memory host should not use this hook.
     setRestoredHash(window.location.hash || initialHashRef.current);
   }, []);
   return useMemo(() => ({ ...initialRoute, hash: restoredHash }), [initialRoute, restoredHash]);
@@ -65,7 +71,6 @@ const releaseInitialRscParams = (rscParams: URLSearchParams) => {
 export function useInitialRscParams(rscPath: string, query: string): URLSearchParams {
   const [initialRscParams] = useState(() => createInitialRscParams(rscPath, query));
   useLayoutEffect(() => {
-    // not a cleanup: a suspended mount never commits, so this would not run
     releaseInitialRscParams(initialRscParams);
   }, [initialRscParams]);
   return initialRscParams;

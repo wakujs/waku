@@ -105,7 +105,6 @@ export async function parseExampleOption(
       : `https://github.com/wakujs/waku-examples/tree/main/${example}`,
   );
 
-  // NOTE check github origin
   if (repoUrl.origin !== 'https://github.com' && repoUrl.origin !== 'https://www.github.com') {
     console.error(
       `Invalid URL: ${pc.red(
@@ -116,7 +115,6 @@ export async function parseExampleOption(
   }
 
   const repoInfo = await fetchRepoInfo(repoUrl);
-  // NOTE validate reproInfo
   if (!repoInfo) {
     console.error(
       `Found invalid GitHub URL: ${pc.red(`"${example}"`)}. Please fix the URL and try again.`,
@@ -124,7 +122,6 @@ export async function parseExampleOption(
     process.exit(1);
   }
 
-  // NOTE Do the repo exist?
   if (!(await hasRepo(repoInfo))) {
     console.error(
       `Could not locate ${pc.red(`"${repoUrl.href}"`)}. Please check that it exists and try again.`,

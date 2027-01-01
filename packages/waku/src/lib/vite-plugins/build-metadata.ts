@@ -25,7 +25,6 @@ export function buildMetadataPlugin({ distDir }: { distDir: string }): Plugin {
     },
     load(id) {
       if (id === '\0' + virtualModule) {
-        // no-op during dev
         assert.equal(this.environment.mode, 'dev');
         return initialSource;
       }

@@ -5,12 +5,7 @@ import { prepareNormalSetup, test, waitForHydration } from './utils.js';
 const startApp = prepareNormalSetup('performance-track');
 
 test.describe('performance-track', () => {
-  // The "Server Components" performance track is a Chromium + dev feature. On
-  // Waku's pinned React (19.2.x) each component shows up as a named marker in
-  // the track rather than a duration span (spans need React 19.3+), so we
-  // assert the markers are present. They only appear because patch-rsdw
-  // recovers React's debug info for Waku's plain-object RSC payload, so this
-  // exercises that patch end to end.
+  // The "Server Components" performance track is a Chromium and dev feature.
   // The track entries land after React's deferred performance flush, whose
   // timing varies on loaded CI runners, so retry rather than flake.
   test.describe.configure({ retries: process.env.CI ? 2 : 0 });

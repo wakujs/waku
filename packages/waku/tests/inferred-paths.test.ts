@@ -2,7 +2,7 @@ import { expectType } from 'ts-expect';
 import type { TypeEqual } from 'ts-expect';
 import { describe, it } from 'vitest';
 
-// Reproduce the AllowPathDecorators type from router/client.tsx to test it directly
+// Reproduce the AllowPathDecorators type from router/isomorphic-utils/build-route-href.ts to test it directly
 type AllowTrailingSlash<Path extends string> = Path extends '/' ? Path : Path | `${Path}/`;
 
 type AllowPathDecorators<Path extends string> = Path extends unknown

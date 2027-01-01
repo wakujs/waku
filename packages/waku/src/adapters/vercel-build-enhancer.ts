@@ -38,7 +38,6 @@ export default getRequestListener(
   cpSync(publicDir, path.join(outputDir, 'static'), { recursive: true });
 
   if (serverless) {
-    // for serverless function
     // TODO(waku): can use `@vercel/nft` to packaging with native dependencies
     const serverlessDir = path.join(outputDir, 'functions', rscBase + '.func');
     mkdirSync(path.join(serverlessDir, distDir), {

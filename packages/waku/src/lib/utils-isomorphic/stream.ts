@@ -1,5 +1,3 @@
-// Utility functions for web streams (not Node.js streams)
-
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -91,8 +89,7 @@ export function batchReadableStream(input: ReadableStream<Uint8Array>): Readable
           rest = rest.subarray(batch.byteLength);
         }
       } catch {
-        // ignore errors
-        // ref: https://github.com/wakujs/waku/pull/1863#discussion_r2634546953
+        // https://github.com/wakujs/waku/pull/1863#discussion_r2634546953
       }
       buffer.length = 0;
     }
@@ -112,8 +109,6 @@ export function batchReadableStream(input: ReadableStream<Uint8Array>): Readable
     }),
   );
 }
-
-// Stream Multiplexer
 
 const FRAME_START = 0x01;
 const FRAME_CHUNK = 0x02;
@@ -169,12 +164,17 @@ const encodeError = (key: string, error: unknown): Uint8Array => {
   return out;
 };
 
-const createFrameDispatcher = (
-  onStart: (key: string) => void,
-  onChunk: (key: string, chunk: Uint8Array) => void,
-  onEnd: (key: string) => void,
-  onError: (key: string, error: string) => void,
-): ((data: Uint8Array) => void) => {
+const createFrameDispatcher = ({
+  onStart,
+  onChunk,
+  onEnd,
+  onError,
+}: {
+  onStart: (key: string) => void;
+  onChunk: (key: string, chunk: Uint8Array) => void;
+  onEnd: (key: string) => void;
+  onError: (key: string, error: string) => void;
+}): ((data: Uint8Array) => void) => {
   let buffer: Uint8Array = new Uint8Array(0);
 
   return (data: Uint8Array): void => {
@@ -271,9 +271,8 @@ export async function consumeMultiplexedStream(
 ): Promise<void> {
   const controllers = new Map<string, ReadableStreamDefaultController<Uint8Array>>();
   const promises: Promise<void>[] = [];
-  const dispatchFrame = createFrameDispatcher(
-    // onStart
-    (key) => {
+  const dispatchFrame = createFrameDispatcher({
+    onStart: (key) => {
       const stream = new ReadableStream<Uint8Array>({
         start(c) {
           controllers.set(key, c);
@@ -281,21 +280,18 @@ export async function consumeMultiplexedStream(
       });
       promises.push(callback(key, stream));
     },
-    // onChunk
-    (key, chunk) => {
+    onChunk: (key, chunk) => {
       controllers.get(key)?.enqueue(chunk);
     },
-    // onEnd
-    (key) => {
+    onEnd: (key) => {
       controllers.get(key)?.close();
       controllers.delete(key);
     },
-    // onError
-    (key, error) => {
+    onError: (key, error) => {
       controllers.get(key)?.error(error);
       controllers.delete(key);
     },
-  );
+  });
 
   const reader = frameStream.getReader();
   while (true) {

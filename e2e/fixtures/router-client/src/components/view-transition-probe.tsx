@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 // React animates an update wrapped in <ViewTransition> only when the router
 // commits it inside a transition, so onEnter firing proves Waku's navigation
-// still goes through startTransition.
+// goes through startTransition.
 export function ViewTransitionProbe({ children }: { children: ReactNode }) {
   return (
     <ViewTransition

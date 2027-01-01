@@ -1,6 +1,4 @@
-// waku/router is technically a separate library from waku core.
-// This file is an exception placed here so that fsRouter users
-// get standalone type generation with better DX.
+// Part of waku/router, placed here so that the CLI can generate types on its own.
 
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';

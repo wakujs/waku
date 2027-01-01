@@ -539,9 +539,6 @@ const flush = async () => {
   });
 };
 
-// flushing a fixed number of times makes a test depend on how fast the machine
-// schedules; wait for the state the assertion is about instead
-
 const renderRouter = async (props: Parameters<typeof Router>[0], elements: ElementsMap) => {
   testHoisted.elements = elements;
   return renderApp(<Router {...(props || {})} />);
@@ -1352,7 +1349,7 @@ describe('useRouter + Link with context', () => {
   test('Link re-scrolls to the same hash on a repeated click', async () => {
     const changeRoute = vi.fn(async () => {});
     // Same href as the link's resolved target, so `internalOnClick` takes the
-    // "no route change" path that previously bailed out entirely.
+    // "no route change" path.
     window.history.replaceState({}, '', '/start#target');
 
     const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {
@@ -2595,12 +2592,6 @@ describe('Router integration', () => {
       view.unmount();
     }
   });
-
-  // (Removed) The old test 'committing a route whose slot has not arrived
-  // renders nothing instead of crashing' covered the missing-slot guard. The
-  // route now derives from the elements' ROUTE_ID, which the server always ships
-  // with the matching route slot, so a route ahead of its slot is unrepresentable
-  // and the guard is gone.
 
   test('push accepts a factory href with search', async () => {
     const capture = { router: null as RouterApi | null };
