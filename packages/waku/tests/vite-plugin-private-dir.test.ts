@@ -203,9 +203,13 @@ test('refuses files under privateDir through another symbolic link', async () =>
 });
 
 test('checks a long path before the test times out', () => {
-  const longPath = `${root}/${'src/../'.repeat(4000)}`;
-  expect(isFileLoadingAllowed(server.config, `${longPath}src/hi.txt`)).toBe(true);
-  expect(isFileLoadingAllowed(server.config, `${longPath}private/hi.txt`)).toBe(false);
+  const deepDir = `${root}/src/${'x/'.repeat(200)}`;
+  mkdirSync(deepDir, { recursive: true });
+  const longPath = deepDir + './'.repeat(20000);
+  expect(isFileLoadingAllowed(server.config, `${longPath}hi.txt`)).toBe(true);
+  expect(isFileLoadingAllowed(server.config, `${longPath}${'../'.repeat(201)}private/hi.txt`)).toBe(
+    false,
+  );
 });
 
 test('keeps serving other files and routes', async () => {

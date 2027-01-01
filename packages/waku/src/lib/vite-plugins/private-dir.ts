@@ -49,17 +49,19 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     if (!path.isAbsolute(filePath)) {
       return false;
     }
+    const realPathByPath = new Map<string, string>();
     let realPath = path.parse(filePath).root;
     for (const segment of filePath.slice(realPath.length).split(/(?<=\/)/)) {
+      const segmentPath = realPath + segment;
       try {
-        realPath = normalizePath(fs.realpathSync.native(realPath + segment));
+        realPath =
+          realPathByPath.get(segmentPath) ??
+          fs.realpathSync.native(segmentPath) + (segment.endsWith('/') ? '/' : '');
       } catch {
         return false;
       }
-      if (segment.endsWith('/')) {
-        realPath += '/';
-      }
-      if (isInPrivateDir(realPath)) {
+      realPathByPath.set(segmentPath, realPath);
+      if (isInPrivateDir(normalizePath(realPath))) {
         return true;
       }
     }
