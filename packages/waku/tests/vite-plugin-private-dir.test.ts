@@ -172,6 +172,12 @@ test('refuses files under privateDir through another symbolic link', async () =>
     expect(await requestStatus(rawPath), rawPath).toBe(403);
   }
   expect(await requestStatus(`/@fs${rootPath}/node_modules/app/src/hi.txt`)).toBe(200);
+  // Vite resolves the links in an import unless its path starts with `/@fs/`
+  await expect(
+    server.environments.ssr.transformRequest(
+      path.posix.join('/@fs/', root, 'src/linked/hi.txt?raw'),
+    ),
+  ).rejects.toThrow('Load private directory in client side is not allowed');
 });
 
 test('keeps serving other files and routes', async () => {
