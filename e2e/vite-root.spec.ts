@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { prepareNormalSetup, test, waitForHydration } from './utils.js';
@@ -45,19 +45,24 @@ test.describe(`vite-root`, () => {
     const envFile = join(fixtureDir, '.env');
     const config = readFileSync(configFile, 'utf8');
     const env = readFileSync(envFile, 'utf8');
+    // The rename keeps the server from reading an empty file, which would restart it twice
+    const replaceFile = (file: string, content: string) => {
+      writeFileSync(`${file}.new`, content);
+      renameSync(`${file}.new`, file);
+    };
     const countStarts = () => serverOutput.split('ready: Listening on ').length - 1;
     try {
-      writeFileSync(configFile, `${config}\n`);
+      replaceFile(configFile, `${config}\n`);
       await expect.poll(countStarts).toBe(2);
-      writeFileSync(envFile, `${env}\n`);
+      replaceFile(envFile, `${env}\n`);
       await expect.poll(countStarts).toBe(3);
-      writeFileSync(configFile, config.replace("root: 'app'", "root: 'app', envDir: '.'"));
+      replaceFile(configFile, config.replace("root: 'app'", "root: 'app', envDir: '.'"));
       await expect.poll(countStarts).toBe(4);
-      writeFileSync(envFile, env);
-      await expect.poll(countStarts).toBeGreaterThan(4);
+      replaceFile(envFile, env);
+      await expect.poll(countStarts).toBe(5);
     } finally {
-      writeFileSync(configFile, config);
-      writeFileSync(envFile, env);
+      replaceFile(configFile, config);
+      replaceFile(envFile, env);
     }
   });
 });
