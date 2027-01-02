@@ -87,8 +87,8 @@ importers:
   e2e/fixtures/broken-links:
     dependencies:
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -171,8 +171,8 @@ importers:
   e2e/fixtures/cloudflare-adapter:
     dependencies:
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -205,8 +205,8 @@ importers:
   e2e/fixtures/cloudflare-durable-objects:
     dependencies:
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -475,8 +475,8 @@ importers:
   e2e/fixtures/instant-nav:
     dependencies:
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -506,8 +506,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       jotai:
         specifier: ^3.1.1
         version: 3.1.1(@types/react@19.3.4)(react@19.3.1)
@@ -1041,8 +1041,8 @@ importers:
   e2e/fixtures/ssr-catch-error:
     dependencies:
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1122,8 +1122,8 @@ importers:
   e2e/fixtures/ssr-nonce-middleware:
     dependencies:
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1405,8 +1405,8 @@ importers:
   e2e/fixtures/waku-navigation-integration:
     dependencies:
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -1492,13 +1492,13 @@ importers:
     dependencies:
       '@hono/aws-lambda':
         specifier: ^1.0.4
-        version: 1.0.4(hono@5.0.3)
+        version: 1.0.4(hono@5.0.7)
       '@hono/bun':
         specifier: ^1.0.3
-        version: 1.0.3(hono@5.0.3)
+        version: 1.0.3(hono@5.0.7)
       '@hono/node-server':
         specifier: ^2.2.0
-        version: 2.2.0(hono@5.0.3)
+        version: 2.2.0(hono@5.0.7)
       '@vitejs/plugin-react':
         specifier: ^6.0.1
         version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -1509,8 +1509,8 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       hono:
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.5
+        version: 5.0.7
       magic-string:
         specifier: ^1.5.3
         version: 1.5.3
@@ -5096,8 +5096,8 @@ packages:
     resolution: {integrity: sha512-Ox1pJVrDCyGHMG9CFg1tmrRUMRPRsAWYc/PinY0XzJU4K7y7vjNoLKIQ7BR5UJMCxNN8EM1MNDmHWA/B3aZUuw==}
     engines: {node: '>=6'}
 
-  hono@5.0.3:
-    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+  hono@5.0.7:
+    resolution: {integrity: sha512-YZ0M/t5liB3gN9ik2qzVucEixBVRT/Yv3RL4WrQH+LHD1Bkxk3GKaHJ+eAj+4LtLq+2rA1Ce2tsaO2pNW3e5nQ==}
     engines: {node: '>=22.12.0'}
 
   html-void-elements@3.0.0:
@@ -7515,17 +7515,17 @@ snapshots:
 
   '@fontsource/inter@5.3.2': {}
 
-  '@hono/aws-lambda@1.0.4(hono@5.0.3)':
+  '@hono/aws-lambda@1.0.4(hono@5.0.7)':
     dependencies:
-      hono: 5.0.3
+      hono: 5.0.7
 
-  '@hono/bun@1.0.3(hono@5.0.3)':
+  '@hono/bun@1.0.3(hono@5.0.7)':
     dependencies:
-      hono: 5.0.3
+      hono: 5.0.7
 
-  '@hono/node-server@2.2.0(hono@5.0.3)':
+  '@hono/node-server@2.2.0(hono@5.0.7)':
     dependencies:
-      hono: 5.0.3
+      hono: 5.0.7
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -10155,7 +10155,7 @@ snapshots:
 
   hex-rgb@4.3.0: {}
 
-  hono@5.0.3: {}
+  hono@5.0.7: {}
 
   html-void-elements@3.0.0: {}
 
