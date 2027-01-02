@@ -48,7 +48,7 @@ export function injectRscPayload(
   nonce: string | undefined,
 ): {
   rscStreamCopy: ReadableStream<Uint8Array>;
-  transformStream: TransformStream<Uint8Array, Uint8Array>;
+  injectIntoHtml: (htmlStream: ReadableStream<Uint8Array>) => ReadableStream<Uint8Array>;
 } {
   const rscReader = rscStream.getReader();
   const openingScriptTag = nonce ? `<script nonce="${escapeAttribute(nonce)}">` : '<script>';
@@ -139,15 +139,24 @@ export function injectRscPayload(
       scheduleFlush();
       readRscStreamOnce();
     },
-    async flush() {
-      await rscStreamFinished;
-      flushChunks();
-      if (closingTagsHeld) {
-        enqueue(CLOSING_TAGS);
-      }
-    },
     // @ts-expect-error TypeScript's DOM types lack this callback
     cancel: cancelRscStream,
   });
-  return { rscStreamCopy, transformStream };
+  const finish = async () => {
+    await rscStreamFinished;
+    flushChunks();
+    if (closingTagsHeld) {
+      enqueue(CLOSING_TAGS);
+    }
+    controller.terminate();
+  };
+  const injectIntoHtml = (htmlStream: ReadableStream<Uint8Array>) => {
+    // The transformer's cancel is called only while the writable side is open.
+    htmlStream
+      .pipeTo(transformStream.writable, { preventClose: true })
+      .then(finish)
+      .catch((error) => controller.error(error));
+    return transformStream.readable;
+  };
+  return { rscStreamCopy, injectIntoHtml };
 }
