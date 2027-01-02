@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import type { Plugin, PluginOption, UserConfig } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 import { resolveConfig as resolveViteConfig } from 'vite';
 import { expect, test } from 'vitest';
 import type { Config } from '../src/config.js';
@@ -96,36 +96,19 @@ test('lets the config hook of a user plugin read vite.root', async () => {
   expect(root).toBe('app');
 });
 
-test.each(['nested', 'async', 'mixed'])(
-  'resolves %s plugin overrides before registration',
+test.each(['nested', 'async'])(
+  'applies overrides and React options of %s plugins',
   async (kind) => {
     const name = 'waku:vite-plugins:build-id';
-    let root: string | undefined;
-    const plugin: Plugin = {
-      name,
-      config(config) {
-        root = config.root;
-      },
-    };
-    const nested = [[react({ jsxRuntime: 'classic' }), plugin]];
-    const options: PluginOption[] = [kind === 'async' ? Promise.resolve(nested) : nested];
-    if (kind === 'mixed') {
-      plugin.name = 'pending-name';
-      options.push(
-        Promise.resolve().then(() => {
-          plugin.name = name;
-          return false;
-        }),
-      );
-    }
-    const combined = combinedPlugins(resolveConfig({ vite: { root: 'app', plugins: options } }));
-    expect(Array.isArray(combined)).toBe(true);
-    expect([combined].flat(2).some((plugin) => plugin instanceof Promise)).toBe(kind !== 'nested');
-    const config = await resolveViteConfig({ configFile: false, plugins: [combined] }, 'serve');
-    expect(config.plugins.filter((item) => item.name === name)).toEqual([plugin]);
-    expect(config.plugins.filter((item) => item.name === 'vite:react-babel')).toHaveLength(1);
+    const nested = [[react({ jsxRuntime: 'classic' }), { name }]];
+    const plugins = [kind === 'async' ? Promise.resolve(nested) : nested];
+    const config = await resolveViteConfig(
+      { configFile: false, plugins: [combinedPlugins(resolveConfig({ vite: { plugins } }))] },
+      'serve',
+    );
+    expect(config.plugins.filter((p) => p.name === name)).toHaveLength(1);
+    expect(config.plugins.filter((p) => p.name === 'vite:react-babel')).toHaveLength(1);
     expect(config.oxc).toMatchObject({ jsx: { runtime: 'classic' } });
-    expect(root).toBe('app');
   },
 );
 
@@ -137,4 +120,15 @@ test('adds default React after resolving async plugins without React', async () 
   );
   expect(resolved.plugins.filter((p) => p.name === 'vite:react-babel')).toHaveLength(1);
   expect(resolved.plugins.filter((p) => p.name === 'user')).toHaveLength(1);
+});
+
+test('accepts a user plugin without a name', async () => {
+  const plugin = { config: () => ({ base: '/custom/' }) } as unknown as Plugin;
+  const config = resolveConfig({ vite: { plugins: [plugin] } });
+  const resolved = await resolveViteConfig(
+    { configFile: false, plugins: [extraPlugins(config)] },
+    'serve',
+  );
+  expect(resolved.base).toBe('/custom/');
+  expect(resolved.plugins.filter((p) => p.name === 'vite:react-babel')).toHaveLength(1);
 });

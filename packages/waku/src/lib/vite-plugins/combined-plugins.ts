@@ -56,11 +56,11 @@ export function combinedPlugins(config: Required<Config>): PluginOption {
     htmlTransformPlugin(),
     fsRouterTypegenPlugin({ srcDir: config.srcDir }),
   ];
-  const root = rootPlugin(config);
-  const plugins = extraPlugins(config);
-  const combine = (plugins: Plugin[]) => [
-    plugins,
-    ...excludeOverriddenPlugins(plugins, ourPlugins),
+  return [
+    rootPlugin(config),
+    extraPlugins(config).then((plugins) => [
+      ...plugins,
+      ...excludeOverriddenPlugins(plugins, ourPlugins),
+    ]),
   ];
-  return Array.isArray(plugins) ? [root, ...combine(plugins)] : [root, plugins.then(combine)];
 }
