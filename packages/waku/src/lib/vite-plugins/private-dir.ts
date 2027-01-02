@@ -62,6 +62,9 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
               ],
             },
           },
+          worker: {
+            plugins: () => [privateDirPlugin({ privateDir })],
+          },
         };
       },
     },
