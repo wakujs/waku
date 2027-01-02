@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'vite';
+import { parse, resolveConfig as resolveViteConfig } from 'vite';
 import { describe, expect, test, vi } from 'vitest';
 import { resolveConfig } from '../src/lib/utils-build/config.js';
 import { combinedPlugins } from '../src/lib/vite-plugins/combined-plugins.js';
@@ -150,13 +150,8 @@ import type { getConfig as File_ØnéTwoThree_getConfig } from './pages/øné_tw
         },
       }),
     );
-    const flatPlugins = [plugins].flat(2);
-    expect(
-      flatPlugins.filter(
-        (plugin) =>
-          plugin && typeof plugin === 'object' && 'name' in plugin && plugin.name === pluginName,
-      ),
-    ).toHaveLength(1);
+    const config = await resolveViteConfig({ configFile: false, plugins: [plugins] }, 'serve');
+    expect(config.plugins.filter((plugin) => plugin.name === pluginName)).toHaveLength(1);
   });
 
   test('returns undefined when there are no page files to scan', async () => {
