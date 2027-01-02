@@ -1,3 +1,4 @@
+import { extractNames } from '@vitejs/plugin-rsc/transforms';
 import { MagicString } from 'magic-string';
 import type { Plugin } from 'vite';
 import { parseAstAsync } from 'vite';
@@ -8,12 +9,6 @@ type VariableDeclaration = BodyItem & {
   type: 'VariableDeclaration';
 };
 type VariableDeclarator = VariableDeclaration['declarations'][number];
-type ImportDeclaration = BodyItem & {
-  type: 'ImportDeclaration';
-};
-type ImportSpecifier = ImportDeclaration['specifiers'][number] & {
-  type: 'ImportSpecifier';
-};
 type ExportNamedDeclaration = BodyItem & {
   type: 'ExportNamedDeclaration';
 };
@@ -35,11 +30,6 @@ const isNode = (value: unknown): value is AstNode =>
 const isNodeWithRange = (node: AstNode): node is AstNode & { start: number; end: number } =>
   typeof (node as { start?: unknown })?.start === 'number' &&
   typeof (node as { end?: unknown })?.end === 'number';
-
-const getImportedName = (specifier: ImportSpecifier) =>
-  specifier.imported.type === 'Identifier'
-    ? specifier.imported.name
-    : String(specifier.imported.value);
 
 const getExportedName = (specifier: ExportSpecifier) =>
   specifier.exported.type === 'Identifier'
@@ -75,6 +65,15 @@ const getDeclarationId = (item: BodyItem) =>
   item.id?.type === 'Identifier' &&
   item.id;
 
+const isPropertyName = (node: AstNode, field: string) =>
+  (field === 'key' || (node.type === 'MemberExpression' && field === 'property')) &&
+  !(node as { computed?: boolean }).computed;
+
+const getDeclaratorsToKeep = (declaration: VariableDeclaration, dependencies: Set<string>) =>
+  declaration.declarations.filter((d) =>
+    extractNames(d.id as never).some((name) => dependencies.has(name)),
+  );
+
 const transformExportedClientThings = (mod: ProgramNode) => {
   const exportNames = new Set<string>();
   // HACK finds only calls that are the whole initializer of a top-level variable
@@ -91,7 +90,10 @@ const transformExportedClientThings = (mod: ProgramNode) => {
         allowServerDependencies.add(node.name);
       }
     }
-    Object.values(node).forEach((value: unknown) => {
+    Object.entries(node).forEach(([field, value]: [string, unknown]) => {
+      if (isPropertyName(node, field)) {
+        return;
+      }
       (Array.isArray(value) ? value : [value]).forEach((v: unknown) => {
         if (isNode(v)) {
           findDependencies(v);
@@ -135,7 +137,6 @@ const transformExportedClientThings = (mod: ProgramNode) => {
             ) {
               const arg = getExpressionFromArguments(d.init.arguments);
               allowServerItems.set(d.id.name, arg);
-              findDependencies(d.init);
             } else {
               exportNames.add(d.id.name);
             }
@@ -167,20 +168,20 @@ const transformExportedClientThings = (mod: ProgramNode) => {
         ) {
           const arg = getExpressionFromArguments(d.init.arguments);
           allowServerItems.set(d.id.name, arg);
-          findDependencies(d.init);
         }
       }
     }
+  }
+  for (const expression of allowServerItems.values()) {
+    findDependencies(expression);
   }
   let dependenciesSize: number;
   do {
     dependenciesSize = allowServerDependencies.size;
     for (const item of mod.body) {
       if (item.type === 'VariableDeclaration') {
-        for (const d of item.declarations) {
-          if (d.id.type === 'Identifier' && allowServerDependencies.has(d.id.name)) {
-            findDependencies(d);
-          }
+        for (const d of getDeclaratorsToKeep(item, allowServerDependencies)) {
+          findDependencies(d);
         }
       } else {
         const declId = getDeclarationId(item);
@@ -196,14 +197,7 @@ const transformExportedClientThings = (mod: ProgramNode) => {
 
 const shouldKeepStatement = (stmt: BodyItem, dependencies: Set<string>) => {
   if (stmt.type === 'ImportDeclaration') {
-    return stmt.specifiers.some(
-      (s) =>
-        s.type === 'ImportSpecifier' &&
-        (dependencies.has(getImportedName(s)) || dependencies.has(s.local.name)),
-    );
-  }
-  if (stmt.type === 'VariableDeclaration') {
-    return stmt.declarations.some((d) => d.id.type === 'Identifier' && dependencies.has(d.id.name));
+    return stmt.specifiers.some((s) => dependencies.has(s.local.name));
   }
   const declId = getDeclarationId(stmt);
   if (declId) {
@@ -251,6 +245,14 @@ export function allowServerPlugin(): Plugin {
           if (isUseDirective(item, 'use client')) {
             s.remove(item.start, item.end);
             continue;
+          }
+          if (item.type === 'VariableDeclaration') {
+            const declarators = getDeclaratorsToKeep(item, allowServerDependencies);
+            if (declarators.length) {
+              const source = declarators.map((d) => code.slice(d.start, d.end)).join(', ');
+              s.overwrite(item.start, item.end, `${item.kind} ${source};`);
+              continue;
+            }
           }
           if (shouldKeepStatement(item, allowServerDependencies)) {
             continue;

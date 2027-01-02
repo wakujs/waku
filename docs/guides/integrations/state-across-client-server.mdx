@@ -26,6 +26,8 @@ Do not use it for:
 - secrets, database clients, or server-only resources
 - a shortcut to import an entire client module from server code
 
+The server build keeps the imports and top-level declarations of the names used in a marked value, and then of the names used in a kept declaration. It compares only names, so give parameters and local variables names that no import or top-level declaration has. The build fails if a kept import or declaration also declares an exported name, such as `const { store, Provider } = createScope()` with `export { Provider }`.
+
 The API is highly experimental and may change.
 
 ## Colocated Jotai Atom

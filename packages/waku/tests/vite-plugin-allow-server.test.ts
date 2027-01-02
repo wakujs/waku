@@ -120,6 +120,119 @@ export const extra = 'client';
   `);
 });
 
+test('keeps default and namespace imports only when allowServer needs them', async () => {
+  const output = await runTransform(
+    compileTsx(`\
+'use client';
+
+import createStore from './create-store';
+import clamp, { unused } from './clamp';
+import * as limits from './limits';
+import Button from './button';
+import * as styles from './styles';
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+const parse = (n: number) => clamp(n, limits.MIN, limits.MAX);
+export const store = allowServer(createStore(parse));
+export const App = () => <Button className={styles.app} onClick={unused} />;
+`),
+  );
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";import createStore from './create-store';
+    import clamp, { unused } from './clamp';
+    import * as limits from './limits';
+    const parse = (n) => clamp(n, limits.MIN, limits.MAX);
+    export const store = createStore(parse);
+    export const App = () => { throw new Error('It is not possible to invoke a client function from the server: "App"') };
+    "
+  `);
+});
+
+test('keeps destructured declarations only when allowServer needs them', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import { createScope, createPair, createOther } from './scope';
+
+const { atom, options: { initial = 1 }, ...rest } = createScope();
+const [, first, [second], ...others] = createPair();
+const { useOther } = createOther();
+export const one = allowServer(atom(initial));
+export const two = allowServer([rest, first]);
+export const three = allowServer([second, others]);
+export const Other = () => useOther();
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";import { createScope, createPair, createOther } from './scope';
+    const { atom, options: { initial = 1 }, ...rest } = createScope();
+    const [, first, [second], ...others] = createPair();
+    export const one = atom(initial);
+    export const two = [rest, first];
+    export const three = [second, others];
+    export const Other = () => { throw new Error('It is not possible to invoke a client function from the server: "Other"') };
+    "
+  `);
+});
+
+test('does not take a property name for a dependency', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import { theme } from './client-theme';
+import * as map from './client-map';
+
+const { width } = window.screen;
+const key = 'size';
+export const sizes = allowServer({ theme: 'dark', width: 0, [key]: [1].map(String) });
+export const App = () => [theme, map, width];
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";const key = 'size';
+    export const sizes = { theme: 'dark', width: 0, [key]: [1].map(String) };
+    export const App = () => { throw new Error('It is not possible to invoke a client function from the server: "App"') };
+    "
+  `);
+});
+
+test('does not keep an import that it replaces with a stub', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import { Button } from './button';
+
+export const getButton = allowServer(() => Button);
+export { Button };
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";export const getButton = () => Button;
+    export const Button = () => { throw new Error('It is not possible to invoke a client function from the server: "Button"') };
+    "
+  `);
+});
+
+test('keeps only the variables of a declaration that allowServer needs', async () => {
+  const output = await runTransform(`\
+'use client';
+import { unstable_allowServer as allowServer } from 'waku/client';
+import { getLimit } from './limit';
+
+let token = allowServer(1), initial = 0, limit = getLimit(), step = 2;
+export const value = allowServer(initial + step);
+export { token };
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";let initial = 0, step = 2;
+    export const token = 1;
+    export const value = initial + step;
+    "
+  `);
+});
+
 test('supports allowServer aliasing and export specifiers', async () => {
   const output = await runTransform(`\
 "use client";
