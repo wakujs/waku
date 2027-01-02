@@ -5,14 +5,13 @@ import {
 } from '@vitejs/plugin-rsc/ssr';
 import type { ReactFormState } from 'react-dom/client';
 import { renderToReadableStream } from 'react-dom/server.edge';
-import { injectRSCPayload } from 'rsc-html-stream/server';
 import clientEnhancer from 'virtual:vite-rsc-waku/client-enhancer';
 import htmlShell from 'virtual:vite-rsc-waku/html-shell';
 import htmlTransform from 'virtual:vite-rsc-waku/html-transform';
 // src/lib must not import from outside itself. Exception: SSR must share Minimal's slot context and payload adoption.
 import { INTERNAL_ServerRoot, INTERNAL_adoptElements } from '../../minimal/client-runtime.js';
 import { hasRenderCancellationDigest } from '../utils-isomorphic/render-cancellation.js';
-import { batchReadableStream } from '../utils-isomorphic/stream.js';
+import { injectRscPayload } from '../utils-server/rsc-payload.js';
 import {
   DEBUG_CHANNEL_SETTLE_MS,
   createBootstrapScriptContent,
@@ -111,7 +110,7 @@ export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStrea
     });
   }
   let responseStream: ReadableStream<Uint8Array> = htmlStream.pipeThrough(
-    injectRSCPayload(batchReadableStream(stream2), options.nonce ? { nonce: options.nonce } : {}),
+    injectRscPayload(stream2, options.nonce),
   );
   if (htmlTransform) {
     responseStream = responseStream.pipeThrough(htmlTransform());
