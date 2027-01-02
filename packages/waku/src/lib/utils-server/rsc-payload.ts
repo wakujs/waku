@@ -113,12 +113,11 @@ export function injectRscPayload(
     }
   };
 
-  const readRscStreamOnce = () => {
-    rscStreamFinished ??= readRscStream().catch((error) => {
+  const readRscStreamOnce = () =>
+    (rscStreamFinished ??= readRscStream().catch((error) => {
       rscCopyController.error(error);
       controller.error(error);
-    });
-  };
+    }));
 
   const rscStreamCopy = new ReadableStream<Uint8Array>(
     {
@@ -137,7 +136,7 @@ export function injectRscPayload(
       htmlStarted = true;
       htmlChunks.push(chunk);
       scheduleFlush();
-      readRscStreamOnce();
+      void readRscStreamOnce();
     },
     flush() {
       flushChunks();
@@ -152,7 +151,7 @@ export function injectRscPayload(
     // The transformer's cancel is called only while the writable side is open.
     htmlStream
       .pipeTo(transformStream.writable, { preventClose: true })
-      .then(() => rscStreamFinished)
+      .then(readRscStreamOnce)
       .then(() => transformStream.writable.close())
       .catch(() => {});
     return transformStream.readable;
