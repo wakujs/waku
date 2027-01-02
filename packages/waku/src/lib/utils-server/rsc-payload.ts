@@ -130,6 +130,7 @@ export function injectRscPayload(
     // @ts-expect-error TypeScript's DOM types lack this callback
     cancel(reason) {
       cancelled = true;
+      rscCopyController.error(reason);
       return rscReader.cancel(reason);
     },
   });

@@ -146,6 +146,14 @@ describe('injectRscPayload', () => {
     expect(await new Response(html).text()).toBe('<p></p><script>__WAKU_PUSH__("1:a")</script>');
   });
 
+  test('fails the copy of the payload when the client disconnects', async () => {
+    const rsc = createSource();
+    const { rscStreamCopy, transformStream } = injectRscPayload(rsc.stream, undefined);
+    const read = expect(rscStreamCopy.getReader().read()).rejects.toBe('client left');
+    await createSource().stream.pipeThrough(transformStream).cancel('client left');
+    await read;
+  });
+
   test.each(['before', 'after'])(
     'ignores chunks that arrive when the client has disconnected %s the HTML ends',
     async (when) => {
