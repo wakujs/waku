@@ -253,6 +253,21 @@ test('refuses client imports from privateDir in a root with a # in its path', as
   ).rejects.toThrow('Load private directory in client side is not allowed');
 });
 
+test('refuses worker imports from privateDir', async () => {
+  writeFileSync(`${root}/src/worker.js`, "import '../private/hi.txt?raw';");
+  writeFileSync(
+    `${root}/src/main.js`,
+    "new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });",
+  );
+  await expect(
+    build(
+      inlineConfig({
+        build: { write: false, rollupOptions: { input: `${root}/src/main.js` } },
+      }),
+    ),
+  ).rejects.toThrow('Load private directory in client side is not allowed');
+});
+
 test('refuses an absolute privateDir', () => {
   expect(() => privateDirPlugin({ privateDir: `${root}/private` })).toThrow(
     'privateDir must be relative to the project root',
