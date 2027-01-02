@@ -56,6 +56,7 @@ export function injectRscPayload(
   const rscChunks: Uint8Array[] = [];
   let controller: TransformStreamDefaultController<Uint8Array>;
   let rscCopyController: ReadableStreamDefaultController<Uint8Array>;
+  let rscStreamFinished: Promise<void> | undefined;
   let htmlStarted = false;
   let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -112,11 +113,22 @@ export function injectRscPayload(
     }
   };
 
-  const rscStreamCopy = new ReadableStream<Uint8Array>({
-    start(c) {
-      rscCopyController = c;
+  const readRscStreamOnce = () => {
+    rscStreamFinished ??= readRscStream().catch((error) => {
+      rscCopyController.error(error);
+      controller.error(error);
+    });
+  };
+
+  const rscStreamCopy = new ReadableStream<Uint8Array>(
+    {
+      start(c) {
+        rscCopyController = c;
+      },
+      pull: readRscStreamOnce,
     },
-  });
+    { highWaterMark: 0 },
+  );
   const transformStream = new TransformStream<Uint8Array, Uint8Array>({
     start(c) {
       controller = c;
@@ -125,6 +137,7 @@ export function injectRscPayload(
       htmlStarted = true;
       htmlChunks.push(chunk);
       scheduleFlush();
+      readRscStreamOnce();
     },
     async flush() {
       await rscStreamFinished;
@@ -135,10 +148,6 @@ export function injectRscPayload(
     },
     // @ts-expect-error TypeScript's DOM types lack this callback
     cancel: cancelRscStream,
-  });
-  const rscStreamFinished = readRscStream().catch((error) => {
-    rscCopyController.error(error);
-    controller.error(error);
   });
   return { rscStreamCopy, transformStream };
 }

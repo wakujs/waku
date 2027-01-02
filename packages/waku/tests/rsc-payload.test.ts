@@ -146,6 +146,15 @@ describe('injectRscPayload', () => {
     expect(await new Response(html).text()).toBe('<p></p><script>__WAKU_PUSH__("1:a")</script>');
   });
 
+  test('reads the payload only when the HTML render does', async () => {
+    const pull = vi.fn((c: ReadableStreamDefaultController<Uint8Array>) => c.close());
+    const rscStream = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
+    const { rscStreamCopy } = injectRscPayload(rscStream, undefined);
+    await sleep();
+    expect(pull).not.toHaveBeenCalled();
+    expect((await rscStreamCopy.getReader().read()).done).toBe(true);
+  });
+
   test('leaves reads of the copy pending when the client disconnects', async () => {
     const { rscStreamCopy, transformStream } = injectRscPayload(createSource().stream, undefined);
     const onSettled = vi.fn();
