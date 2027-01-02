@@ -226,14 +226,14 @@ In the RSC environment, Waku transforms a `'use client'` module so that:
 
 This means the server can import `countAtom`, but it does not make every export in `counter.tsx` server-safe.
 
-`unstable_allowServer` must receive exactly one argument, an object or a function. Put a primitive in an object:
+`unstable_allowServer` must receive exactly one argument: an object or a function that isn't frozen. Put a primitive in an object:
 
 ```tsx
 export const countAtom = allowServer(atom(1));
 export const pagination = allowServer({ pageSize: 10 });
 ```
 
-Export a marked value under one name, because the server can't import it under a second one.
+Export a marked value under one name, because the server can't import it under a second one. With `export { a as b }`, `b` must be a valid variable name that no import or other top-level declaration has.
 
 ## What It Does Not Do
 
