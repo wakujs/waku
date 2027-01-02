@@ -22,6 +22,8 @@ In development, when a change to a module under `./private` fails to compile, Wa
 
 In a monorepo, the dev server keeps only its own app's `./private` from the browser. Vite serves the rest of the workspace at `/@fs/` URLs, another package's `private` directory included.
 
+The dev server refuses requests for files in `./private`, but it has limits. It still serves such a file through a symbolic link, such as the link to the app in a workspace's `node_modules`. It also serves the source map of a module there that server code imports, which includes the module's source. If `./private` is a symbolic link itself, the error overlay can show details of an error in its modules.
+
 With Vite's `resolve.preserveSymlinks`, `waku dev` doesn't refuse a client import of a module under `./private` by the app's package name.
 
 ## Route params

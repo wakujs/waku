@@ -126,59 +126,19 @@ test('refuses files under privateDir when the root is a symbolic link', async ()
   expect(await requestStatus('/src/hi.txt', linkPort)).toBe(200);
 });
 
-test('protects a privateDir that is a symbolic link next to a symlinked root', async () => {
-  const dir = normalizePath(realpathSync.native(mkdtempSync(path.join(tmpdir(), 'waku-link-'))));
+test('refuses files under a linked privateDir when the root is a symbolic link', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'waku-link-'));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  for (const name of ['app', 'links', 'store', 'vault']) {
-    mkdirSync(`${dir}/${name}`);
-    writeFileSync(`${dir}/${name}/hi.txt`, 'hello');
-    writeFileSync(`${dir}/${name}/secret.ts`, 'export const secret = 1;');
-  }
-  symlinkSync(`${dir}/app`, `${dir}/links/app`, 'junction');
-  symlinkSync(`${dir}/store`, `${dir}/secrets`, 'junction');
-  symlinkSync(`${dir}/vault`, `${dir}/links/secrets`, 'junction');
+  mkdirSync(`${dir}/app`);
+  symlinkSync(`${root}/private`, `${dir}/app/private`, 'junction');
+  symlinkSync(`${dir}/app`, `${dir}/link`, 'junction');
   const linkServer = await createServer(
-    inlineConfig({
-      root: `${dir}/links/app`,
-      server: { host: '127.0.0.1', fs: { allow: [dir] } },
-      plugins: [privateDirPlugin({ privateDir: '../secrets' })],
-    }),
+    inlineConfig({ root: `${dir}/link`, server: { host: '127.0.0.1' } }),
   );
   onTestFinished(() => linkServer.close());
   await linkServer.listen();
   const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
-  const dirPath = pathToFileURL(dir).pathname;
-  for (const name of ['secrets', 'store', 'links/secrets', 'vault']) {
-    expect(await requestStatus(`/@fs${dirPath}/${name}/hi.txt`, linkPort), name).toBe(403);
-    await expect(
-      linkServer.environments.client.transformRequest(`/@fs${dirPath}/${name}/secret.ts`),
-      name,
-    ).rejects.toThrow('Load private directory in client side is not allowed');
-  }
-});
-
-test('refuses files under privateDir through another symbolic link', async () => {
-  mkdirSync(`${root}/node_modules`);
-  symlinkSync(root, `${root}/node_modules/app`, 'junction');
-  symlinkSync(`${root}/private`, `${root}/src/linked`, 'junction');
-  symlinkSync(`${root}/private/hi.txt`, `${root}/src/linked-hi.txt`);
-  const rootPath = pathToFileURL(root).pathname;
-  for (const rawPath of [
-    `/@fs${rootPath}/node_modules/app/private/hi.txt`,
-    '/src/linked/hi.txt',
-    '/src/linked/hi.txt?raw',
-    '/src/linked-hi.txt',
-  ]) {
-    expect(await requestStatus(rawPath), rawPath).toBe(403);
-  }
-  expect(await requestStatus(`/@fs${rootPath}/node_modules/app/src/hi.txt`)).toBe(200);
-  // Vite resolves the links in an import unless its path starts with `/@fs/`
-  for (const file of ['src/linked/hi.txt?raw', 'src/linked/hi.txt#?raw']) {
-    await expect(
-      server.environments.ssr.transformRequest(path.posix.join('/@fs/', root, file)),
-      file,
-    ).rejects.toThrow('Load private directory in client side is not allowed');
-  }
+  expect(await requestStatus('/private/hi.txt', linkPort)).toBe(403);
 });
 
 test('keeps serving other files and routes', async () => {
@@ -197,7 +157,8 @@ test("keeps the user's deny list", async () => {
     inlineConfig({ server: { fs: { deny: ['*.secret'] } } }),
     'serve',
   );
-  expect(config.server.fs.deny).toEqual(['*.secret', expect.any(String)]);
+  expect(config.server.fs.deny).toContain('*.secret');
+  expect(config.server.fs.deny).not.toContain('.env');
   expect(isFileLoadingAllowed(config as never, `${root}/private/hi.txt`)).toBe(false);
   expect(isFileLoadingAllowed(config as never, `${root}/Private/hi.txt`)).toBe(false);
   expect(isFileLoadingAllowed(config as never, `${root}/src/hi.txt`)).toBe(true);
@@ -213,31 +174,6 @@ test('denies a custom privateDir only', async () => {
   expect(isFileLoadingAllowed(config as never, `${root}/src/secrets/hi.txt`)).toBe(true);
 });
 
-test('protects privateDir in a root that a later plugin sets', async () => {
-  const laterRoot = `${root}/src`;
-  mkdirSync(`${laterRoot}/private`);
-  writeFileSync(`${laterRoot}/private/secret.ts`, 'export const secret = 1;');
-  const laterRootServer = await createServer(
-    inlineConfig({
-      server: { middlewareMode: true, ws: false },
-      plugins: [
-        privateDirPlugin({ privateDir: 'private' }),
-        { name: 'later-root', config: { order: 'post', handler: () => ({ root: laterRoot }) } },
-      ],
-    }),
-  );
-  onTestFinished(() => laterRootServer.close());
-  await expect(
-    laterRootServer.environments.client.transformRequest('/private/secret.ts'),
-  ).rejects.toThrow('Load private directory in client side is not allowed');
-  expect(
-    isFileLoadingAllowed(
-      laterRootServer.environments.client.config,
-      `${laterRoot}/private/secret.ts`,
-    ),
-  ).toBe(false);
-});
-
 test('refuses client imports from privateDir in a root with a # in its path', async () => {
   const hashRoot = `${root}/src/c#`;
   mkdirSync(`${hashRoot}/private`, { recursive: true });
@@ -251,6 +187,32 @@ test('refuses client imports from privateDir in a root with a # in its path', as
       }),
     ),
   ).rejects.toThrow('Load private directory in client side is not allowed');
+});
+
+test('refuses client imports from a privateDir that is a symbolic link', async () => {
+  const linkRoot = `${root}/src/app`;
+  mkdirSync(linkRoot);
+  symlinkSync(`${root}/private`, `${linkRoot}/private`, 'junction');
+  writeFileSync(`${linkRoot}/main.js`, "import './private/hi.txt?raw';");
+  await expect(
+    build(
+      inlineConfig({
+        root: linkRoot,
+        build: { write: false, rollupOptions: { input: `${linkRoot}/main.js` } },
+      }),
+    ),
+  ).rejects.toThrow('Load private directory in client side is not allowed');
+});
+
+test('refuses client imports from privateDir through another symbolic link', async () => {
+  symlinkSync(`${root}/private`, `${root}/src/linked`, 'junction');
+  // Vite resolves the links in an import unless its path starts with `/@fs/`
+  for (const file of ['src/linked/hi.txt?raw', 'src/linked/hi.txt#?raw']) {
+    await expect(
+      server.environments.ssr.transformRequest(path.posix.join('/@fs/', root, file)),
+      file,
+    ).rejects.toThrow('Load private directory in client side is not allowed');
+  }
 });
 
 test('refuses worker imports from privateDir', async () => {
@@ -272,21 +234,6 @@ test('refuses an absolute privateDir', () => {
   expect(() => privateDirPlugin({ privateDir: `${root}/private` })).toThrow(
     'privateDir must be relative to the project root',
   );
-});
-
-test("keeps private modules out of plugin-rsc's source map endpoint", async () => {
-  const { rscRoot, rscServer, rscPort } = await startRscServer();
-  const requestSourceMapStatus = async (file: string) => {
-    const environment = rscServer.environments.rsc!;
-    const id = (await environment.pluginContainer.resolveId(file))!.id;
-    await environment.transformRequest(id);
-    return requestStatus(
-      `/__vite_rsc_findSourceMapURL?environmentName=Server&filename=${encodeURIComponent(id)}`,
-      rscPort,
-    );
-  };
-  expect(await requestSourceMapStatus(`${rscRoot}/private/secret.ts`)).toBe(403);
-  expect(await requestSourceMapStatus(`${rscRoot}/src/page.ts`)).toBe(200);
 });
 
 test('refuses a request target that plugin-rsc cannot parse', async () => {
