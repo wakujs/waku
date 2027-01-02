@@ -41,10 +41,11 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
     config: {
       order: 'post',
       handler(viteConfig) {
-        const osPath = path.resolve(viteConfig.root ?? '', privateDir);
+        const root = path.resolve(viteConfig.root ?? '');
+        const osPaths = [root, resolveRealPath(root)].map((base) => path.resolve(base, privateDir));
         // Requests can name the configured path, and Vite uses real paths
-        privatePaths = [osPath, resolveRealPath(osPath)].map(
-          (privatePath) => normalizePath(privatePath) + '/',
+        privatePaths = [...osPaths, ...osPaths.map(resolveRealPath)].map(
+          (osPath) => normalizePath(osPath) + '/',
         );
         return {
           server: {

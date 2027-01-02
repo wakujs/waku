@@ -22,7 +22,7 @@ import.meta.hot.send('waku:dev-error');
     configureServer(server) {
       const { client, rsc } = server.environments;
       const { root } = server.config;
-      const privatePath = path.basename(privateDir) + '/';
+      const privatePath = path.basename(path.resolve(privateDir)) + '/';
       let payload: ErrorPayload | undefined;
       rsc!.hot.on('waku:dev-error', (data: { message: string; stack: string }) => {
         const err = {

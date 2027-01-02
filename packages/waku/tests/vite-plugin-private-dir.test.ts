@@ -126,6 +126,21 @@ test('refuses files under privateDir when the root is a symbolic link', async ()
   expect(await requestStatus('/src/hi.txt', linkPort)).toBe(200);
 });
 
+test('refuses files under a linked privateDir when the root is a symbolic link', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'waku-link-'));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(`${dir}/app`);
+  symlinkSync(`${root}/private`, `${dir}/app/private`, 'junction');
+  symlinkSync(`${dir}/app`, `${dir}/link`, 'junction');
+  const linkServer = await createServer(
+    inlineConfig({ root: `${dir}/link`, server: { host: '127.0.0.1' } }),
+  );
+  onTestFinished(() => linkServer.close());
+  await linkServer.listen();
+  const linkPort = (linkServer.httpServer!.address() as AddressInfo).port;
+  expect(await requestStatus('/private/hi.txt', linkPort)).toBe(403);
+});
+
 test('keeps serving other files and routes', async () => {
   expect(await requestStatus('/src/hi.txt')).toBe(200);
   expect(await requestStatus('/private/account')).toBe(404);
