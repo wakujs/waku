@@ -14,7 +14,7 @@ Sometimes a value must be declared in a client module, but server code still nee
 Use it for shared definitions, not live state:
 
 - Jotai atom definitions that must be colocated with a client component
-- small constants used by both server and client code
+- small objects of constants used by both server and client code
 - pure factory results that do not touch browser APIs
 
 Do not use it for:
@@ -226,11 +226,14 @@ In the RSC environment, Waku transforms a `'use client'` module so that:
 
 This means the server can import `countAtom`, but it does not make every export in `counter.tsx` server-safe.
 
-`unstable_allowServer` must receive exactly one argument:
+`unstable_allowServer` must receive exactly one argument: an object or a function that isn't frozen. Put a primitive in an object:
 
 ```tsx
 export const countAtom = allowServer(atom(1));
+export const pagination = allowServer({ pageSize: 10 });
 ```
+
+Export a marked value under one name, because the server can't import it under a second one. With `export { a as b }`, `b` must be a valid variable name that no import or other top-level declaration has, and not a global that the module uses, such as `Map`.
 
 ## What It Does Not Do
 
@@ -243,7 +246,7 @@ It also does not make browser-only code safe on the server. This is unsafe:
 
 import { unstable_allowServer as allowServer } from 'waku/client';
 
-export const theme = allowServer(localStorage.getItem('theme'));
+export const settings = allowServer({ theme: localStorage.getItem('theme') });
 ```
 
 The server has no `localStorage`, so this module cannot be evaluated safely in the RSC environment.

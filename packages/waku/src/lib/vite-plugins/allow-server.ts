@@ -78,6 +78,7 @@ const transformExportedClientThings = (mod: ProgramNode) => {
   const exportNames = new Set<string>();
   // HACK finds only calls that are the whole initializer of a top-level variable
   const allowServerItems = new Map<string, Expression & { start: number; end: number }>();
+  const exportedNameByAllowServerName = new Map<string, string>();
   const allowServerDependencies = new Set<string>();
   const visited = new WeakSet<AstNode>();
   const findDependencies = (node: AstNode) => {
@@ -137,19 +138,11 @@ const transformExportedClientThings = (mod: ProgramNode) => {
             ) {
               const arg = getExpressionFromArguments(d.init.arguments);
               allowServerItems.set(d.id.name, arg);
+              exportedNameByAllowServerName.set(d.id.name, d.id.name);
             } else {
               exportNames.add(d.id.name);
             }
           }
-        }
-      }
-      for (const s of item.specifiers) {
-        if (s.type === 'ExportSpecifier') {
-          const localName = getLocalExportName(s);
-          if (localName && allowServerItems.has(localName)) {
-            continue;
-          }
-          exportNames.add(getExportedName(s));
         }
       }
     } else if (item.type === 'ExportDefaultDeclaration') {
@@ -169,6 +162,24 @@ const transformExportedClientThings = (mod: ProgramNode) => {
           const arg = getExpressionFromArguments(d.init.arguments);
           allowServerItems.set(d.id.name, arg);
         }
+      }
+    }
+  }
+  for (const item of mod.body) {
+    if (item.type !== 'ExportNamedDeclaration') {
+      continue;
+    }
+    for (const s of item.specifiers) {
+      const localName = getLocalExportName(s);
+      const exportedName = getExportedName(s);
+      if (item.source || !localName || !allowServerItems.has(localName)) {
+        exportNames.add(exportedName);
+      } else if (
+        exportedName === localName ||
+        (exportedName !== 'default' && !exportedNameByAllowServerName.has(localName))
+      ) {
+        // registerClientReference throws for a value that already has another name
+        exportedNameByAllowServerName.set(localName, exportedName);
       }
     }
   }
@@ -192,7 +203,12 @@ const transformExportedClientThings = (mod: ProgramNode) => {
     }
   } while (dependenciesSize < allowServerDependencies.size);
   allowServerDependencies.delete(allowServer);
-  return { allowServerDependencies, allowServerItems, exportNames };
+  return {
+    allowServerDependencies,
+    allowServerItems,
+    exportedNameByAllowServerName,
+    exportNames,
+  };
 };
 
 const shouldKeepStatement = (stmt: BodyItem, dependencies: Set<string>) => {
@@ -234,8 +250,12 @@ export function allowServerPlugin(): Plugin {
           return;
         }
 
-        const { allowServerDependencies, allowServerItems, exportNames } =
-          transformExportedClientThings(mod);
+        const {
+          allowServerDependencies,
+          allowServerItems,
+          exportedNameByAllowServerName,
+          exportNames,
+        } = transformExportedClientThings(mod);
 
         const s = new MagicString(code);
         for (const item of mod.body) {
@@ -262,7 +282,12 @@ export function allowServerPlugin(): Plugin {
 
         for (const [allowServerName, callExp] of allowServerItems) {
           const expressionSource = code.slice(callExp.start, callExp.end);
-          s.append(`\nexport const ${allowServerName} = ${expressionSource};`);
+          const exportedName = exportedNameByAllowServerName.get(allowServerName);
+          s.append(
+            exportedName && exportedName !== allowServerName
+              ? `\nconst ${allowServerName} = ${expressionSource};\nexport const ${exportedName} = ${allowServerName};`
+              : `\nexport const ${allowServerName} = ${expressionSource};`,
+          );
         }
         let newCode = s.toString().replace(/\n+/g, '\n');
         for (const name of exportNames) {
