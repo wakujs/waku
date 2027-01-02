@@ -14,7 +14,7 @@ Vite exposes variables that start with `VITE_` to client code, so they are publi
 
 ## Private files
 
-Read files in `./private` at runtime, as in [File system](https://waku.gg/#file-system). Importing one as an asset, such as `import url from '../../private/report.pdf?url'` in a page, publishes it: the build copies it to the public output, or inlines a small file in the page.
+Read files in `./private` at runtime, as in [File system](https://waku.gg/#file-system). Importing one as an asset, such as `import url from '../../private/report.pdf?url'` in a page, publishes it: the build copies it to the public output, or inlines a small file in the page. The build also publishes a file that client code names in `new URL('../../private/report.pdf', import.meta.url)`, or that a stylesheet names in `url()` or `@import`.
 
 Tailwind scans the project's files for class names, including `./private` unless `.gitignore` lists it. Text there that reads as a class name, such as `content-['secret']`, ends up in the public stylesheet. Keep the directory out of the scan with `@source not '../private';` in the stylesheet, as the starter's `./src/styles.css` does. The path is relative to the stylesheet.
 
