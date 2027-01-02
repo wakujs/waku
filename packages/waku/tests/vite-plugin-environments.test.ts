@@ -1,3 +1,4 @@
+import react from '@vitejs/plugin-react';
 import type { Plugin, UserConfig } from 'vite';
 import { resolveConfig as resolveViteConfig } from 'vite';
 import { expect, test } from 'vitest';
@@ -6,6 +7,7 @@ import * as internals from '../src/internals.js';
 import { environmentsPlugin } from '../src/lib/vite-plugins/environments.js';
 import {
   unstable_combinedPlugins as combinedPlugins,
+  unstable_extraPlugins as extraPlugins,
   unstable_resolveConfig as resolveConfig,
 } from '../src/vite-plugins.js';
 
@@ -92,4 +94,41 @@ test('lets the config hook of a user plugin read vite.root', async () => {
   );
 
   expect(root).toBe('app');
+});
+
+test.each(['nested', 'async'])(
+  'applies overrides and React options of %s plugins',
+  async (kind) => {
+    const name = 'waku:vite-plugins:build-id';
+    const nested = [[react({ jsxRuntime: 'classic' }), { name }]];
+    const plugins = [kind === 'async' ? Promise.resolve(nested) : nested];
+    const config = await resolveViteConfig(
+      { configFile: false, plugins: [combinedPlugins(resolveConfig({ vite: { plugins } }))] },
+      'serve',
+    );
+    expect(config.plugins.filter((p) => p.name === name)).toHaveLength(1);
+    expect(config.plugins.filter((p) => p.name === 'vite:react-babel')).toHaveLength(1);
+    expect(config.oxc).toMatchObject({ jsx: { runtime: 'classic' } });
+  },
+);
+
+test('adds default React after resolving async plugins without React', async () => {
+  const config = resolveConfig({ vite: { plugins: [Promise.resolve([false, { name: 'user' }])] } });
+  const resolved = await resolveViteConfig(
+    { configFile: false, plugins: [extraPlugins(config)] },
+    'serve',
+  );
+  expect(resolved.plugins.filter((p) => p.name === 'vite:react-babel')).toHaveLength(1);
+  expect(resolved.plugins.filter((p) => p.name === 'user')).toHaveLength(1);
+});
+
+test('accepts a user plugin without a name', async () => {
+  const plugin = { config: () => ({ base: '/custom/' }) } as unknown as Plugin;
+  const config = resolveConfig({ vite: { plugins: [plugin] } });
+  const resolved = await resolveViteConfig(
+    { configFile: false, plugins: [extraPlugins(config)] },
+    'serve',
+  );
+  expect(resolved.base).toBe('/custom/');
+  expect(resolved.plugins.filter((p) => p.name === 'vite:react-babel')).toHaveLength(1);
 });
