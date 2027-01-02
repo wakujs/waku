@@ -146,12 +146,14 @@ describe('injectRscPayload', () => {
     expect(await new Response(html).text()).toBe('<p></p><script>__WAKU_PUSH__("1:a")</script>');
   });
 
-  test('fails the copy of the payload when the client disconnects', async () => {
-    const rsc = createSource();
-    const { rscStreamCopy, transformStream } = injectRscPayload(rsc.stream, undefined);
-    const read = expect(rscStreamCopy.getReader().read()).rejects.toBe('client left');
+  test('leaves reads of the copy pending when the client disconnects', async () => {
+    const { rscStreamCopy, transformStream } = injectRscPayload(createSource().stream, undefined);
+    const onSettled = vi.fn();
+    void rscStreamCopy.getReader().read().then(onSettled, onSettled);
     await createSource().stream.pipeThrough(transformStream).cancel('client left');
-    await read;
+    await sleep();
+    // A rejection would reach promises that client components derive from their props.
+    expect(onSettled).not.toHaveBeenCalled();
   });
 
   test('cancels the HTML at once when the payload is a branch of a tee', async () => {

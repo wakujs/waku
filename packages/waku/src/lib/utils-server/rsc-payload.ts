@@ -63,7 +63,6 @@ export function injectRscPayload(
 
   const cancelRscStream = (reason?: unknown) => {
     cancelled = true;
-    rscCopyController.error(reason);
     void rscReader.cancel(reason).catch(() => {});
   };
 
