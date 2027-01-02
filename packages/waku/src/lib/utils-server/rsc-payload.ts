@@ -57,6 +57,7 @@ export function injectRscPayload(
   let controller: TransformStreamDefaultController<Uint8Array>;
   let rscCopyController: ReadableStreamDefaultController<Uint8Array>;
   let htmlStarted = false;
+  let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closingTagsHeld = false;
 
@@ -90,6 +91,9 @@ export function injectRscPayload(
   const readRscStream = async () => {
     while (true) {
       const { value, done } = await rscReader.read();
+      if (cancelled) {
+        return;
+      }
       if (done) {
         rscCopyController.close();
         return;
@@ -125,6 +129,7 @@ export function injectRscPayload(
     },
     // @ts-expect-error TypeScript's DOM types lack this callback
     cancel(reason) {
+      cancelled = true;
       return rscReader.cancel(reason);
     },
   });
