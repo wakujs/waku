@@ -61,11 +61,18 @@ export function injectRscPayload(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closingTagsHeld = false;
 
+  const cancelRscStream = (reason?: unknown) => {
+    cancelled = true;
+    rscCopyController.error(reason);
+    void rscReader.cancel(reason).catch(() => {});
+  };
+
   const enqueue = (bytes: Uint8Array) => {
     try {
       controller.enqueue(bytes);
     } catch {
       // The client disconnected, or a source stream failed.
+      cancelRscStream();
     }
   };
 
@@ -128,11 +135,7 @@ export function injectRscPayload(
       }
     },
     // @ts-expect-error TypeScript's DOM types lack this callback
-    cancel(reason) {
-      cancelled = true;
-      rscCopyController.error(reason);
-      return rscReader.cancel(reason);
-    },
+    cancel: cancelRscStream,
   });
   const rscStreamFinished = readRscStream().catch((error) => {
     rscCopyController.error(error);

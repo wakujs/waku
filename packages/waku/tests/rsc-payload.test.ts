@@ -154,6 +154,36 @@ describe('injectRscPayload', () => {
     await read;
   });
 
+  test('cancels the HTML at once when the payload is a branch of a tee', async () => {
+    const [rscStream] = createSource().stream.tee();
+    const cancel = vi.fn();
+    const output = new ReadableStream<Uint8Array>({ cancel }).pipeThrough(
+      injectRscPayload(rscStream, undefined).transformStream,
+    );
+    await output.cancel('client left');
+    await sleep();
+    expect(cancel).toHaveBeenCalledExactlyOnceWith('client left');
+  });
+
+  test('cancels the payload when the client disconnects after the HTML ends', async () => {
+    const cancel = vi.fn();
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    const rscStream = new ReadableStream<Uint8Array>({
+      start(c) {
+        controller = c;
+      },
+      cancel,
+    });
+    const reader = stringToStream(SHELL + CLOSING_TAGS)
+      .pipeThrough(injectRscPayload(rscStream, undefined).transformStream)
+      .getReader();
+    await reader.read();
+    const cancelled = reader.cancel();
+    controller.enqueue(encoder.encode('1:a'));
+    await cancelled;
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   test.each(['before', 'after'])(
     'ignores chunks that arrive when the client has disconnected %s the HTML ends',
     async (when) => {
@@ -174,9 +204,6 @@ describe('injectRscPayload', () => {
         rsc.write('2:b');
         const cancelled = reader.cancel();
         await sleep();
-        if (when === 'after') {
-          rsc.close();
-        }
         await cancelled;
         await sleep();
       } finally {
