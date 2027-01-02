@@ -233,7 +233,7 @@ export const countAtom = allowServer(atom(1));
 export const pagination = allowServer({ pageSize: 10 });
 ```
 
-Export a marked value under one name, because the server can't import it under a second one. With `export { a as b }`, `b` must be a valid variable name that no import or other top-level declaration has.
+Export a marked value under one name, because the server can't import it under a second one. With `export { a as b }`, `b` must be a valid variable name that no import or other top-level declaration has, and not a global that the module uses, such as `Map`.
 
 ## What It Does Not Do
 
