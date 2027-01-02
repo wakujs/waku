@@ -46,12 +46,17 @@ const escapeAttribute = (value: string) => value.replaceAll('&', '&amp;').replac
 export function injectRscPayload(
   rscStream: ReadableStream<Uint8Array>,
   nonce: string | undefined,
-): TransformStream<Uint8Array, Uint8Array> {
+): {
+  rscStreamCopy: ReadableStream<Uint8Array>;
+  transformStream: TransformStream<Uint8Array, Uint8Array>;
+} {
+  const rscReader = rscStream.getReader();
   const openingScriptTag = nonce ? `<script nonce="${escapeAttribute(nonce)}">` : '<script>';
   const htmlChunks: Uint8Array[] = [];
   const rscChunks: Uint8Array[] = [];
   let controller: TransformStreamDefaultController<Uint8Array>;
-  let rscStreamFinished: Promise<void> | undefined;
+  let rscCopyController: ReadableStreamDefaultController<Uint8Array>;
+  let htmlStarted = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closingTagsHeld = false;
 
@@ -83,25 +88,33 @@ export function injectRscPayload(
   };
 
   const readRscStream = async () => {
-    const reader = rscStream.getReader();
     while (true) {
-      const { value, done } = await reader.read();
+      const { value, done } = await rscReader.read();
       if (done) {
+        rscCopyController.close();
         return;
       }
+      rscCopyController.enqueue(value.slice());
       rscChunks.push(value);
-      scheduleFlush();
+      if (htmlStarted) {
+        scheduleFlush();
+      }
     }
   };
 
-  return new TransformStream({
+  const rscStreamCopy = new ReadableStream<Uint8Array>({
+    start(c) {
+      rscCopyController = c;
+    },
+  });
+  const transformStream = new TransformStream<Uint8Array, Uint8Array>({
     start(c) {
       controller = c;
     },
     transform(chunk) {
+      htmlStarted = true;
       htmlChunks.push(chunk);
       scheduleFlush();
-      rscStreamFinished ??= readRscStream().catch((error) => controller.error(error));
     },
     async flush() {
       await rscStreamFinished;
@@ -110,5 +123,14 @@ export function injectRscPayload(
         enqueue(CLOSING_TAGS);
       }
     },
+    // @ts-expect-error TypeScript's DOM types lack this callback
+    cancel(reason) {
+      return rscReader.cancel(reason);
+    },
   });
+  const rscStreamFinished = readRscStream().catch((error) => {
+    rscCopyController.error(error);
+    controller.error(error);
+  });
+  return { rscStreamCopy, transformStream };
 }

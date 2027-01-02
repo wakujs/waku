@@ -47,7 +47,7 @@ type RscElementsPayload = Record<string, unknown>;
 type RscHtmlPayload = ReactNode;
 
 export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStream, options) => {
-  const [stream1, stream2] = rscStream.tee();
+  const { rscStreamCopy, transformStream } = injectRscPayload(rscStream, options.nonce);
 
   let elementsPromise: Promise<RscElementsPayload>;
   let htmlPromise: Promise<RscHtmlPayload>;
@@ -56,9 +56,9 @@ export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStrea
     // Decode inside the SSR component so that React DOM can preinit and preload: https://github.com/facebook/react/pull/31799#discussion_r1886166075
     if (!elementsPromise) {
       // Promise.resolve: the Flight thenable's then() returns nothing.
-      elementsPromise = Promise.resolve(createFromReadableStream<RscElementsPayload>(stream1)).then(
-        INTERNAL_adoptElements,
-      );
+      elementsPromise = Promise.resolve(
+        createFromReadableStream<RscElementsPayload>(rscStreamCopy),
+      ).then(INTERNAL_adoptElements);
       // Avoid unhandledRejection if no Slot reads the payload; use() still gets the error.
       elementsPromise.catch(() => {});
     }
@@ -109,9 +109,7 @@ export const renderHtmlStream: RenderHtmlStream = async (rscStream, rscHtmlStrea
       ...(options.nonce ? { nonce: options.nonce } : {}),
     });
   }
-  let responseStream: ReadableStream<Uint8Array> = htmlStream.pipeThrough(
-    injectRscPayload(stream2, options.nonce),
-  );
+  let responseStream: ReadableStream<Uint8Array> = htmlStream.pipeThrough(transformStream);
   if (htmlTransform) {
     responseStream = responseStream.pipeThrough(htmlTransform());
   }

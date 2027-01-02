@@ -129,6 +129,22 @@ test('delivers a character that arrives in two parts', async () => {
   expect(received).toEqual(new Uint8Array([0x31, 0x3a, 0xe3, 0x81, 0x31, 0x3a, 0x82]));
 });
 
+test('cancels the payload stream when the response is cancelled', async () => {
+  mocks.createFromReadableStream
+    .mockReturnValueOnce(Promise.resolve({}))
+    .mockReturnValueOnce(Promise.resolve(<p>html</p>));
+  const cancel = vi.fn();
+  const { stream } = await renderHtmlStream(new ReadableStream({ cancel }), closed(), {
+    formState: undefined,
+    nonce: undefined,
+    extraScriptContent: undefined,
+    debugId: undefined,
+    onError: () => undefined,
+  });
+  await stream.cancel('client left');
+  expect(cancel).toHaveBeenCalledExactlyOnceWith('client left');
+});
+
 test('creates the state of a client enhancer for each render', async () => {
   let count = 0;
   mocks.clientEnhancer.mockImplementation((next) => {

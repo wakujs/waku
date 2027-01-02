@@ -444,7 +444,7 @@ describe('dedupeHtmlMetadataStream', () => {
       },
     });
     const out = html
-      .pipeThrough(injectRscPayload(rsc, undefined))
+      .pipeThrough(injectRscPayload(rsc, undefined).transformStream)
       .pipeThrough(dedupeHtmlMetadataStream());
     const reader = out.getReader();
     let text = '';
