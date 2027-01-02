@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 import { normalizePath } from 'vite';
-import { joinPath } from '../utils-isomorphic/path.js';
 
 // Vite drops its default `server.fs.deny` entries when a plugin supplies any
 const VITE_DEFAULT_FS_DENY = [
@@ -15,44 +14,25 @@ const VITE_DEFAULT_FS_DENY = [
 ];
 export const VITE_DEFAULT_FS_DENY_FOR_TEST = VITE_DEFAULT_FS_DENY;
 
-const GLOB_SYMBOLS_RE = /(?<!\\)([()[\]{}*?|]|^!|[!+@](?=\()|\\(?![()[\]{}!*+?@|]))/g;
-
-const escapeGlob = (filePath: string) => filePath.replace(GLOB_SYMBOLS_RE, '\\$&');
-
-export function resolveRealPath(osPath: string) {
-  try {
-    return fs.realpathSync.native(osPath);
-  } catch {
-    return osPath;
-  }
-}
+const escapeGlob = (filePath: string) => filePath.replace(/[()[\]{}*?|!+@\\]/g, '\\$&');
 
 export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin {
   if (path.isAbsolute(privateDir)) {
     throw new Error('privateDir must be relative to the project root');
   }
-  // Vite uses real paths, but a `/@fs/` request can also name the configured one
-  const resolvePrivatePaths = (root: string) => {
-    const osPaths = [root, resolveRealPath(root)].flatMap((base) => {
-      const osPath = path.join(base, privateDir);
-      return [osPath, resolveRealPath(osPath)];
-    });
-    return [...new Set(osPaths.map((osPath) => joinPath(normalizePath(osPath)) + '/'))];
-  };
   let privatePaths: string[];
-  const isPrivate = (filePath: string) => {
-    const realPath = normalizePath(resolveRealPath(filePath));
-    return privatePaths.some(
-      (privatePath) => filePath.startsWith(privatePath) || realPath.startsWith(privatePath),
-    );
-  };
+  const isPrivate = (filePath: string) =>
+    privatePaths.some((privatePath) => filePath.startsWith(privatePath));
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
     config: {
       order: 'post',
       handler(viteConfig) {
-        privatePaths = resolvePrivatePaths(path.resolve(viteConfig.root ?? ''));
+        const osPath = path.resolve(viteConfig.root ?? '', privateDir);
+        // Requests can name the configured path, and module IDs are real paths
+        const realPath = fs.existsSync(osPath) ? fs.realpathSync.native(osPath) : osPath;
+        privatePaths = [normalizePath(osPath) + '/', normalizePath(realPath) + '/'];
         return {
           server: {
             fs: {
@@ -68,29 +48,11 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
         };
       },
     },
-    configResolved(viteConfig) {
-      privatePaths.push(...resolvePrivatePaths(viteConfig.root));
-      // `server.fs.deny` takes only globs, which can't match a path through another symbolic link
-      const config = viteConfig as typeof viteConfig & {
-        fsDenyGlob: (filePath: string) => boolean;
-      };
-      const { fsDenyGlob } = config;
-      config.fsDenyGlob = (filePath) => fsDenyGlob(filePath) || isPrivate(filePath);
-    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const url = URL.parse(req.url ?? '', 'http://localhost');
-        if (!url) {
+        // @vitejs/plugin-rsc throws on a target it can't parse, which stops the dev server
+        if (!URL.canParse(req.url ?? '', 'http://localhost')) {
           res.statusCode = 400;
-          res.end();
-          return;
-        }
-        // @vitejs/plugin-rsc answers this with the module's source
-        if (
-          url.pathname === '/__vite_rsc_findSourceMapURL' &&
-          isPrivate(url.searchParams.get('filename') ?? '')
-        ) {
-          res.statusCode = 403;
           res.end();
           return;
         }
@@ -98,11 +60,7 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       });
     },
     load(id) {
-      if (this.environment.name === 'rsc') {
-        return;
-      }
-      const filePaths = [id.replace(/\?.*/s, ''), id.replace(/[?#].*/s, '')];
-      if (filePaths.some(isPrivate)) {
+      if (this.environment.name !== 'rsc' && isPrivate(id)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },
