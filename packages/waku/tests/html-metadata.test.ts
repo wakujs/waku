@@ -1,4 +1,3 @@
-import { injectRSCPayload } from 'rsc-html-stream/server';
 import { describe, expect, test } from 'vitest';
 import { streamToBytes } from '../src/lib/utils-isomorphic/stream.js';
 import {
@@ -6,6 +5,7 @@ import {
   dedupeHeadMetadataForTest,
   dedupeHtmlMetadataStream,
 } from '../src/lib/utils-server/html-metadata.js';
+import { injectRscPayload } from '../src/lib/utils-server/rsc-payload.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { ignoreBOM: true });
@@ -429,7 +429,7 @@ describe('dedupeHtmlMetadataStream', () => {
     const html = new ReadableStream<Uint8Array>({
       async start(controller) {
         controller.enqueue(enc.encode('<html><head><title>layout</title>'));
-        // injectRSCPayload writes the payload after the tick it first sees
+        // injectRscPayload writes the payload after the tick it first sees
         // html in, which need not be the tick that closes the head.
         await tick();
         await tick();
@@ -443,7 +443,9 @@ describe('dedupeHtmlMetadataStream', () => {
         controller.close();
       },
     });
-    const out = html.pipeThrough(injectRSCPayload(rsc, {})).pipeThrough(dedupeHtmlMetadataStream());
+    const out = html
+      .pipeThrough(injectRscPayload(rsc, undefined))
+      .pipeThrough(dedupeHtmlMetadataStream());
     const reader = out.getReader();
     let text = '';
     while (true) {
@@ -454,7 +456,7 @@ describe('dedupeHtmlMetadataStream', () => {
       text += dec.decode(value, { stream: true });
     }
     expect(text.indexOf('<script>')).toBeLessThan(text.indexOf('</head>'));
-    expect(text).toContain('__FLIGHT_DATA');
+    expect(text).toContain('__WAKU_PUSH__');
     expect(text).not.toContain('<title>layout</title>');
     expect(text).toContain('<title>page</title></head>');
   });
