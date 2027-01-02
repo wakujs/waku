@@ -1,7 +1,6 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { base64ToBytes, bytesToBase64 } from '../src/lib/utils-isomorphic/base64-web.js';
 import {
-  batchReadableStream,
   bytesToStream,
   consumeMultiplexedStream,
   produceMultiplexedStream,
@@ -147,42 +146,6 @@ describe('bytesToStream', () => {
 
     expect(dec.decode(result1)).toBe('shared data');
     expect(dec.decode(result2)).toBe('shared data');
-  });
-});
-
-describe('batchReadableStream', () => {
-  test('batches immediately enqueued chunks into one chunk', async () => {
-    const input = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(toUint8('a'));
-        controller.enqueue(toUint8('b'));
-        controller.enqueue(toUint8('c'));
-        controller.close();
-      },
-    });
-
-    const output = await readAllChunks(batchReadableStream(input));
-    expect(output).toHaveLength(1);
-    expect(dec.decode(output[0]!)).toBe('abc');
-  });
-
-  test('emits multiple chunks when input is spaced out', async () => {
-    vi.useFakeTimers();
-    try {
-      const input = new TransformStream<Uint8Array, Uint8Array>();
-      const writer = input.writable.getWriter();
-      const outputPromise = readAllChunks(batchReadableStream(input.readable));
-      await writer.write(toUint8('a'));
-      await vi.advanceTimersByTimeAsync(0);
-      await writer.write(toUint8('b'));
-      await writer.close();
-      await vi.runAllTimersAsync();
-      const output = await outputPromise;
-      expect(output).toHaveLength(2);
-      expect(output.map((chunk) => dec.decode(chunk))).toEqual(['a', 'b']);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
 

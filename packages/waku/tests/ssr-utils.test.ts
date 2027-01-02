@@ -62,43 +62,23 @@ describe('createHtmlFallback', () => {
 it('the client consumes the payload emitted by server bootstrap once', async () => {
   vi.stubEnv('DEV', false);
   vi.stubGlobal('__WAKU_INITIAL_RSC__', undefined);
-  const chunks = ['first', new TextEncoder().encode('second')];
-  const window = { __FLIGHT_DATA: chunks };
+  vi.stubGlobal('__WAKU_PUSH__', undefined);
+  const document = new EventTarget();
   const code = getBootstrapPreamble({
     hydrate: false,
     initialRsc: true,
     debugId: 'initial-debug-id',
   });
-  new Function('window', 'document', code)(window, {
-    readyState: 'complete',
-  });
+  new Function('document', code)(document);
+  new Function('__WAKU_PUSH__("first");__WAKU_PUSH__("/w==",true)')();
+  document.dispatchEvent(new Event('DOMContentLoaded'));
 
   const entry = consumeInitialRscEntry();
   expect(entry?.debugId).toBe('initial-debug-id');
   expect(consumeInitialRscEntry()).toBeUndefined();
-  expect(await (await entry!.response).text()).toBe('firstsecond');
-});
-
-it('the server bootstrap replaces a __FLIGHT_DATA that is not its array', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubGlobal('__WAKU_INITIAL_RSC__', undefined);
-  const namedElement = {};
-  const window: { __FLIGHT_DATA: unknown } = { __FLIGHT_DATA: namedElement };
-  let closeStream = () => {};
-  new Function('window', 'document', getBootstrapPreamble({ hydrate: false, initialRsc: true }))(
-    window,
-    {
-      readyState: 'loading',
-      addEventListener: (_type: string, listener: () => void) => {
-        closeStream = listener;
-      },
-    },
+  expect(await (await entry!.response).bytes()).toEqual(
+    new Uint8Array([...new TextEncoder().encode('first'), 0xff]),
   );
-
-  (window.__FLIGHT_DATA as string[]).push('chunk');
-  closeStream();
-
-  expect(await (await consumeInitialRscEntry()!.response).text()).toBe('chunk');
 });
 
 describe('createBootstrapScriptContent', () => {

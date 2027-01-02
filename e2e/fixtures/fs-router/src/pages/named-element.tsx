@@ -1,7 +1,7 @@
 const NamedElement = () => (
   <div>
     <h2>Named element</h2>
-    <a id="__FLIGHT_DATA">user content</a>
+    <a id="__WAKU_PUSH__">user content</a>
   </div>
 );
 

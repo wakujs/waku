@@ -1,6 +1,7 @@
 import { use } from 'react';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { Unstable_ClientRenderer } from '../src/client.js';
+import { consumeInitialRscEntry } from '../src/lib/utils-client/initial-rsc.js';
 import { IMMUTABLE_ETAG } from '../src/lib/utils-isomorphic/etags.js';
 import { bytesToStream } from '../src/lib/utils-isomorphic/stream.js';
 import { renderHtmlStream } from '../src/lib/vite-rsc/ssr.js';
@@ -21,6 +22,11 @@ vi.mock('virtual:vite-rsc-waku/html-shell', () => ({ default: '' }));
 vi.mock('virtual:vite-rsc-waku/html-transform', () => ({
   default: undefined,
 }));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 const closed = () => new ReadableStream({ start: (c) => c.close() });
 
@@ -64,42 +70,45 @@ test('reads immutable etags from the elements payload', async () => {
   expect(await renderHtml()).toContain('<p>true</p>');
 });
 
-const renderFlightData = async (rscStream: ReadableStream<Uint8Array>) => {
+const renderPayload = async (rscStream: ReadableStream<Uint8Array>) => {
+  vi.stubEnv('DEV', false);
+  vi.stubGlobal('__WAKU_INITIAL_RSC__', undefined);
+  vi.stubGlobal('__WAKU_PUSH__', undefined);
   mocks.createFromReadableStream
     .mockReturnValueOnce(Promise.resolve({}))
     .mockReturnValueOnce(Promise.resolve(<p>html</p>));
   const html = await renderHtml(rscStream);
-  const flightData: BlobPart[] = [];
-  for (const [, script] of html.matchAll(/<script>(.*?)<\/script>/gs)) {
-    new Function('self', script!)({ __FLIGHT_DATA: flightData });
+  const document = new EventTarget();
+  for (const [, script] of html.matchAll(/<script[^>]*>(.*?)<\/script>/gs)) {
+    new Function('document', script!.replace('import(', 'void ('))(document);
   }
-  return flightData;
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+  const response = await consumeInitialRscEntry()!.response;
+  return { html, received: new Uint8Array(await response.arrayBuffer()) };
 };
 
 test('delivers a large payload that is not UTF-8', async () => {
   const payload = new Uint8Array(200_000).fill(0x61);
   // the first byte of a multibyte character, at the end of the first batch
   payload[0x7fff] = 0xc2;
-  const flightData = await renderFlightData(bytesToStream(payload));
-  expect(await new Blob(flightData).bytes()).toEqual(payload);
+  const { received } = await renderPayload(bytesToStream(payload));
+  expect(received).toEqual(payload);
 });
 
 test('delivers a byte order mark at the start of a batch', async () => {
   const payload = new Uint8Array(200_000).fill(0x61);
-  // keeps the first batch from being text, so the decoder has not started when it gets the mark
-  payload[0] = 0xff;
   payload.set([0xef, 0xbb, 0xbf], 0x8000);
-  const flightData = await renderFlightData(bytesToStream(payload));
-  expect(await new Blob(flightData).bytes()).toEqual(payload);
+  const { received } = await renderPayload(bytesToStream(payload));
+  expect(received).toEqual(payload);
 });
 
 test('delivers large multibyte text as text before binary data', async () => {
   // the leading "a" puts every offset that is a multiple of 4 inside a character
   const text = 'a' + '\u{1f600}'.repeat(50_000);
   const payload = new Uint8Array([...new TextEncoder().encode(text), 0xff]);
-  const flightData = await renderFlightData(bytesToStream(payload));
-  expect(await new Blob(flightData).bytes()).toEqual(payload);
-  expect(flightData.slice(0, -1).every((data) => typeof data === 'string')).toBe(true);
+  const { html, received } = await renderPayload(bytesToStream(payload));
+  expect(received).toEqual(payload);
+  expect(html.match(/",true\)<\/script>/g)).toHaveLength(1);
 });
 
 test('delivers a character that arrives in two parts', async () => {
@@ -116,10 +125,24 @@ test('delivers a character that arrives in two parts', async () => {
       }
     },
   });
-  const flightData = await renderFlightData(rscStream);
-  expect(await new Blob(flightData).bytes()).toEqual(
-    new Uint8Array([0x31, 0x3a, 0xe3, 0x81, 0x31, 0x3a, 0x82]),
-  );
+  const { received } = await renderPayload(rscStream);
+  expect(received).toEqual(new Uint8Array([0x31, 0x3a, 0xe3, 0x81, 0x31, 0x3a, 0x82]));
+});
+
+test('cancels the payload stream when the response is cancelled', async () => {
+  mocks.createFromReadableStream
+    .mockReturnValueOnce(Promise.resolve({}))
+    .mockReturnValueOnce(Promise.resolve(<p>html</p>));
+  const cancel = vi.fn();
+  const { stream } = await renderHtmlStream(new ReadableStream({ cancel }), closed(), {
+    formState: undefined,
+    nonce: undefined,
+    extraScriptContent: undefined,
+    debugId: undefined,
+    onError: () => undefined,
+  });
+  await stream.cancel('client left');
+  expect(cancel).toHaveBeenCalledExactlyOnceWith('client left');
 });
 
 test('creates the state of a client enhancer for each render', async () => {

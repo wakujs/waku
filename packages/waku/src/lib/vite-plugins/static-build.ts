@@ -8,7 +8,6 @@ import { pathToFileURL } from 'node:url';
 import { getPluginApi } from '@vitejs/plugin-rsc';
 import pc from 'picocolors';
 import type { Plugin, Rollup } from 'vite';
-import { setAllEnv } from '../env.js';
 import { createProgressLogger } from '../utils-build/progress-logger.js';
 import { pruneBuildOutput } from '../utils-build/prune-build.js';
 import { joinPath } from '../utils-isomorphic/path.js';
@@ -69,7 +68,7 @@ export function staticBuildPlugin({
           pathToFileURL(entryPath).href
         );
         const serverEntry = entry.unstable_serverEntry;
-        setAllEnv(process.env);
+        entry.INTERNAL_setAllEnv(process.env);
         let build = serverEntry.build;
         for (const enhancer of serverEntry.buildEnhancers || []) {
           const mod = await import(resolveModuleId(enhancer, rootDir));
