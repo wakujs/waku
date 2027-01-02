@@ -443,8 +443,8 @@ describe('dedupeHtmlMetadataStream', () => {
         controller.close();
       },
     });
-    const out = html
-      .pipeThrough(injectRscPayload(rsc, undefined))
+    const out = injectRscPayload(rsc, undefined)
+      .injectIntoHtml(html)
       .pipeThrough(dedupeHtmlMetadataStream());
     const reader = out.getReader();
     let text = '';

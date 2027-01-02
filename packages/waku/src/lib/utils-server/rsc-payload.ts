@@ -46,20 +46,33 @@ const escapeAttribute = (value: string) => value.replaceAll('&', '&amp;').replac
 export function injectRscPayload(
   rscStream: ReadableStream<Uint8Array>,
   nonce: string | undefined,
-): TransformStream<Uint8Array, Uint8Array> {
+): {
+  rscStreamCopy: ReadableStream<Uint8Array>;
+  injectIntoHtml: (htmlStream: ReadableStream<Uint8Array>) => ReadableStream<Uint8Array>;
+} {
+  const rscReader = rscStream.getReader();
   const openingScriptTag = nonce ? `<script nonce="${escapeAttribute(nonce)}">` : '<script>';
   const htmlChunks: Uint8Array[] = [];
   const rscChunks: Uint8Array[] = [];
   let controller: TransformStreamDefaultController<Uint8Array>;
+  let rscCopyController: ReadableStreamDefaultController<Uint8Array>;
   let rscStreamFinished: Promise<void> | undefined;
+  let htmlStarted = false;
+  let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closingTagsHeld = false;
+
+  const cancelRscStream = (reason?: unknown) => {
+    cancelled = true;
+    void rscReader.cancel(reason).catch(() => {});
+  };
 
   const enqueue = (bytes: Uint8Array) => {
     try {
       controller.enqueue(bytes);
     } catch {
       // The client disconnected, or a source stream failed.
+      cancelRscStream();
     }
   };
 
@@ -83,32 +96,65 @@ export function injectRscPayload(
   };
 
   const readRscStream = async () => {
-    const reader = rscStream.getReader();
     while (true) {
-      const { value, done } = await reader.read();
-      if (done) {
+      const { value, done } = await rscReader.read();
+      if (cancelled) {
         return;
       }
+      if (done) {
+        rscCopyController.close();
+        return;
+      }
+      rscCopyController.enqueue(value.slice());
       rscChunks.push(value);
-      scheduleFlush();
+      if (htmlStarted) {
+        scheduleFlush();
+      }
     }
   };
 
-  return new TransformStream({
+  const readRscStreamOnce = () =>
+    (rscStreamFinished ??= readRscStream().catch((error) => {
+      rscCopyController.error(error);
+      controller.error(error);
+    }));
+
+  const rscStreamCopy = new ReadableStream<Uint8Array>(
+    {
+      start(c) {
+        rscCopyController = c;
+      },
+      pull: readRscStreamOnce,
+    },
+    { highWaterMark: 0 },
+  );
+  const transformStream = new TransformStream<Uint8Array, Uint8Array>({
     start(c) {
       controller = c;
     },
     transform(chunk) {
+      htmlStarted = true;
       htmlChunks.push(chunk);
       scheduleFlush();
-      rscStreamFinished ??= readRscStream().catch((error) => controller.error(error));
+      void readRscStreamOnce();
     },
-    async flush() {
-      await rscStreamFinished;
+    flush() {
       flushChunks();
       if (closingTagsHeld) {
         enqueue(CLOSING_TAGS);
       }
     },
+    // @ts-expect-error TypeScript's DOM types lack this callback
+    cancel: cancelRscStream,
   });
+  const injectIntoHtml = (htmlStream: ReadableStream<Uint8Array>) => {
+    // The transformer's cancel is called only while the writable side is open.
+    htmlStream
+      .pipeTo(transformStream.writable, { preventClose: true })
+      .then(readRscStreamOnce)
+      .then(() => transformStream.writable.close())
+      .catch(() => {});
+    return transformStream.readable;
+  };
+  return { rscStreamCopy, injectIntoHtml };
 }

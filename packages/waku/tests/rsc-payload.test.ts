@@ -29,7 +29,7 @@ describe('injectRscPayload', () => {
     const html = createSource();
     const rsc = createSource();
     const output = new Response(
-      html.stream.pipeThrough(injectRscPayload(rsc.stream, undefined)),
+      injectRscPayload(rsc.stream, undefined).injectIntoHtml(html.stream),
     ).text();
     rsc.write('1:a ');
     await sleep();
@@ -44,7 +44,7 @@ describe('injectRscPayload', () => {
   test('delivers a payload that ends after the HTML', async () => {
     const rsc = createSource();
     const output = new Response(
-      stringToStream(SHELL + CLOSING_TAGS).pipeThrough(injectRscPayload(rsc.stream, undefined)),
+      injectRscPayload(rsc.stream, undefined).injectIntoHtml(stringToStream(SHELL + CLOSING_TAGS)),
     ).text();
     rsc.write('1:a');
     await sleep();
@@ -61,7 +61,7 @@ describe('injectRscPayload', () => {
     const html = createSource();
     const content = `${SHELL}<script>"</body>"</script>`;
     const output = new Response(
-      html.stream.pipeThrough(injectRscPayload(stringToStream('1:a'), undefined)),
+      injectRscPayload(stringToStream('1:a'), undefined).injectIntoHtml(html.stream),
     ).text();
     html.write(content);
     await sleep();
@@ -76,7 +76,7 @@ describe('injectRscPayload', () => {
     const html = createSource();
     const rsc = createSource();
     const output = new Response(
-      html.stream.pipeThrough(injectRscPayload(rsc.stream, undefined)),
+      injectRscPayload(rsc.stream, undefined).injectIntoHtml(html.stream),
     ).text();
     html.write(SHELL);
     await sleep();
@@ -92,8 +92,8 @@ describe('injectRscPayload', () => {
   });
 
   test('adds the payload to HTML without a head or closing tags', async () => {
-    const stream = stringToStream('<p>fragment</p>').pipeThrough(
-      injectRscPayload(stringToStream('1:a'), undefined),
+    const stream = injectRscPayload(stringToStream('1:a'), undefined).injectIntoHtml(
+      stringToStream('<p>fragment</p>'),
     );
     expect(await new Response(stream).text()).toBe(
       '<p>fragment</p><script>__WAKU_PUSH__("1:a")</script>',
@@ -102,8 +102,8 @@ describe('injectRscPayload', () => {
 
   test('escapes a payload that would end or extend its script', async () => {
     const payload = '1:"</script><!--<script>\\"\n';
-    const stream = stringToStream('<p></p>').pipeThrough(
-      injectRscPayload(stringToStream(payload), undefined),
+    const stream = injectRscPayload(stringToStream(payload), undefined).injectIntoHtml(
+      stringToStream('<p></p>'),
     );
     const html = await new Response(stream).text();
     const [, code] = html.match(/^<p><\/p><script>([^<]*)<\/script>$/)!;
@@ -114,8 +114,8 @@ describe('injectRscPayload', () => {
 
   test('sets an escaped nonce on each script', async () => {
     const payload = new Uint8Array(0x8001).fill(0x61);
-    const stream = stringToStream(SHELL).pipeThrough(
-      injectRscPayload(bytesToStream(payload), 'a"&b'),
+    const stream = injectRscPayload(bytesToStream(payload), 'a"&b').injectIntoHtml(
+      stringToStream(SHELL),
     );
     expect((await new Response(stream).text()).match(/<script[^>]*>/g)).toEqual([
       '<script nonce="a&quot;&amp;b">',
@@ -126,11 +126,71 @@ describe('injectRscPayload', () => {
   test('fails when the payload stream fails', async () => {
     const html = createSource();
     const rsc = createSource();
-    const reader = html.stream.pipeThrough(injectRscPayload(rsc.stream, undefined)).getReader();
+    const reader = injectRscPayload(rsc.stream, undefined).injectIntoHtml(html.stream).getReader();
     html.write(SHELL);
     expect((await reader.read()).done).toBe(false);
     rsc.error(new Error('payload failed'));
     await expect(reader.read()).rejects.toThrow('payload failed');
+  });
+
+  test('copies the payload without sharing its bytes', async () => {
+    const { rscStreamCopy, injectIntoHtml } = injectRscPayload(stringToStream('1:a'), undefined);
+    const { value } = await rscStreamCopy.getReader().read();
+    expect(value).toEqual(encoder.encode('1:a'));
+    value!.fill(0);
+    const html = injectIntoHtml(stringToStream('<p></p>'));
+    expect(await new Response(html).text()).toBe('<p></p><script>__WAKU_PUSH__("1:a")</script>');
+  });
+
+  test('reads the payload only when the HTML render does', async () => {
+    const pull = vi.fn((c: ReadableStreamDefaultController<Uint8Array>) => c.close());
+    const rscStream = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
+    const { rscStreamCopy } = injectRscPayload(rscStream, undefined);
+    await sleep();
+    expect(pull).not.toHaveBeenCalled();
+    expect((await rscStreamCopy.getReader().read()).done).toBe(true);
+  });
+
+  test('leaves reads of the copy pending when the client disconnects', async () => {
+    const { rscStreamCopy, injectIntoHtml } = injectRscPayload(createSource().stream, undefined);
+    const onSettled = vi.fn();
+    void rscStreamCopy.getReader().read().then(onSettled, onSettled);
+    await injectIntoHtml(createSource().stream).cancel('client left');
+    await sleep();
+    // A rejection would reach promises that client components derive from their props.
+    expect(onSettled).not.toHaveBeenCalled();
+  });
+
+  test('cancels the HTML at once when the payload is a branch of a tee', async () => {
+    const [rscStream] = createSource().stream.tee();
+    const cancel = vi.fn();
+    const output = injectRscPayload(rscStream, undefined).injectIntoHtml(
+      new ReadableStream<Uint8Array>({ cancel }),
+    );
+    await output.cancel('client left');
+    await sleep();
+    expect(cancel).toHaveBeenCalledExactlyOnceWith('client left');
+  });
+
+  test('cancels the payload when the client disconnects after the HTML ends', async () => {
+    const cancel = vi.fn();
+    const rscStream = new ReadableStream<Uint8Array>({ cancel });
+    const reader = injectRscPayload(rscStream, undefined)
+      .injectIntoHtml(stringToStream(SHELL + CLOSING_TAGS))
+      .getReader();
+    await reader.read();
+    await sleep();
+    await reader.cancel('client left');
+    expect(cancel).toHaveBeenCalledExactlyOnceWith('client left');
+  });
+
+  test('lets a client leave before it reads the end of the response', async () => {
+    const reader = injectRscPayload(stringToStream('1:a'), undefined)
+      .injectIntoHtml(stringToStream(SHELL + CLOSING_TAGS))
+      .getReader();
+    await reader.read();
+    await sleep();
+    await expect(reader.cancel()).resolves.toBeUndefined();
   });
 
   test.each(['before', 'after'])(
@@ -141,17 +201,18 @@ describe('injectRscPayload', () => {
       try {
         const html = createSource();
         const rsc = createSource();
-        const reader = html.stream.pipeThrough(injectRscPayload(rsc.stream, undefined)).getReader();
+        const reader = injectRscPayload(rsc.stream, undefined)
+          .injectIntoHtml(html.stream)
+          .getReader();
         html.write(SHELL);
         if (when === 'after') {
           html.close();
         }
         rsc.write('1:a');
         await reader.read();
-        const cancelled = reader.cancel();
         rsc.write('2:b');
+        const cancelled = reader.cancel();
         await sleep();
-        rsc.close();
         await cancelled;
         await sleep();
       } finally {
