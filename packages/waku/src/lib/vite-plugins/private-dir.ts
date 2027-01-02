@@ -14,15 +14,27 @@ const VITE_DEFAULT_FS_DENY = [
 ];
 export const VITE_DEFAULT_FS_DENY_FOR_TEST = VITE_DEFAULT_FS_DENY;
 
-const escapeGlob = (filePath: string) => filePath.replace(/[()[\]{}*?|!+@\\]/g, '\\$&');
+const escapeGlob = (filePath: string) => filePath.replace(/[()[\]{}*?|!+@"\\]/g, '\\$&');
+
+const resolveRealPath = (osPath: string) => {
+  try {
+    return fs.realpathSync.native(osPath);
+  } catch {
+    return osPath;
+  }
+};
 
 export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin {
   if (path.isAbsolute(privateDir)) {
     throw new Error('privateDir must be relative to the project root');
   }
   let privatePaths: string[];
-  const isPrivate = (filePath: string) =>
-    privatePaths.some((privatePath) => filePath.startsWith(privatePath));
+  const isPrivate = (filePath: string) => {
+    const realPath = normalizePath(resolveRealPath(filePath));
+    return privatePaths.some(
+      (privatePath) => filePath.startsWith(privatePath) || realPath.startsWith(privatePath),
+    );
+  };
   return {
     name: 'waku:vite-plugins:private-dir',
     enforce: 'pre',
@@ -30,9 +42,10 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       order: 'post',
       handler(viteConfig) {
         const osPath = path.resolve(viteConfig.root ?? '', privateDir);
-        // Requests can name the configured path, and module IDs are real paths
-        const realPath = fs.existsSync(osPath) ? fs.realpathSync.native(osPath) : osPath;
-        privatePaths = [normalizePath(osPath) + '/', normalizePath(realPath) + '/'];
+        // Requests can name the configured path, and Vite uses real paths
+        privatePaths = [osPath, resolveRealPath(osPath)].map(
+          (privatePath) => normalizePath(privatePath) + '/',
+        );
         return {
           server: {
             fs: {
@@ -60,7 +73,11 @@ export function privateDirPlugin({ privateDir }: { privateDir: string }): Plugin
       });
     },
     load(id) {
-      if (this.environment.name !== 'rsc' && isPrivate(id)) {
+      if (this.environment.name === 'rsc') {
+        return;
+      }
+      const filePaths = [id.replace(/\?.*/s, ''), id.replace(/[?#].*/s, '')];
+      if (filePaths.some(isPrivate)) {
         throw new Error('Load private directory in client side is not allowed');
       }
     },

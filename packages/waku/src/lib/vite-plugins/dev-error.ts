@@ -1,7 +1,7 @@
+import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { ErrorPayload, Plugin } from 'vite';
 import { normalizePath } from 'vite';
-import { joinPath } from '../utils-isomorphic/path.js';
 
 export function devErrorPlugin({ privateDir }: { privateDir: string }): Plugin {
   const virtualModule = 'virtual:vite-rsc-waku/dev-error';
@@ -22,7 +22,7 @@ import.meta.hot.send('waku:dev-error');
     configureServer(server) {
       const { client, rsc } = server.environments;
       const { root } = server.config;
-      const privatePath = joinPath(normalizePath(privateDir)).replace(/^(\.\.\/)+/, '') + '/';
+      const privatePath = path.basename(privateDir) + '/';
       let payload: ErrorPayload | undefined;
       rsc!.hot.on('waku:dev-error', (data: { message: string; stack: string }) => {
         const err = {

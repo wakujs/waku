@@ -189,6 +189,17 @@ test('refuses client imports from a privateDir that is a symbolic link', async (
   ).rejects.toThrow('Load private directory in client side is not allowed');
 });
 
+test('refuses client imports from privateDir through another symbolic link', async () => {
+  symlinkSync(`${root}/private`, `${root}/src/linked`, 'junction');
+  // Vite resolves the links in an import unless its path starts with `/@fs/`
+  for (const file of ['src/linked/hi.txt?raw', 'src/linked/hi.txt#?raw']) {
+    await expect(
+      server.environments.ssr.transformRequest(path.posix.join('/@fs/', root, file)),
+      file,
+    ).rejects.toThrow('Load private directory in client side is not allowed');
+  }
+});
+
 test('refuses worker imports from privateDir', async () => {
   writeFileSync(`${root}/src/worker.js`, "import '../private/hi.txt?raw';");
   writeFileSync(
