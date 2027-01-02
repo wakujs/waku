@@ -1,16 +1,10 @@
-// The use of `globalThis` in this file is more or less a hack.
-// It should be revisited with a better solution.
+let env: Readonly<Record<string, unknown>> = {};
 
 export function setAllEnv(newEnv: Readonly<Record<string, unknown>>) {
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(newEnv)) {
-    if (typeof value === 'string') {
-      env[key] = value;
-    }
-  }
-  globalThis.__WAKU_SERVER_ENV__ = env;
+  env = newEnv;
 }
 
 export function getEnv(key: string): string | undefined {
-  return globalThis.__WAKU_SERVER_ENV__?.[key];
+  const value = env[key];
+  return typeof value === 'string' ? value : undefined;
 }
