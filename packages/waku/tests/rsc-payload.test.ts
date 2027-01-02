@@ -184,6 +184,15 @@ describe('injectRscPayload', () => {
     expect(cancel).toHaveBeenCalledExactlyOnceWith('client left');
   });
 
+  test('lets a client leave before it reads the end of the response', async () => {
+    const reader = injectRscPayload(stringToStream('1:a'), undefined)
+      .injectIntoHtml(stringToStream(SHELL + CLOSING_TAGS))
+      .getReader();
+    await reader.read();
+    await sleep();
+    await expect(reader.cancel()).resolves.toBeUndefined();
+  });
+
   test.each(['before', 'after'])(
     'ignores chunks that arrive when the client has disconnected %s the HTML ends',
     async (when) => {

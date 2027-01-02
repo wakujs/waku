@@ -139,6 +139,12 @@ export function injectRscPayload(
       scheduleFlush();
       readRscStreamOnce();
     },
+    flush() {
+      flushChunks();
+      if (closingTagsHeld) {
+        enqueue(CLOSING_TAGS);
+      }
+    },
     // @ts-expect-error TypeScript's DOM types lack this callback
     cancel: cancelRscStream,
   });
@@ -146,15 +152,9 @@ export function injectRscPayload(
     // The transformer's cancel is called only while the writable side is open.
     htmlStream
       .pipeTo(transformStream.writable, { preventClose: true })
-      .then(async () => {
-        await rscStreamFinished;
-        flushChunks();
-        if (closingTagsHeld) {
-          enqueue(CLOSING_TAGS);
-        }
-        controller.terminate();
-      })
-      .catch((error) => controller.error(error));
+      .then(() => rscStreamFinished)
+      .then(() => transformStream.writable.close())
+      .catch(() => {});
     return transformStream.readable;
   };
   return { rscStreamCopy, injectIntoHtml };
