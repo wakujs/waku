@@ -4,6 +4,7 @@ import path from 'node:path';
 import { API, JsxEmit, ModuleKind, ScriptTarget } from 'typescript/sync';
 import { createServer, isRunnableDevEnvironment, normalizePath } from 'vite';
 import { afterAll, expect, onTestFinished, test } from 'vitest';
+import { unstable_allowServer as allowServer } from '../src/client.js';
 import { allowServerPlugin } from '../src/lib/vite-plugins/allow-server.js';
 
 const ts = new API();
@@ -251,6 +252,35 @@ export { aliasSource as exposed };
     export const exposed = () => { throw new Error('It is not possible to invoke a client function from the server: "exposed"') };
     "
   `);
+});
+
+test('exports an allowServer value under its exported name', async () => {
+  const output = await runTransform(`\
+"use client";
+import { unstable_allowServer as allowServer } from 'waku/client';
+
+export { first as renamed };
+const first = allowServer({ id: 1 });
+const second = allowServer(() => first);
+export { second as other, second };
+export const third = allowServer({ id: 3 });
+export { third as another, third as default };
+export { third as external } from './external';
+`);
+
+  expect(output).toMatchInlineSnapshot(`
+    ""use client";const first = { id: 1 };
+    export const renamed = first;
+    export const second = () => first;
+    export const third = { id: 3 };
+    export const external = () => { throw new Error('It is not possible to invoke a client function from the server: "external"') };
+    "
+  `);
+});
+
+test('accepts only objects and functions', () => {
+  // @ts-expect-error A primitive can't be a client reference.
+  allowServer(10);
 });
 
 test('handles multiple allowServer exports with shared dependencies', async () => {
